@@ -7,6 +7,17 @@
     python scripts/watch_mail.py --interval 30   # override IMAP_POLL_SECONDS
     python scripts/watch_mail.py --idle          # enable IMAP IDLE (else poll)
     python scripts/watch_mail.py --no-mark-seen  # discovery only, no \\Seen
+    python scripts/watch_mail.py --once --reconcile   # 'Run Now': sweep, then cycle
+    python scripts/watch_mail.py --no-reconcile  # skip the start-up sweep
+
+Start-up reconciliation runs before the first poll when sweeping is enabled:
+it rescans a bounded window of the mailbox (deduped on ``gmail_message_id``)
+and drains the ``PENDING`` queue, so mail that arrived while no watcher was
+running is processed immediately instead of waiting for a poll cycle.
+
+Logging: events are emitted as one JSON object per line on stdout, with
+``token|secret|password|authorization|api-key`` fields redacted, so a
+supervisor can stream them into the admin console without leaking secrets.
 
 Exit codes: ``0`` clean, ``1`` cycle failed, ``3`` another instance is running,
 ``4`` IMAP authentication failed (fix ``IMAP_EMAIL`` / ``IMAP_APP_PASSWORD``).
@@ -32,6 +43,7 @@ from app.gmail.imap_watcher import (  # noqa: E402
     MailWatcher,
     install_signal_handlers,
 )
+from app.utils.logging import setup_logging  # noqa: E402
 
 
 def _print_status(path: Path) -> int:
@@ -80,6 +92,17 @@ def main(argv: list[str] | None = None) -> int:
         help="never set \\Seen (ingest + process only)",
     )
     parser.add_argument(
+        "--reconcile",
+        action="store_true",
+        help="with --once: sweep the mailbox + pending queue BEFORE the cycle "
+        "(used by 'Run Now' so a manual run cannot miss anything)",
+    )
+    parser.add_argument(
+        "--no-reconcile",
+        action="store_true",
+        help="skip the start-up reconciliation sweep when polling forever",
+    )
+    parser.add_argument(
         "--status-file", type=Path, default=STATUS_PATH, help="status JSON path"
     )
     parser.add_argument("--stop-file", type=Path, default=STOP_PATH, help="stop flag path")
@@ -91,6 +114,10 @@ def main(argv: list[str] | None = None) -> int:
         return _request_stop(args.stop_file)
 
     settings = load_settings()
+    # Structured JSON events on stdout (with secret redaction). Without this
+    # the root logger has no handler and INFO events are silently dropped, so
+    # the admin console would have nothing real to show.
+    setup_logging(settings.log_level)
     if not settings.gmail.imap_email or not settings.gmail.imap_app_password:
         print(
             "FATAL: IMAP_EMAIL / IMAP_APP_PASSWORD are not set. "
@@ -106,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
         mark_seen=False if args.no_mark_seen else None,
         poll_seconds=args.interval,
         idle_enabled=True if args.idle else None,
+        reconcile=False if args.no_reconcile else None,
     )
     install_signal_handlers(watcher)
 
@@ -114,7 +142,16 @@ def main(argv: list[str] | None = None) -> int:
             print("another watcher instance is already running", file=sys.stderr)
             return 3
         try:
+            reconciled = None
+            if args.reconcile:
+                # 'Run Now': sweep first so a manual run also picks up whatever
+                # arrived while no worker was watching, then run the cycle.
+                watcher._write_status(state="reconciling", error=None)  # noqa: SLF001
+                reconciled = watcher.reconcile()
+                watcher.cycles += 1
             summary = watcher.run_once()
+            if reconciled is not None:
+                summary["reconcile"] = reconciled
         except Exception as exc:  # noqa: BLE001 - report and exit non-zero
             import traceback
 

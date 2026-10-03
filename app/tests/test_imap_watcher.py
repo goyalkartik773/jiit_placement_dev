@@ -393,3 +393,141 @@ def test_full_sequence_store_then_flag_then_process(session, tmp_path):
     status = MailWatcher.read_status(tmp_path / "status.json")
     assert status["last"]["marked_seen"] == summary["marked_seen"]
     assert json.dumps(status, default=str)  # serialisable end to end
+
+
+# --------------------------------------------------------- reconciliation
+
+
+def test_reconcile_ingests_seen_mail_the_normal_cycle_can_never_find(
+    session, tmp_path
+):
+    """The hole polling leaves: read in Gmail, absent from the database.
+
+    ``run_once`` is UNSEEN-only by design (cheap idle cycles), so a message
+    whose ``\\Seen`` flag was already set while the watcher was down - by a
+    human, another client, or a run that committed before dying - is never
+    fetched again by normal polling. ``reconcile`` closes exactly that hole.
+    """
+    fake = FakeImapClient([_canned(ID_A, 101, seen=True)], groups={GROUP: [ID_A]})
+    watcher = _watcher(fake, tmp_path)
+
+    # Control: the documented fast path deliberately leaves it alone.
+    control = watcher.run_once()
+    assert control["sync_skipped"] is True
+    assert _ids(session) == set()
+
+    summary = watcher.reconcile()
+
+    assert summary["mailbox_scanned"] == 1
+    assert summary["new_messages"] == 1
+    assert summary["duplicates_skipped"] == 0
+    assert summary["disabled"] is False
+    assert _ids(session) == {ID_A}
+    # The sweep must not flip flags - only run_once does that, and only for
+    # ids it has confirmed are committed to the database.
+    assert fake.marked_seen == []
+
+
+def test_reconcile_is_idempotent_and_never_inflates_the_mailbox(session, tmp_path):
+    fake = FakeImapClient(
+        [_canned(ID_A, 101), _canned(ID_B, 102, seen=True)],
+        groups={GROUP: [ID_A, ID_B]},
+    )
+    watcher = _watcher(fake, tmp_path)
+
+    first = watcher.reconcile()
+    second = watcher.reconcile()
+
+    assert first["new_messages"] == 2
+    assert second["new_messages"] == 0
+    assert second["duplicates_skipped"] == 2  # already stored -> skipped
+    assert len(_rows(session)) == 2  # still exactly two rows
+
+
+def test_reconcile_drains_a_pending_queue_left_behind(
+    session, tmp_path, insert_email
+):
+    """Work already in the database is processed even with an empty mailbox."""
+    insert_email(gmail_message_id="gm-backlog-1", subject="Left behind")
+    insert_email(gmail_message_id="gm-backlog-2", subject="Also left behind")
+
+    fake = FakeImapClient([])  # nothing at all in the mailbox
+    summary = _watcher(fake, tmp_path).reconcile()
+
+    assert summary["pending_before"] == 2
+    assert summary["processed"] == 2  # both rows attempted
+    assert summary["mailbox_scanned"] == 0
+    assert summary["new_messages"] == 0
+    assert len(_rows(session)) == 2
+
+
+def test_reconcile_mailbox_sweep_can_be_disabled(session, tmp_path):
+    """IMAP_RECONCILE_MAX_RESULTS=0 turns off the scan, not the queue drain."""
+    settings = load_settings()
+    disabled = dataclasses.replace(
+        settings,
+        gmail=dataclasses.replace(settings.gmail, imap_reconcile_max_results=0),
+    )
+    fake = FakeImapClient([_canned(ID_A, 101, seen=True)], groups={GROUP: [ID_A]})
+    watcher = _watcher(fake, tmp_path, settings=disabled)
+
+    summary = watcher.reconcile()
+
+    assert summary["disabled"] is True
+    assert summary["mailbox_scanned"] == 0
+    assert summary["new_messages"] == 0
+    assert _ids(session) == set()
+
+
+def test_reconcile_then_normal_cycle_stays_on_the_cheap_fast_path(
+    session, tmp_path
+):
+    """After the sweep, polling must not rescan or re-ingest what it found."""
+    fake = FakeImapClient([_canned(ID_A, 101, seen=True)], groups={GROUP: [ID_A]})
+    watcher = _watcher(fake, tmp_path)
+
+    assert watcher.reconcile()["new_messages"] == 1
+
+    lists_before = fake.list_calls
+    cycle = watcher.run_once()
+
+    # Only UNSEEN discovery ran: one search per source group. run_sync -
+    # which rescans every group - did NOT run, so nothing was re-ingested.
+    assert cycle["sync_skipped"] is True
+    assert fake.list_calls - lists_before == len(
+        load_settings().gmail.source_groups
+    )
+    assert len(_rows(session)) == 1  # no second insert
+
+
+def test_run_forever_reconciles_before_the_first_cycle(session, tmp_path):
+    """Start-up order: RECONCILE first, then settle into polling."""
+    fake = FakeImapClient([_canned(ID_A, 101, seen=True)], groups={GROUP: [ID_A]})
+    watcher = _watcher(fake, tmp_path)
+
+    calls: list[dict] = []
+    original = watcher.reconcile
+
+    def reconcile_then_stop() -> dict:
+        summary = original()
+        calls.append(summary)
+        watcher.stop_event.set()  # leave the loop before it polls
+        return summary
+
+    watcher.reconcile = reconcile_then_stop  # type: ignore[method-assign]
+
+    assert watcher.run_forever() == 0
+    assert len(calls) == 1
+    assert calls[0]["new_messages"] == 1
+    assert _ids(session) == {ID_A}
+
+
+def test_reconcile_is_skipped_when_stop_was_already_requested(tmp_path):
+    """A stop that arrived before start-up must not kick off a mailbox scan."""
+    fake = FakeImapClient([_canned(ID_A, 101, seen=True)], groups={GROUP: [ID_A]})
+    event = threading.Event()
+    event.set()
+    watcher = _watcher(fake, tmp_path, stop_event=event)
+
+    assert watcher.run_forever() == 0
+    assert fake.list_calls == 0  # neither sweep nor cycle touched the mailbox

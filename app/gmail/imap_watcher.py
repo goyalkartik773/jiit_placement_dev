@@ -189,6 +189,7 @@ class MailWatcher:
         poison_retries: Optional[int] = None,
         poll_seconds: Optional[int] = None,
         idle_enabled: Optional[bool] = None,
+        reconcile: Optional[bool] = None,
     ):
         self.settings = settings or load_settings()
         cfg = self.settings.gmail
@@ -207,6 +208,11 @@ class MailWatcher:
         self._poison_retries = cfg.imap_max_retries if poison_retries is None else int(poison_retries)
         self._poll = cfg.imap_poll_seconds if poll_seconds is None else max(1, int(poll_seconds))
         self._idle = cfg.imap_idle_enabled if idle_enabled is None else idle_enabled
+        #: Run the start-up mailbox + pending sweep before polling. Defaults to
+        #: "on whenever a sweep bound is configured"; --no-reconcile disables it.
+        self._reconcile_enabled = (
+            cfg.imap_reconcile_max_results > 0 if reconcile is None else bool(reconcile)
+        )
         self.cycles = 0
         self._status: dict = {
             "pid": os.getpid(),
@@ -429,6 +435,136 @@ class MailWatcher:
         summary["seconds"] = round(time.perf_counter() - started, 3)
         return summary
 
+    # ------------------------------------------------------------ reconcile
+
+    def reconcile(self) -> dict:
+        """Start-up / recovery sweep: catch whatever was missed while stopped.
+
+        Normal cycles are deliberately UNSEEN-only (roughly 5 IMAP commands
+        per idle cycle). The price of that shortcut is that a message whose
+        ``\\Seen`` flag was already set - by a human, by another client, or by
+        a previous run that committed before the process died - would never be
+        discovered again by polling.
+
+        This pass closes that hole without weakening the normal-cycle fast
+        path::
+
+            1. mailbox  bounded rescan of the newest IMAP_RECONCILE_MAX_RESULTS
+                        messages per source group. run_sync() dedupes on
+                        ``gmail_message_id`` (pre-check + unique index), so a
+                        message that is already stored is counted as a
+                        duplicate and skipped - this can never double-insert.
+            2. pending  every PENDING row in the database is processed,
+                        however old it is. The mailbox is irrelevant for these.
+
+        Nothing is marked ``\\Seen`` here. Rows this pass inserts are confirmed
+        by the next normal cycle, which only marks ids proven to be in the
+        database - the existing "seen only after commit" invariant is kept.
+
+        Returns real counters, never estimates.  An unreachable mailbox is
+        reported but does not abort the pending-queue half of the sweep; an
+        authentication failure is re-raised because retrying cannot fix it.
+        """
+        started = time.perf_counter()
+        max_results = self.settings.gmail.imap_reconcile_max_results
+        summary = {
+            "mailbox_scanned": 0,
+            "new_messages": 0,
+            "duplicates_skipped": 0,
+            "mailbox_failed": 0,
+            "pending_before": 0,
+            "processed": 0,
+            "process_failed": 0,
+            "requeued_for_llm_retry": 0,
+            "by_category": {},
+            "errors": [],
+            "disabled": max_results <= 0,
+            "seconds": 0.0,
+        }
+
+        # (0) how much work the database is already holding ----------------
+        session = self._factory()
+        try:
+            summary["pending_before"] = int(
+                session.execute(
+                    select(func.count())
+                    .select_from(Email)
+                    .where(Email.processing_status == EmailStatus.PENDING)
+                ).scalar()
+                or 0
+            )
+        finally:
+            session.close()
+
+        log_event(
+            log,
+            "watcher.reconcile_started",
+            pending=summary["pending_before"],
+            max_results=max_results,
+        )
+
+        # (1) mailbox: bounded rescan, deduped by gmail_message_id ---------
+        if max_results > 0:
+            try:
+                session = self._factory()
+                try:
+                    stats = run_sync(
+                        client=self.client,
+                        session=session,
+                        handle=WatcherHandle(),
+                        payload=SyncRequest(max_results=max_results),
+                        settings=self.settings,
+                    )
+                finally:
+                    session.close()
+                summary["mailbox_scanned"] = stats.get("total_fetched", 0)
+                summary["new_messages"] = stats.get("new_messages", 0)
+                summary["duplicates_skipped"] = stats.get("duplicates_skipped", 0)
+                summary["mailbox_failed"] = stats.get("failed_messages", 0)
+                summary["errors"].extend(stats.get("errors") or [])
+            except ImapAuthError:
+                raise  # wrong credentials: fail fast, do not mask it
+            except ImapError as exc:
+                # Mailbox unreachable right now. Still drain the pending
+                # queue below; the normal cycle retries the scan.
+                summary["errors"].append(f"mailbox: {exc}")
+                log_event(
+                    log,
+                    "watcher.reconcile_mailbox_failed",
+                    level=logging.WARNING,
+                    error=str(exc)[:300],
+                )
+
+        # (2) database: every PENDING row, new or old ----------------------
+        pstats = run_processing(
+            session_factory=self._factory,
+            handle=WatcherHandle(),
+            payload=ProcessPendingRequest(),
+            settings=self.settings,
+        )
+        summary["processed"] = pstats.get("processed", 0)
+        summary["process_failed"] = pstats.get("failed", 0)
+        summary["requeued_for_llm_retry"] = pstats.get("requeued_for_llm_retry", 0)
+        summary["by_category"] = pstats.get("by_category", {})
+
+        summary["seconds"] = round(time.perf_counter() - started, 3)
+        log_event(
+            log,
+            "watcher.reconcile",
+            disabled=summary["disabled"],
+            mailbox_scanned=summary["mailbox_scanned"],
+            new_messages=summary["new_messages"],
+            duplicates_skipped=summary["duplicates_skipped"],
+            mailbox_failed=summary["mailbox_failed"],
+            pending_before=summary["pending_before"],
+            processed=summary["processed"],
+            process_failed=summary["process_failed"],
+            requeued_for_llm_retry=summary["requeued_for_llm_retry"],
+            seconds=summary["seconds"],
+            errors=len(summary["errors"]),
+        )
+        return summary
+
     # ------------------------------------------------------------------ loop
 
     def _wait(self, seconds: float) -> None:
@@ -479,6 +615,42 @@ class MailWatcher:
         self._write_status(state="running", error=None)
         log_event(log, "watcher.started", poll_seconds=self._poll, pid=os.getpid())
         try:
+            # Reconcile FIRST: when the watcher (re)starts, check the mailbox
+            # and the pending queue before settling into UNSEEN-only polling,
+            # so nothing that arrived or was left behind while it was stopped
+            # has to wait for the next 60s cycle. Best-effort by design - a
+            # failed sweep is logged and the normal loop keeps retrying.
+            if self._reconcile_enabled and not self.stop_event.is_set():
+                self._write_status(state="reconciling", error=None)
+                try:
+                    self.reconcile()
+                    self.cycles += 1
+                    self._write_status(state="running", error=None)
+                except ImapAuthError as exc:
+                    # Bad credentials: retrying cannot help, so this is fatal
+                    # exactly like a cycle-time auth failure.
+                    self.cycles += 1
+                    self._write_status(state="failed", error=str(exc))
+                    log_event(
+                        log,
+                        "watcher.fatal_auth",
+                        level=logging.ERROR,
+                        detail=str(exc),
+                        phase="reconcile",
+                    )
+                    print(f"FATAL: {exc}", file=sys.stderr)
+                    return 4
+                except Exception as exc:  # noqa: BLE001 - keep the daemon alive
+                    self.cycles += 1
+                    self._write_status(state="running", error=None)
+                    log_event(
+                        log,
+                        "watcher.reconcile_failed",
+                        level=logging.WARNING,
+                        error=type(exc).__name__,
+                        detail=str(exc)[:300],
+                    )
+
             while not self.stop_event.is_set():
                 if self._stop_path.exists():
                     self._stop_path.unlink(missing_ok=True)

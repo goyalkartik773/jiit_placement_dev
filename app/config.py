@@ -274,6 +274,11 @@ class GmailConfig:
     #: Poison-mail valve: a row still ``PENDING`` after this many retries is
     #: marked ``FAILED`` by the watcher so one bad mail cannot loop forever.
     imap_max_retries: int
+    #: Start-up reconciliation: how many of the newest messages per source
+    #: group to rescan when the watcher (re)starts. Normal cycles stay
+    #: UNSEEN-only, so this bound is what makes "did I miss anything while I
+    #: was stopped?" both answerable and cheap. 0 disables the sweep.
+    imap_reconcile_max_results: int
     source_groups: tuple[str, ...]
     #: Ids requested per IMAP search page (mirrors the old Gmail list page).
     page_size: int
@@ -321,6 +326,7 @@ def load_settings() -> Settings:
         imap_backoff_base_seconds=max(1, _env_int("IMAP_BACKOFF_BASE", 2)),
         imap_backoff_cap_seconds=max(5, _env_int("IMAP_BACKOFF_CAP", 300)),
         imap_max_retries=_env_int("IMAP_MAX_RETRIES", 5),
+        imap_reconcile_max_results=_env_int("IMAP_RECONCILE_MAX_RESULTS", 500),
         source_groups=groups,
         page_size=_env_int("GMAIL_PAGE_SIZE", 100),
         max_attachment_bytes=_env_int("GMAIL_MAX_ATTACHMENT_BYTES", 5 * 1024 * 1024),
