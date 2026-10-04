@@ -10,6 +10,7 @@ import { Skeleton } from '../../common/Skeleton/Skeleton';
 import { Avatar } from '../../ui/Avatar/Avatar';
 import { isAbortError } from '../../../services/apiClient';
 import { fetchPlacedStudents, type FetchedPlacedStudents } from '../../../services/placementService';
+import { useDialogFocus } from '../../common/Dialog/useDialogFocus';
 import { StudentProfile } from './StudentProfile';
 import { StudentRow } from './StudentRow';
 import {
@@ -18,11 +19,12 @@ import {
   type PlacedStudentFilters,
 } from './PlacedStudentsFilterBar';
 import { branchOf, campusOf } from './badgePalette';
+import type { PlacedStudent } from '../../../types/dashboard.types';
 import './PlacedStudentsDialog.scss';
 
 interface PlacedStudentsDialogProps {
-  /** The job whose offer students are being inspected. */
-  job: RosterJob;
+  /** Where the roster comes from — one job, or a whole company. */
+  source: RosterSource;
   /** The control that opened this — focus returns to it on close. */
   trigger: HTMLElement | null;
   onClose: () => void;
@@ -45,12 +47,34 @@ export interface RosterJob {
   status: string;
 }
 
-/** Focusable elements the Tab trap cycles through, in DOM order. */
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/**
+ * TWO entry points, ONE dialog.
+ *
+ *  'job'     — the per-job roster the company card opens. The dialog fetches
+ *              GET /api/placements/jobs/{id}/placed-students itself.
+ *  'company' — the company page's Explore Students. The page has ALREADY
+ *              read every job of that company (the same rows the timeline and
+ *              the activity table draw on), so the roster is handed in rather
+ *              than fetched a second time.
+ *
+ * Search, the three filters, the list and the reading pane are identical in
+ * both — that shared behaviour is the reason this is a source union and not
+ * a second, copied dialog.
+ */
+export type RosterSource =
+  | { kind: 'job'; job: RosterJob }
+  | {
+      kind: 'company';
+      company: string;
+      students: PlacedStudent[];
+      loading: boolean;
+      error: string | null;
+      /** Wired to the page's `useCompanyRoster.reload`. */
+      onRetry: () => void;
+    };
 
 /**
- * The placed-students roster for one job, as a MASTER-DETAIL dialog.
+ * The placed-students roster as a MASTER-DETAIL dialog.
  *
  * WHY A DIALOG. The old design nested the table inside the job row, inside
  * the job list, inside the expanded company card — four levels deep — and
@@ -65,17 +89,21 @@ const FOCUSABLE =
  * and the detail is a real pane (all fields), each doing the job it is good
  * at.
  *
- * This component owns everything: the fetch, the four filters, the selection
- * and focus. Children stay pure.
+ * This component owns the fetch (job source), the four filters and the
+ * selection. Children stay pure; scroll lock, focus and the Tab trap live in
+ * `useDialogFocus`, shared with the company page's job-listings dialog.
  *
  * Layout is data-driven, not JS-driven: `data-pane` only matters below
  * `lg`, where the two panes become two screens with a Back button. Above it
  * both are visible and the attribute is inert.
  */
-export function PlacedStudentsDialog({ job, trigger, onClose }: PlacedStudentsDialogProps) {
-  const [data, setData] = useState<FetchedPlacedStudents | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+export function PlacedStudentsDialog({ source, trigger, onClose }: PlacedStudentsDialogProps) {
+  const isJob = source.kind === 'job';
+  const jobId = isJob ? source.job.id : null;
+
+  const [fetched, setFetched] = useState<FetchedPlacedStudents | null>(null);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [fetching, setFetching] = useState(isJob);
   const [retryToken, setRetryToken] = useState(0);
   const [filters, setFilters] = useState<PlacedStudentFilters>(EMPTY_FILTERS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -83,32 +111,42 @@ export function PlacedStudentsDialog({ job, trigger, onClose }: PlacedStudentsDi
 
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // ---- data ----------------------------------------------------------------
+  // ---- data (job source only; the company source is handed in) ------------
   useEffect(() => {
+    if (!jobId) return undefined;
+
     const controller = new AbortController();
-    setData(null);
-    setError(null);
-    setLoading(true);
+    setFetched(null);
+    setFetchError(null);
+    setFetching(true);
     setSelectedId(null);
     setFilters(EMPTY_FILTERS);
 
-    fetchPlacedStudents(job.id, controller.signal)
+    fetchPlacedStudents(jobId, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
-        setData(result);
-        setLoading(false);
+        setFetched(result);
+        setFetching(false);
       })
       .catch((caught: unknown) => {
         if (isAbortError(caught) || controller.signal.aborted) return;
-        setError(caught instanceof Error ? caught.message : 'Could not load the placed students.');
-        setLoading(false);
+        setFetchError(caught instanceof Error ? caught.message : 'Could not load the placed students.');
+        setFetching(false);
       });
 
     return () => controller.abort();
-  }, [job.id, retryToken]);
+  }, [jobId, retryToken]);
 
   // ---- derived (every hook sits above the returns) -------------------------
-  const students = useMemo(() => data?.students ?? [], [data]);
+  const students = useMemo(() => {
+    if (source.kind === 'company') return source.students;
+    return fetched?.students ?? [];
+  }, [source, fetched]);
+
+  const loading = source.kind === 'company' ? source.loading : fetching;
+  const error = source.kind === 'company' ? source.error : fetchError;
+  const company = source.kind === 'company' ? source.company : source.job.company;
+
   const branches = useMemo(() => collectOptions(students.map(branchOf)), [students]);
   const campuses = useMemo(() => collectOptions(students.map(campusOf)), [students]);
   const batches = useMemo(() => collectBatches(students.map((s) => s.batchyear)), [students]);
@@ -152,64 +190,16 @@ export function PlacedStudentsDialog({ job, trigger, onClose }: PlacedStudentsDi
     setPane('profile');
   }, []);
 
-  // ---- modal behaviour ------------------------------------------------------
-  useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    const { overflow } = document.body.style;
-    document.body.style.overflow = 'hidden';
-    // Focus the panel itself first so a screen reader lands in the dialog and
-    // announces its name, rather than jumping straight to the close button.
-    panelRef.current?.focus();
-
-    return () => {
-      document.body.style.overflow = overflow;
-      // Return focus to the control that opened us — without this the user is
-      // dumped at the top of the document after every inspection. `trigger`
-      // is preferred because a mouse click does not reliably leave the button
-      // as document.activeElement in every browser; fall back to whatever was
-      // focused when the dialog mounted.
-      const target =
-        trigger && document.contains(trigger) ? trigger : previouslyFocused;
-      if (target && typeof target.focus === 'function') target.focus();
-    };
-  }, [trigger]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        onClose();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-
-      const panel = panelRef.current;
-      if (!panel) return;
-      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-        (el) => el.offsetParent !== null || el === document.activeElement,
-      );
-      if (focusable.length === 0) return;
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-
-      if (event.shiftKey && (active === first || active === panel)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [onClose]);
+  // ---- modal behaviour: scroll lock, focus, Escape, Tab trap --------------
+  useDialogFocus({ panelRef, onClose, trigger });
 
   // ---- views ---------------------------------------------------------------
-  const total = data?.placedCount ?? students.length;
-  const title = `Placed students at ${job.company}`;
+  const total = source.kind === 'company' ? students.length : (fetched?.placedCount ?? students.length);
+  const title = `Placed students at ${company}`;
+  const scopeLine =
+    source.kind === 'company'
+      ? `Every job posting at ${company}`
+      : source.job.jobprofile;
 
   const master = (() => {
     if (loading) {
@@ -227,7 +217,11 @@ export function PlacedStudentsDialog({ job, trigger, onClose }: PlacedStudentsDi
         <div className="placed-students__error" role="alert">
           <Icon name="alert-circle" size={15} />
           <span>{error}</span>
-          <Button variant="soft" size="sm" onClick={() => setRetryToken((t) => t + 1)}>
+          <Button
+            variant="soft"
+            size="sm"
+            onClick={() => (source.kind === 'company' ? source.onRetry() : setRetryToken((t) => t + 1))}
+          >
             Retry
           </Button>
         </div>
@@ -237,7 +231,11 @@ export function PlacedStudentsDialog({ job, trigger, onClose }: PlacedStudentsDi
       return (
         <EmptyState
           title="No offer students yet"
-          description="No offer students are mapped to this job yet."
+          description={
+            source.kind === 'company'
+              ? 'No offer students are mapped to this company yet.'
+              : 'No offer students are mapped to this job yet.'
+          }
         />
       );
     }
@@ -257,7 +255,11 @@ export function PlacedStudentsDialog({ job, trigger, onClose }: PlacedStudentsDi
     return (
       <div className="placed-students__scroll">
         <table className="placed-students__table">
-          <caption className="sr-only">Students placed through {job.jobprofile}</caption>
+          <caption className="sr-only">
+            {source.kind === 'company'
+              ? `Students placed at ${company}`
+              : `Students placed through ${source.job.jobprofile}`}
+          </caption>
           <thead>
             <tr>
               <th scope="col">Student</th>
@@ -296,20 +298,24 @@ export function PlacedStudentsDialog({ job, trigger, onClose }: PlacedStudentsDi
         ref={panelRef}
         tabIndex={-1}
       >
-        {/* ----- header: which company, which job, how many ----- */}
+        {/* ----- header: which company, which scope, how many ----- */}
         <header className="placed-students__head">
-          <Avatar name={job.company} size={42} radius={11} />
+          <Avatar name={company} size={42} radius={11} />
           <div className="placed-students__ident">
             <p className="placed-students__eyebrow">Placed students</p>
-            <h2 className="placed-students__title">{job.company}</h2>
+            <h2 className="placed-students__title">{company}</h2>
             <p className="placed-students__meta">
-              <Link className="placed-students__joblink" to={`/jobs/${job.id}`}>
-                {job.jobprofile}
-              </Link>
-              {job.location ? (
+              {source.kind === 'job' ? (
+                <Link className="placed-students__joblink" to={`/jobs/${source.job.id}`}>
+                  {source.job.jobprofile}
+                </Link>
+              ) : (
+                <span className="placed-students__place">{scopeLine}</span>
+              )}
+              {source.kind === 'job' && source.job.location ? (
                 <>
                   <span aria-hidden="true"> · </span>
-                  <span className="placed-students__place">{job.location}</span>
+                  <span className="placed-students__place">{source.job.location}</span>
                 </>
               ) : null}
             </p>
@@ -317,11 +323,15 @@ export function PlacedStudentsDialog({ job, trigger, onClose }: PlacedStudentsDi
 
           <div className="placed-students__head-side">
             <span className="placed-students__facts-inline">
-              <CtcChip package={job.package} packageinfo={job.packageinfo} />
-              <Badge tone={statusTone(job.status)}>{job.status}</Badge>
+              {source.kind === 'job' ? (
+                <>
+                  <CtcChip package={source.job.package} packageinfo={source.job.packageinfo} />
+                  <Badge tone={statusTone(source.job.status)}>{source.job.status}</Badge>
+                </>
+              ) : null}
             </span>
             <span className="placed-students__count" aria-live="polite">
-              <strong>{loading ? '…' : total.toLocaleString()}</strong>
+              <strong>{loading ? '…' : total.toLocaleString('en-IN')}</strong>
               <span>student{total === 1 ? '' : 's'}</span>
             </span>
             <button type="button" className="placed-students__close" aria-label="Close" onClick={onClose}>

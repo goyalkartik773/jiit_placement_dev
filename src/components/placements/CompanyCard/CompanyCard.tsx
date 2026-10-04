@@ -76,6 +76,18 @@ export function CompanyCard({ row }: CompanyCardProps) {
             <Icon name="chevron-down" size={16} />
           </span>
         </button>
+
+        {/* Sibling, never nested: the header is one disclosure button, and a
+            link inside it would toggle the row instead of navigating. This is
+            the only door into the company's placement intelligence screen. */}
+        <Link
+          className="company-card__overview"
+          to={`/placements/${encodeURIComponent(row.company)}`}
+          title={`Open the placement overview for ${row.company}`}
+        >
+          Overview
+          <Icon name="chevron-right" size={14} />
+        </Link>
       </h3>
 
       <div className="company-card__body" id={panelId} hidden={!open}>
@@ -195,7 +207,7 @@ export function CompanyCard({ row }: CompanyCardProps) {
           context, and closing it returns focus to `roster.trigger`. */}
       {roster ? (
         <PlacedStudentsDialog
-          job={roster.job}
+          source={{ kind: 'job', job: roster.job }}
           trigger={roster.trigger}
           onClose={() => setRoster(null)}
         />

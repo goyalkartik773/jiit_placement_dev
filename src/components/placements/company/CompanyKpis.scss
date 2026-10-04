@@ -1,0 +1,102 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// KPI row — four compact blocks: icon container, figure, label, one metadata
+// line. Tokens only; the four tints are the same `--ui-tint-*` pairs the
+// StatCard system uses, so nothing here introduces a colour.
+// ============================================================================
+
+.co-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $space-4;
+
+  @include down('xl') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include down('sm') {
+    grid-template-columns: minmax(0, 1fr);
+    gap: $space-3;
+  }
+}
+
+.co-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: $space-4 $space-4 $space-4;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  min-width: 0;
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin-bottom: $space-3;
+    border-radius: 10px;
+
+    &--accent {
+      color: var(--ui-tint-accent-ink);
+      background: var(--ui-tint-accent-bg);
+    }
+
+    &--green {
+      color: var(--ui-tint-green-ink);
+      background: var(--ui-tint-green-bg);
+    }
+
+    &--violet {
+      color: var(--ui-tint-violet-ink);
+      background: var(--ui-tint-violet-bg);
+    }
+
+    &--teal {
+      color: var(--ui-tint-teal-ink);
+      background: var(--ui-tint-teal-bg);
+    }
+  }
+
+  &__value {
+    margin: 0;
+    font-family: var(--ui-font);
+    font-size: 30px;
+    line-height: $lh-tight;
+    font-weight: 800;
+    letter-spacing: $tracking-tight;
+    color: var(--ui-ink);
+    font-variant-numeric: tabular-nums;
+
+    @include down('sm') {
+      font-size: 27px;
+    }
+  }
+
+  &__unit {
+    margin-left: 4px;
+    font-size: $fs-body-sm;
+    font-weight: $fw-semibold;
+    color: var(--ui-muted);
+    letter-spacing: 0;
+  }
+
+  &__label {
+    margin: 6px 0 0;
+    font-size: $fs-body-sm;
+    font-weight: $fw-semibold;
+    color: var(--ui-ink);
+  }
+
+  &__sub {
+    margin: 2px 0 0;
+    font-size: $fs-xs;
+    line-height: $lh-snug;
+    color: var(--ui-muted);
+    overflow-wrap: break-word;
+  }
+}

@@ -4,6 +4,7 @@ import { AdminShell } from './components/layout/AdminShell/AdminShell';
 import { MainLayout } from './components/layout/MainLayout/MainLayout';
 import { Admin } from './pages/Admin/Admin';
 import { Analytics } from './pages/Analytics/Analytics';
+import { CompanyPlacement } from './pages/CompanyPlacement/CompanyPlacement';
 import { Dashboard } from './pages/Dashboard/Dashboard';
 import { EmailNotices } from './pages/EmailNotices/EmailNotices';
 import { JobDetails } from './pages/JobDetails/JobDetails';
@@ -23,7 +24,11 @@ import { SupersetNotices } from './pages/SupersetNotices/SupersetNotices';
  *     /analytics        -> Placement analytics (tabbed: branches / companies /
  *                          distribution / timeline)
  *     /jobs             -> Active Job Listing
- *     /placements       -> Company-wise placement summary
+ *     /placements       -> Company-wise placement summary (the company list)
+ *     /placements/:company -> One company's placement intelligence screen
+ *                              (keyed by the display name `row.company`, so a
+ *                              link built from a row always resolves back to
+ *                              that same row)
  *     /email-notices    -> Notices parsed from the placement emails
  *     /superset-notices -> Notices synced from the Superset portal
  *     /jobs/:jobId      -> Job details
@@ -46,6 +51,7 @@ export default function App() {
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/jobs/:jobId" element={<JobDetails />} />
             <Route path="/placements" element={<Placements />} />
+            <Route path="/placements/:company" element={<CompanyPlacement />} />
             <Route path="/email-notices" element={<EmailNotices />} />
             <Route path="/superset-notices" element={<SupersetNotices />} />
             <Route path="*" element={<NotFound />} />

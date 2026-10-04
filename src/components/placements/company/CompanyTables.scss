@@ -1,0 +1,253 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// The two tables on the company page — roles offered and recent activity.
+//
+// ONE row rhythm for both: 44px rows, hairline dividers, no zebra, no boxed
+// cells, hover tint only. Headers are the system's uppercase 11px caps; body
+// is Plus Jakarta Sans; numbers are `tabular-nums` so columns align without a
+// second type family.
+//
+// Both live in a wrapper that scrolls HORIZONTALLY below their minimum width
+// rather than crushing the columns — the page itself never scrolls sideways.
+// ============================================================================
+
+.co-tablecard {
+  padding: $space-2 $space-2 $space-1;
+  overflow: hidden;
+}
+
+.co-empty {
+  margin: $space-3;
+  padding: $space-6 $space-4;
+  background: var(--ui-sunken);
+  border-radius: var(--ui-radius-panel);
+
+  .state-shell__icon {
+    width: 42px;
+    height: 42px;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  .state-shell__title {
+    font-family: var(--ui-font);
+    font-size: $fs-body-sm;
+    font-weight: $fw-bold;
+  }
+
+  .state-shell__description {
+    font-family: var(--ui-font);
+    font-size: $fs-xs;
+    line-height: $lh-normal;
+    color: var(--ui-muted);
+  }
+}
+
+.co-tablewrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.co-table {
+  width: 100%;
+  // Six columns need real room; below this the wrapper scrolls sideways
+  // instead of crushing ROLE or CAMPUS into a two-character sliver.
+  min-width: 680px;
+  border-collapse: collapse;
+  font-family: var(--ui-font);
+
+  thead th {
+    padding: $space-3 $space-4;
+    font-size: $fs-2xs;
+    font-weight: $fw-bold;
+    text-transform: uppercase;
+    letter-spacing: $tracking-caps;
+    // --ui-muted (4.9:1), not --ui-faint: the column header of a data table.
+    color: var(--ui-muted);
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  tbody {
+    th,
+    td {
+      padding: $space-3 $space-4;
+      font-size: $fs-body-sm;
+      color: var(--ui-ink);
+      text-align: left;
+      vertical-align: middle;
+      border-bottom: 1px solid var(--ui-border-soft);
+    }
+
+    tr:last-child th,
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tr {
+      transition: background $transition-fast;
+    }
+
+    tr:hover {
+      background: var(--ui-quiet);
+    }
+  }
+
+  .is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .is-date {
+    white-space: nowrap;
+    color: var(--ui-muted);
+  }
+
+  &__role {
+    font-weight: $fw-semibold;
+    // Row headers are not headings: the table's own caption names it.
+    font-size: $fs-body-sm;
+    overflow-wrap: break-word;
+    max-width: 30ch;
+  }
+
+  &__ctc {
+    font-weight: $fw-semibold;
+    color: var(--ui-tint-green-ink);
+  }
+
+  &__date {
+    font-size: $fs-xs;
+  }
+
+  // Placed cell: the number, then a 44px inline share bar under it so a scan
+  // down the column reads as a ranking without a second chart.
+  &__placed {
+    min-width: 96px;
+  }
+
+  &__count {
+    display: block;
+    font-weight: $fw-bold;
+  }
+
+  &__share {
+    display: block;
+    height: 4px;
+    margin-top: 5px;
+    background: var(--ui-track);
+    border-radius: var(--ui-radius-pill);
+    overflow: hidden;
+
+    > span {
+      display: block;
+      height: 100%;
+      background: var(--ui-accent);
+      border-radius: var(--ui-radius-pill);
+    }
+  }
+
+  // Four columns, and the widest one wraps: this fits without scrolling in
+  // the narrow half of the desktop split.
+  &--roles {
+    min-width: 440px;
+  }
+}
+
+// -------------------------------------------------------------------------- //
+// Recent placement activity                                                   //
+// -------------------------------------------------------------------------- //
+
+.co-activity {
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+    flex-wrap: wrap;
+    padding: $space-3 $space-4 $space-3;
+    border-top: 1px solid var(--ui-border-soft);
+  }
+
+  &__note {
+    margin: 0;
+    font-size: $fs-xs;
+    // --ui-muted, not --ui-faint: this line says how much of the roster is on
+    // screen — the same reasoning as the roster dialog's "Showing X of Y".
+    color: var(--ui-muted);
+    max-width: 62ch;
+  }
+
+  &__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 10px;
+    border: 0;
+    background: transparent;
+    border-radius: $radius-sm;
+    font-family: var(--ui-font);
+    font-size: $fs-body-sm;
+    font-weight: $fw-semibold;
+    color: var(--ui-accent);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background $transition-fast;
+
+    &:hover {
+      background: var(--ui-accent-soft);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__student {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  &__name {
+    font-weight: $fw-semibold;
+  }
+
+  &__roll {
+    font-size: $fs-xs;
+    // The roll number is the student's secondary identifier — readable, 4.9:1.
+    color: var(--ui-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__tag {
+    display: inline-block;
+    padding: 3px 8px;
+    background: var(--ui-pill);
+    border-radius: var(--ui-radius-pill);
+    font-size: $fs-xs;
+    color: var(--ui-tint-label);
+    white-space: nowrap;
+  }
+
+  &__ctc {
+    font-weight: $fw-semibold;
+    color: var(--ui-tint-green-ink);
+  }
+
+  &__pending {
+    padding: $space-6 $space-4;
+    text-align: center;
+    font-family: var(--ui-font);
+    font-size: $fs-body-sm;
+    color: var(--ui-muted);
+  }
+}

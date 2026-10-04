@@ -1,0 +1,55 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Section heading — eyebrow / title / one-line subtitle, with an optional
+// right-hand action slot. Shared by every section on the company page.
+// ============================================================================
+
+.co-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $space-4;
+  margin-bottom: $space-3;
+  flex-wrap: wrap;
+}
+
+.co-head__text {
+  min-width: 0;
+}
+
+.co-head__eyebrow {
+  margin: 0 0 4px;
+  font-size: $fs-2xs;
+  font-weight: $fw-bold;
+  text-transform: uppercase;
+  letter-spacing: $tracking-caps;
+  // --ui-muted (4.9:1), not --ui-faint (2.6:1): this names the section.
+  color: var(--ui-muted);
+}
+
+.co-head__title {
+  margin: 0;
+  font-family: var(--ui-font);
+  font-size: 19px;
+  line-height: $lh-tight;
+  font-weight: 800;
+  letter-spacing: $tracking-title;
+  color: var(--ui-ink);
+}
+
+.co-head__sub {
+  margin: 5px 0 0;
+  max-width: 68ch;
+  font-size: $fs-body-sm;
+  line-height: $lh-normal;
+  color: var(--ui-muted);
+}
+
+.co-head__action {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  flex: 0 0 auto;
+}

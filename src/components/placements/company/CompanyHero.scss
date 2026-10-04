@@ -1,0 +1,184 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Company hero — breadcrumb, identity, status chips and the two actions.
+//
+// White surface, one hairline, 16px radius, no shadow beyond the page's own.
+// The company name is the only large type on the screen; everything else is
+// a step down. Tokens only: --ui-panel / --ui-border / --ui-ink / --ui-muted
+// / --ui-accent. Plus Jakarta Sans throughout.
+// ============================================================================
+
+.co-hero {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  padding: $space-5 $space-6 $space-6;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card);
+
+  // ----- Breadcrumb --------------------------------------------------------
+  &__crumb {
+    display: flex;
+    align-items: center;
+    gap: $space-1;
+    font-size: $fs-body-sm;
+    flex-wrap: wrap;
+  }
+
+  &__crumb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    margin: -4px -6px;
+    border-radius: $radius-sm;
+    color: var(--ui-muted);
+    text-decoration: none;
+    transition: color $transition-fast, background $transition-fast;
+
+    &:hover {
+      color: var(--ui-accent);
+      background: var(--ui-accent-soft);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__crumb-sep {
+    display: inline-flex;
+    color: var(--ui-faint);
+  }
+
+  &__crumb-current {
+    padding: 4px 6px;
+    color: var(--ui-ink);
+    font-weight: $fw-semibold;
+    overflow-wrap: break-word;
+  }
+
+  // ----- Body --------------------------------------------------------------
+  &__body {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-5;
+    flex-wrap: wrap;
+  }
+
+  &__identity {
+    display: flex;
+    align-items: center;
+    gap: $space-4;
+    min-width: 0;
+    flex: 1 1 320px;
+  }
+
+  &__mark {
+    flex: 0 0 auto;
+  }
+
+  &__text {
+    min-width: 0;
+  }
+
+  &__eyebrow {
+    margin: 0 0 2px;
+    font-size: $fs-2xs;
+    font-weight: $fw-bold;
+    text-transform: uppercase;
+    letter-spacing: $tracking-caps;
+    // --ui-muted (4.9:1), not --ui-faint (2.6:1): this labels the whole screen.
+    color: var(--ui-muted);
+  }
+
+  &__name {
+    margin: 0;
+    font-family: var(--ui-font);
+    font-size: 30px;
+    line-height: $lh-tight;
+    font-weight: 800;
+    letter-spacing: $tracking-tight;
+    color: var(--ui-ink);
+    overflow-wrap: anywhere;
+
+    @include down('md') {
+      font-size: 25px;
+    }
+  }
+
+  &__meta {
+    margin: 6px 0 0;
+    font-size: $fs-body-sm;
+    line-height: $lh-snug;
+    color: var(--ui-muted);
+    overflow-wrap: break-word;
+  }
+
+  // ----- Chips + actions ---------------------------------------------------
+  &__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: $space-3;
+    flex: 0 0 auto;
+
+    @include down('md') {
+      align-items: flex-start;
+      width: 100%;
+    }
+  }
+
+  &__chips {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    flex-wrap: wrap;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 4px 10px;
+    font-size: $fs-xs;
+    // --ui-tint-label, not --ui-muted: over the --ui-pill fill the muted token
+    // lands at 4.36:1 and these chips carry the head-counts (same treatment as
+    // `.co-activity__tag` below).
+    color: var(--ui-tint-label);
+    background: var(--ui-pill);
+    border-radius: var(--ui-radius-pill);
+
+    strong {
+      font-size: $fs-body-sm;
+      font-weight: $fw-bold;
+      color: var(--ui-ink);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    flex-wrap: wrap;
+
+    // Touch targets stay >= 40px tall without inflating the desktop row.
+    .btn {
+      min-height: 38px;
+    }
+
+    @include down('sm') {
+      width: 100%;
+
+      .btn {
+        flex: 1 1 auto;
+        min-height: 44px;
+      }
+    }
+  }
+}
