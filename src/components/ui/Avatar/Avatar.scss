@@ -25,7 +25,9 @@
 
   &--t2 {
     background: var(--ui-green-soft);
-    color: var(--ui-green);
+    // --ui-tint-green-ink rather than --ui-green: on the soft green fill the
+    // lighter green only reaches 2.98:1 for the initials — AA wants 4.5:1.
+    color: var(--ui-tint-green-ink);
   }
 
   &--t3 {

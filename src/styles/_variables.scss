@@ -62,6 +62,9 @@ $amber-soft: #fdf3e2;
 
 // ---------- Status ----------
 $success: #1b9e5a; // --green
+// Text on a $success-soft surface. $success itself only reaches 3.15:1 there,
+// which fails for 11px pill labels; this mirrors --ui-tint-green-ink (4.9:1).
+$success-ink: #0f7a56;
 $success-strong: #1b9e5a; // live dots
 $success-soft: #e9f8ef;
 $success-border: #bde7d0;

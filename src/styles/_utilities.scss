@@ -6,6 +6,14 @@
 
 .sr-only {
   @include visually-hidden;
+
+  // NOTE: never put `.sr-only` on a `<table>` itself. Table layout refuses to
+  // go below the min-content width, so `width: 1px` and `contain: size` are
+  // both ignored and the "hidden" table still reserves ~440px — dragging the
+  // document into horizontal scroll. Wrap the table in a `<div className=
+  // "sr-only">` instead (see `DonutChart`): the wrapper shrinks to 1px and its
+  // `overflow: hidden` keeps the table out of the page's scroll area, while
+  // the table keeps `display: table` and its semantics for assistive tech.
 }
 
 // Skip-to-content link, visible only on keyboard focus

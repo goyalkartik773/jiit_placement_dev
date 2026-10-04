@@ -166,31 +166,41 @@ export function DonutChart({
         ))}
       </ul>
 
-      {/* The same numbers as a real table — how a screen reader reads a chart */}
-      <table className="sr-only">
-        <caption>{ariaLabel}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Category</th>
-            <th scope="col">Students</th>
-            <th scope="col">Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          {segments.map((segment, index) => (
-            <tr key={`row-${segment.label}-${index}`}>
-              <th scope="row">{segment.label}</th>
-              <td>{values[index]}</td>
-              <td>{percents[index]}%</td>
+      {/*
+        The same numbers as a real table — how a screen reader reads a chart.
+        Wrapped rather than carrying `.sr-only` itself: a table will not shrink
+        below its min-content width, so `width: 1px` on the table was ignored
+        and its ~440px box pushed the whole document into horizontal scroll.
+        On a block wrapper the 1px + `overflow: hidden` applies properly, the
+        table keeps `display: table` (and therefore its table semantics), and
+        nothing it contains can reach the page's scroll area.
+      */}
+      <div className="sr-only">
+        <table>
+          <caption>{ariaLabel}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Category</th>
+              <th scope="col">Students</th>
+              <th scope="col">Share</th>
             </tr>
-          ))}
-          <tr>
-            <th scope="row">Total</th>
-            <td>{total}</td>
-            <td>100%</td>
-          </tr>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {segments.map((segment, index) => (
+              <tr key={`row-${segment.label}-${index}`}>
+                <th scope="row">{segment.label}</th>
+                <td>{values[index]}</td>
+                <td>{percents[index]}%</td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">Total</th>
+              <td>{total}</td>
+              <td>100%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
