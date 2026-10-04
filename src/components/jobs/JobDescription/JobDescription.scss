@@ -132,7 +132,7 @@
     font-weight: $fw-medium;
     text-decoration: underline;
     text-underline-offset: 3px;
-    text-decoration-color: rgba($primary, 0.4);
+    text-decoration-color: color-mix(in srgb, var(--blue) 40%, transparent);
     transition: color $transition-fast, text-decoration-color $transition-fast;
 
     &:hover {

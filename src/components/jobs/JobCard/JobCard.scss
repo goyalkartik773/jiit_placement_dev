@@ -282,8 +282,12 @@
     max-height: calc(3 * 13px * 1.55);
     overflow: hidden;
 
+    // --ui-muted, not --ui-faint: this renders real copy ("No description
+    // provided.") at 13px, and faint reaches 2.6:1 on the panel. The ITALIC
+    // is what already sets it apart from a real excerpt, so nothing is lost
+    // by making the words readable — light 4.9:1, dark 6.4:1.
     &--muted {
-      color: var(--ui-faint);
+      color: var(--ui-muted);
       font-style: italic;
     }
   }
@@ -325,8 +329,11 @@
     min-width: 0;
   }
 
+  // The separator between two dates. It carries no information the two
+  // dates do not, but faint put it at 2.6:1 in light and 4.4:1 in dark —
+  // and it costs nothing to give it the same ink as the dates it joins.
   &__date-sep {
-    color: var(--ui-faint);
+    color: var(--ui-muted);
   }
 
   &__apply-by {

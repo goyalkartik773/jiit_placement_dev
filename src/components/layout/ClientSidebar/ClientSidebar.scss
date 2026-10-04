@@ -200,9 +200,18 @@
     }
   }
 
+  // Footer shelf: the appearance control, then the session note. `margin: auto`
+  // is what pins it to the bottom of the rail whatever the nav grows to.
   &__foot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     margin: auto 0 0;
     padding: 0 4px;
+  }
+
+  &__session {
+    margin: 0;
     font-size: 11.5px;
     font-weight: 600;
     line-height: 1.4;
@@ -220,10 +229,19 @@
       padding: 0;
     }
 
+    // The session note goes, but the SHELF does not: the appearance control
+    // is a setting the reader must always be able to reach, and `display:
+    // none` here would take it away exactly when the rail can no longer hold
+    // a label. ThemeToggle sheds its own wording below this breakpoint and
+    // keeps its three glyphs (see ThemeToggle.scss).
     &__brand-text,
     &__group-label,
-    &__foot {
+    &__session {
       display: none;
+    }
+
+    &__foot {
+      padding: 0;
     }
 
     &__groups {
@@ -292,7 +310,7 @@
       display: inline;
     }
 
-    &__foot {
+    &__session {
       display: block;
     }
   }

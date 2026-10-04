@@ -9,15 +9,17 @@
   border-radius: $radius-md;
   background: $brand-gradient;
   box-shadow: $shadow-tile;
-  color: $surface;
+  color: $on-fill;
   user-select: none;
 
-  // Spec sheen — white/10 at 60% over the gradient
+  // Spec sheen — white/10 at 60% over the gradient. A literal: the gradient
+  // it sits on is a fixed brand colour, so this overlay must not follow the
+  // panel token the way `$surface` now does.
   &::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: rgba($surface, 0.1);
+    background: rgba(255, 255, 255, 0.1);
     opacity: 0.6;
     pointer-events: none;
   }
@@ -35,9 +37,9 @@
   &--xl {
     width: 64px; // spec w-16
     height: 64px;
-    border: 2px solid $surface; // spec border-2 border-white
+    border: 2px solid $on-fill; // spec border-2 border-white
     border-radius: $radius-lg; // spec rounded-2xl
-    box-shadow: $shadow-md, 0 12px 24px -12px rgba($primary, 0.35); // spec shadow-md + blue tint
+    box-shadow: $shadow-md, 0 12px 24px -12px rgba(46, 94, 255, 0.35); // spec shadow-md + blue tint
 
     @include up('md') {
       width: 80px; // spec sm:w-20

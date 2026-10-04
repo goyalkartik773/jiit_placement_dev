@@ -20,7 +20,8 @@
     margin-bottom: $space-4;
     border-radius: $radius-md;
     background: $brand-gradient;
-    color: $surface;
+    // Fixed brand gradient, so the ink on it must not follow the panel token.
+    color: $on-fill;
     box-shadow: $shadow-tile;
   }
 

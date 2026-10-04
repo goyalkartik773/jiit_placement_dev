@@ -2,7 +2,7 @@
 @use '../../../styles/mixins' as *;
 
 .app-footer {
-  border-top: 1px solid rgba($border, 0.8); // spec border-slate-200/80
+  border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent); // spec border-slate-200/80
 
   &__inner {
     display: flex;

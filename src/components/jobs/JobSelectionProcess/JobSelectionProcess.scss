@@ -55,8 +55,12 @@
     height: 30px;
     border: 1px solid transparent;
     border-radius: 50%;
-    background: $primary;
-    color: $surface;
+    // Step markers are FILLS carrying white numerals: they use the pinned
+    // `*-fill` hues so the same white number keeps its contrast when the
+    // theme flips (the themeable `$primary` / `$warning` / `$info` are the
+    // text-coloured versions of these hues).
+    background: $primary-fill;
+    color: $on-fill;
     font-family: $font-mono;
     font-size: 11px;
     font-weight: $fw-bold;
@@ -74,7 +78,7 @@
     }
 
     &--warning {
-      background: $warning;
+      background: $warning-fill;
     }
 
     &--danger {
@@ -82,7 +86,7 @@
     }
 
     &--info {
-      background: $info;
+      background: $info-fill;
     }
   }
 

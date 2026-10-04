@@ -11,77 +11,103 @@
 // exported as a CSS custom property in styles/_tokens.scss.
 // ============================================================================
 
+// ============================================================================
+// Theming contract
+//
+// Every value that renders as INK, BORDER or FILL-WITH-INK resolves through a
+// CSS custom property declared in _tokens.scss (light) and overridden once
+// under `[data-theme='dark']`. Components keep referencing SCSS variables —
+// they just no longer bake a colour in at compile time.
+//
+// Two groups stay as LITERAL hex, on purpose:
+//   · `$primary-fill` / `$danger-fill` / `$info-fill` / `$*-hover` /
+//     `$*-active` / `$success-strong` — saturated surfaces that carry
+//     `$on-fill` text. Lightening those for dark mode would drop white-on-blue
+//     below 4.5:1, so the fill keeps its light-mode hue in BOTH themes.
+//   · the brand gradient stops — a logo is not a themeable surface.
+// ============================================================================
+
 // ---------- Brand ----------
-$primary: #2e5eff; // --blue — jobs / primary actions
+$primary: var(--blue); // --blue — jobs / primary actions
+// Same blue, pinned: for filled surfaces whose text is `$on-fill`.
+$primary-fill: #2e5eff;
 $ui-accent: #3e63dd; // --ui-accent — calm design system (data screens)
 $ui-accent-hover: #3557c9; // --ui-accent hover/active shade
 $primary-hover: #244bdb;
 $primary-active: #1d3fb8;
-$primary-soft: #eef2ff; // --blue soft bg
-$primary-soft-hover: #dfe6ff;
-$primary-border: #d3dcff;
-$primary-border-strong: #b9c7ff; // hover accent (metric package card, doc rows)
-$indigo: #4b4fd1; // --indigo — mailbox sync
-$indigo-soft: #eeeefc; // --indigo soft bg
+$primary-soft: var(--blue-soft); // --blue soft bg
+$primary-soft-hover: var(--blue-soft-hover);
+$primary-border: var(--blue-border);
+$primary-border-strong: var(--blue-border-strong); // hover accent (metric package card, doc rows)
+$indigo: var(--indigo); // --indigo — mailbox sync
+$indigo-soft: var(--indigo-soft); // --indigo soft bg
 $indigo-deep: #3730a3; // logo-tile gradient end
-$accent: #7c4fe0; // --purple — placements / job ↔ student sync
-$accent-soft: #f3eefd; // --purple soft bg
-$accent-border: #e2d9fb;
+$accent: var(--purple); // --purple — placements / job ↔ student sync
+$accent-soft: var(--purple-soft); // --purple soft bg
+$accent-border: var(--purple-border);
+
+// Text on any FIXED saturated fill (primary / danger / info button, brand
+// gradient, skip link over `$ink`). White in both themes — `$surface` would
+// flip with the panel and put dark ink on the same blue button.
+$on-fill: #ffffff;
 
 // ---------- Neutrals (cool technical ramp) ----------
-$ink: #12151c; // --ink — headings, hero values
-$text: #12151c; // body copy
-$text-secondary: #2f333b; // metadata, secondary copy
-$text-soft: #4a4f59; // excerpts, quiet labels
-$text-muted: #6b7380; // --muted — captions, icons, placeholders
-$text-faint: #9aa1ac; // --faint — decorative hints, timestamps
-$border: #e3e6eb; // --line — 1px precision border
-$border-strong: #cfd4dc; // --line-strong — button borders
-$surface: #ffffff; // --panel
-$surface-subtle: #f7f8fa;
-$surface-muted: #eef0f4;
-$app-bg: #f7f8fa; // --bg — page canvas, dot-grid base (design token: --bg)
+$ink: var(--ink); // --ink — headings, hero values
+$text: var(--ink); // body copy
+$text-secondary: var(--ink-2); // metadata, secondary copy
+$text-soft: var(--ink-3); // excerpts, quiet labels
+$text-muted: var(--muted); // --muted — captions, icons, placeholders
+$text-faint: var(--faint); // --faint — decorative hints, timestamps
+$border: var(--line); // --line — 1px precision border
+$border-strong: var(--line-strong); // --line-strong — button borders
+$surface: var(--panel); // --panel
+$surface-subtle: var(--surface-subtle);
+$surface-muted: var(--surface-muted);
+$app-bg: var(--bg); // --bg — page canvas, dot-grid base (design token: --bg)
 
 // ---------- Page dot grid (technical blueprint texture) ----------
-$app-dot: #e4e7ec;
+$app-dot: var(--dot);
 $app-dot-size: 1px;
 $app-dot-step: 22px;
 
 // ---------- Category identity (one accent per data category) ----------
-$blue: $primary; // jobs
-$blue-soft: $primary-soft;
-$green: #1b9e5a; // --green — success / parsed / sign-in
-$green-soft: #e9f8ef;
-$purple: #7c4fe0; // --purple — placements
-$purple-soft: #f3eefd;
-$teal: #0f9e96; // --teal — integrity / health
-$teal-soft: #e7faf8;
-$pink: #c4437a; // --pink — shortlist
-$amber: #b9750c; // --amber — warnings / awaiting review
-$amber-soft: #fdf3e2;
+$blue: var(--blue); // jobs
+$blue-soft: var(--blue-soft);
+$green: var(--green); // --green — success / parsed / sign-in
+$green-soft: var(--green-soft);
+$purple: var(--purple); // --purple — placements
+$purple-soft: var(--purple-soft);
+$teal: var(--teal); // --teal — integrity / health
+$teal-soft: var(--teal-soft);
+$pink: var(--pink); // --pink — shortlist
+$amber: var(--amber); // --amber — warnings / awaiting review
+$amber-soft: var(--amber-soft);
 
 // ---------- Status ----------
-$success: #1b9e5a; // --green
+$success: var(--green); // --green
 // Text on a $success-soft surface. $success itself only reaches 3.15:1 there,
 // which fails for 11px pill labels; this mirrors --ui-tint-green-ink (4.9:1).
-$success-ink: #0f7a56;
-$success-strong: #1b9e5a; // live dots
-$success-soft: #e9f8ef;
-$success-border: #bde7d0;
+$success-ink: var(--green-ink);
+$success-strong: #1b9e5a; // live dots — a graphic, never a text surface
+$success-soft: var(--green-soft);
+$success-border: var(--green-border);
 
-$warning: #b9750c; // --amber
-$warning-soft: #fdf3e2;
-$warning-border: #f1ddb9;
+$warning: var(--amber); // --amber
+$warning-fill: #b9750c; // pinned — the step marker carries `$on-fill` text
+$warning-soft: var(--amber-soft);
+$warning-border: var(--amber-border);
 
-$danger: #c0392b; // --red — destructive actions, failures
+$danger: var(--red); // --red — destructive actions, failures
+$danger-fill: #c0392b; // same hue, pinned for the button carrying $on-fill
 $danger-hover: #a33125;
 $danger-strong: #c0392b;
-$danger-soft: #fdecec;
-$danger-border: #f6d5d1;
+$danger-soft: var(--red-soft);
+$danger-border: var(--red-border);
 
-$info: #4b4fd1; // --indigo
-$info-soft: #eeeefc;
-$info-border: #d8d9f7;
+$info: var(--indigo); // --indigo
+$info-fill: #4b4fd1; // pinned for the pill carrying $on-fill text
+$info-soft: var(--indigo-soft);
+$info-border: var(--indigo-border);
 
 // ---------- Terminal (used ONLY inside a running console panel) ----------
 $term-bg: #0f1420; // --term-bg
@@ -94,27 +120,27 @@ $term-warn: #e6b45c;
 $term-error: #ff8a80;
 
 // Deadline / urgency (rose) — details metrics
-$rose: #e11d48; // rose-600
+$rose: var(--rose); // rose-600
 $rose-strong: #be123c; // rose-700
-$rose-soft: #fff1f2; // rose-50
-$rose-border: #fecdd3; // rose-200
+$rose-soft: var(--rose-soft); // rose-50
+$rose-border: var(--rose-border); // rose-200
 $rose-border-strong: #fda4af; // rose-300
 
-$highlight: #fef08a; // yellow-200 — description money-term marker
+$highlight: var(--highlight); // yellow marker — description money-term marker
 
 // ---------- Document type tints ----------
-$file-pdf-bg: #feecec;
-$file-pdf-fg: #c0392b;
-$file-doc-bg: #e8f0fe;
-$file-doc-fg: #1d4ed8;
-$file-sheet-bg: #e6f6ee;
-$file-sheet-fg: #0f7b4f;
-$file-image-bg: #f1ecfd;
-$file-image-fg: #6d28d9;
-$file-archive-bg: #fdf2e0;
-$file-archive-fg: #a65b09;
-$file-generic-bg: #eef1f6;
-$file-generic-fg: #5e6b80;
+$file-pdf-bg: var(--file-pdf-bg);
+$file-pdf-fg: var(--file-pdf-fg);
+$file-doc-bg: var(--file-doc-bg);
+$file-doc-fg: var(--file-doc-fg);
+$file-sheet-bg: var(--file-sheet-bg);
+$file-sheet-fg: var(--file-sheet-fg);
+$file-image-bg: var(--file-image-bg);
+$file-image-fg: var(--file-image-fg);
+$file-archive-bg: var(--file-archive-bg);
+$file-archive-fg: var(--file-archive-fg);
+$file-generic-bg: var(--file-generic-bg);
+$file-generic-fg: var(--file-generic-fg);
 
 // ---------- CTC tier color coding (fixed, data-driven) ----------
 // entry <4L · standard 4–8L · advanced 8–12L · high 12–20L · premium 20L+
@@ -126,17 +152,17 @@ $tier-standard-bg: $primary-soft;
 $tier-standard-fg: $primary;
 $tier-standard-border: $primary-border;
 
-$tier-advanced-bg: #f5f3ff;
-$tier-advanced-fg: #6d28d9;
-$tier-advanced-border: #ddd6fe;
+$tier-advanced-bg: var(--tier-advanced-bg);
+$tier-advanced-fg: var(--tier-advanced-fg);
+$tier-advanced-border: var(--tier-advanced-border);
 
-$tier-high-bg: #fffbeb;
-$tier-high-fg: #b45309;
-$tier-high-border: #fde68a;
+$tier-high-bg: var(--tier-high-bg);
+$tier-high-fg: var(--tier-high-fg);
+$tier-high-border: var(--tier-high-border);
 
-$tier-premium-bg: #ecfdf5;
-$tier-premium-fg: #047857;
-$tier-premium-border: #a7f3d0;
+$tier-premium-bg: var(--tier-premium-bg);
+$tier-premium-fg: var(--tier-premium-fg);
+$tier-premium-border: var(--tier-premium-border);
 
 $tier-undisclosed-bg: $surface-muted;
 $tier-undisclosed-fg: $text-muted;
@@ -236,14 +262,16 @@ $shadow-lg: 0 22px 52px -18px rgba(13, 21, 38, 0.24);
 
 // Spec: ambient ring shadow for cards floating on the dot grid
 $shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.02), 0 10px 25px -5px rgba(15, 23, 42, 0.06),
-  0 0 0 1px rgba(226, 232, 240, 0.8);
+  0 0 0 1px var(--shadow-ring);
 $shadow-card-hover: 0 4px 6px -1px rgba(0, 0, 0, 0.03),
-  0 20px 30px -10px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(203, 213, 225, 0.9);
+  0 20px 30px -10px rgba(15, 23, 42, 0.12), 0 0 0 1px var(--shadow-ring-hover);
 $shadow-tile: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1),
   0 0 0 1px rgba(0, 0, 0, 0.05);
 
-// Spec: logo-tile gradient — to bottom right, blue-700 → blue-600 → indigo-800
-$brand-gradient: linear-gradient(to bottom right, $primary-hover, $primary, $indigo-deep);
+// Spec: logo-tile gradient — to bottom right, blue-700 → blue-600 → indigo-800.
+// All three stops are pinned literals: a brand mark is not a themeable
+// surface, and its initials are always `$on-fill` white.
+$brand-gradient: linear-gradient(to bottom right, $primary-hover, $primary-fill, $indigo-deep);
 
 // ---------- Layout ----------
 $content-max: 1240px;
@@ -252,8 +280,8 @@ $sidebar-rail: 336px; // right rail on the details page
 $header-height: 44px; // spec compact bar (py-2)
 
 // ---------- Skeleton shimmer ----------
-$skeleton-base: #eef1f6;
-$skeleton-highlight: #e2e7ef;
+$skeleton-base: var(--skeleton-base);
+$skeleton-highlight: var(--skeleton-highlight);
 
 // ---------- Breakpoints ----------
 $breakpoints: (

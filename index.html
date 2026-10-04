@@ -36,6 +36,46 @@
         href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       />
     </noscript>
+    <!--
+      Appearance, resolved BEFORE the first paint.
+
+      The theme lives in two custom-property blocks in _tokens.scss keyed off
+      `data-theme` on <html>. Without this script the document would paint in
+      the light palette for the whole time it takes to download, parse and
+      mount the module graph, then snap to dark — the flash that makes a dark
+      mode feel broken. This runs inline in <head>, before any stylesheet can
+      be applied, so the very first frame is already the right one.
+
+      It deliberately DUPLICATES readStoredPreference/resolve in
+      src/theme/ThemeProvider.tsx rather than importing them: an inline script
+      cannot import, and a theme that depends on a module graph has already
+      lost the race. ThemeProvider re-asserts the same value on mount and owns
+      every subsequent change.
+
+      color-scheme is written too — it is what makes the UA paint scrollbars,
+      form controls and the canvas in the matching scheme instead of leaving
+      light chrome wrapped around a dark page.
+    -->
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        var preference = 'system';
+        try {
+          var stored = window.localStorage.getItem('jiit-placement-theme');
+          if (stored === 'light' || stored === 'dark' || stored === 'system') preference = stored;
+        } catch (error) {
+          /* private mode or a blocked store: fall back to the system */
+        }
+        var dark =
+          preference === 'dark' ||
+          (preference === 'system' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var theme = dark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

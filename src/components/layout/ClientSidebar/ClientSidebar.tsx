@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { BrandMark } from '../../common/BrandMark/BrandMark';
 import { Icon, type IconName } from '../../common/Icon/Icon';
+import { ThemeToggle } from '../../../theme/ThemeToggle';
 import './ClientSidebar.scss';
 
 interface NavItem {
@@ -129,7 +130,14 @@ export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
         })}
       </div>
 
-      <p className="client-nav__foot">Placement cell · session 2026–27</p>
+      {/* Footer = the settings shelf: appearance first, session note last.
+          Exactly where the products this rail imitates put it — at the end of
+          the navigation, never inline with it, because appearance is a
+          preference and not a destination. */}
+      <div className="client-nav__foot">
+        <ThemeToggle />
+        <p className="client-nav__session">Placement cell · session 2026–27</p>
+      </div>
     </nav>
   );
 }

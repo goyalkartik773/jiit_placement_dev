@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: var(--ui-accent);
+  background: var(--ui-accent-solid); // solid, not --ui-accent: white initials sit on it in BOTH themes
   color: #fff;
   line-height: 1;
 

@@ -43,7 +43,10 @@ export type IconName =
   | 'archive'
   | 'mail'
   | 'more-horizontal'
-  | 'chart';
+  | 'chart'
+  | 'sun'
+  | 'moon'
+  | 'monitor';
 
 const paths: Record<IconName, JSX.Element> = {
   search: (
@@ -266,6 +269,23 @@ const paths: Record<IconName, JSX.Element> = {
       <circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none" />
       <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
       <circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none" />
+    </>
+  ),
+  // Sun / moon / monitor — the three faces of the appearance control
+  // (light · dark · follow the system). Deliberately literal: a segmented
+  // control that names its options needs glyphs that are unmistakable at
+  // 14px, not decorative abstractions.
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M4.58 4.58l1.42 1.42M17.99 17.99l1.42 1.42M2.5 12h2M19.5 12h2M4.58 19.42l1.42-1.42M17.99 6.01l1.42-1.42" />
+    </>
+  ),
+  moon: <path d="M20.5 14.4A8.6 8.6 0 0 1 9.6 3.5a8.6 8.6 0 1 0 10.9 10.9z" />,
+  monitor: (
+    <>
+      <rect x="2.5" y="4" width="19" height="13" rx="2" />
+      <path d="M8.5 21h7M12 17v4" />
     </>
   ),
 };

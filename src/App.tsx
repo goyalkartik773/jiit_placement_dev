@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/common/Toast/Toast';
 import { AdminShell } from './components/layout/AdminShell/AdminShell';
 import { MainLayout } from './components/layout/MainLayout/MainLayout';
+import { ThemeProvider } from './theme/ThemeProvider';
 import { Admin } from './pages/Admin/Admin';
 import { Analytics } from './pages/Analytics/Analytics';
 import { CompanyPlacement } from './pages/CompanyPlacement/CompanyPlacement';
@@ -39,25 +40,31 @@ import { SupersetNotices } from './pages/SupersetNotices/SupersetNotices';
  */
 export default function App() {
   return (
-    <ToastProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<AdminShell />}>
-            <Route path="/admin" element={<Admin />} />
-          </Route>
-          <Route element={<MainLayout />}>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/jobs" element={<Jobs />} />
-            <Route path="/jobs/:jobId" element={<JobDetails />} />
-            <Route path="/placements" element={<Placements />} />
-            <Route path="/placements/:company" element={<CompanyPlacement />} />
-            <Route path="/email-notices" element={<EmailNotices />} />
-            <Route path="/superset-notices" element={<SupersetNotices />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </ToastProvider>
+    // ThemeProvider is the OUTERMOST consumer-facing provider: the toast
+    // layer and both shells render inside it, so a toast or a dialog raised
+    // from either shell still resolves `data-theme` from <html> and never
+    // outlives the theme. It owns no routing and no fetches.
+    <ThemeProvider>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<AdminShell />}>
+              <Route path="/admin" element={<Admin />} />
+            </Route>
+            <Route element={<MainLayout />}>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/jobs" element={<Jobs />} />
+              <Route path="/jobs/:jobId" element={<JobDetails />} />
+              <Route path="/placements" element={<Placements />} />
+              <Route path="/placements/:company" element={<CompanyPlacement />} />
+              <Route path="/email-notices" element={<EmailNotices />} />
+              <Route path="/superset-notices" element={<SupersetNotices />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

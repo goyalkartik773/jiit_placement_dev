@@ -1,56 +1,226 @@
 // ============================================================================
 // Theme tokens as CSS custom properties.
 //
-// _variables.scss stays the single source of truth for every value — this
-// file only mirrors it into `var(--…)` so component styles (and any future
-// CSS-only work) can read the design system directly:
+// `_variables.scss` no longer bakes these values in: its SCSS variables are
+// `var(--…)` references, so THIS file is where a colour actually lives. Two
+// blocks, same property names:
 //
-//   --bg / --panel / --line / --line-strong / --ink / --muted / --faint
-//   --blue --indigo --green --amber --purple --teal --pink --red (+ soft)
+//   :root                 the light palette (the design spec, unchanged)
+//   [data-theme='dark']   the dark palette — the one override the app ships
+//
+// The document element carries `data-theme="light" | "dark"` (resolved from
+// the stored `light | system | dark` preference by ThemeProvider), so a single
+// attribute swap restyles every screen. Both blocks declare the same set: a
+// property missing from the dark block would silently fall back to its light
+// value, which is exactly the failure mode that makes half-baked dark modes.
+//
+//   --bg / --panel / --surface-subtle / --surface-muted / --line / --line-strong
+//   --ink / --ink-2 / --ink-3 / --muted / --faint
+//   --blue --indigo --green --amber --purple --teal --pink --red (+ soft/ink/border)
+//   --file-* / --tier-* / --rose* / --highlight / --skeleton-* / --shadow-ring*
 //   --term-bg / --term-line / --term-text        (console panels only)
 //   --font-sans / --font-mono / --dot / --dot-step
+//
+// Filled surfaces that carry white text (`$primary-fill`, `$danger-fill`,
+// `$info-fill`, `$*-hover`, the brand gradient) are LITERALS in
+// `_variables.scss` on purpose: lightening them for dark mode would drop
+// white-on-blue under 4.5:1, so their hue does not move.
 // ============================================================================
-@use 'variables' as *;
 
 :root {
   // ----- Surfaces & structure -----
-  --bg: #{$app-bg};
-  --panel: #{$surface};
-  --line: #{$border};
-  --line-strong: #{$border-strong};
+  --bg: #f7f8fa;
+  --panel: #ffffff;
+  --surface-subtle: #f7f8fa;
+  --surface-muted: #eef0f4;
+  --line: #e3e6eb;
+  --line-strong: #cfd4dc;
 
   // ----- Text -----
-  --ink: #{$ink};
-  --muted: #{$text-muted};
-  --faint: #{$text-faint};
+  --ink: #12151c;
+  --ink-2: #2f333b;
+  --ink-3: #4a4f59;
+  --muted: #6b7380;
+  --faint: #9aa1ac;
 
   // ----- Category identity -----
-  --blue: #{$blue};
-  --blue-soft: #{$blue-soft};
-  --indigo: #{$indigo};
-  --indigo-soft: #{$indigo-soft};
-  --green: #{$green};
-  --green-soft: #{$green-soft};
-  --amber: #{$amber};
-  --amber-soft: #{$amber-soft};
-  --purple: #{$purple};
-  --purple-soft: #{$purple-soft};
-  --teal: #{$teal};
-  --teal-soft: #{$teal-soft};
-  --pink: #{$pink};
-  --red: #{$danger};
-  --red-soft: #{$danger-soft};
+  --blue: #2e5eff;
+  --blue-soft: #eef2ff;
+  --blue-soft-hover: #dfe6ff;
+  --blue-border: #d3dcff;
+  --blue-border-strong: #b9c7ff;
+  --indigo: #4b4fd1;
+  --indigo-soft: #eeeefc;
+  --indigo-border: #d8d9f7;
+  --green: #1b9e5a;
+  --green-soft: #e9f8ef;
+  --green-ink: #0f7a56;
+  --green-border: #bde7d0;
+  --amber: #b9750c;
+  --amber-soft: #fdf3e2;
+  --amber-border: #f1ddb9;
+  --purple: #7c4fe0;
+  --purple-soft: #f3eefd;
+  --purple-border: #e2d9fb;
+  --teal: #0f9e96;
+  --teal-soft: #e7faf8;
+  --pink: #c4437a;
+  --red: #c0392b;
+  --red-soft: #fdecec;
+  --red-border: #f6d5d1;
 
-  // ----- Terminal (console panels only) -----
-  --term-bg: #{$term-bg};
-  --term-line: #{$term-line};
-  --term-text: #{$term-text};
+  // ----- Deadline / urgency -----
+  --rose: #e11d48;
+  --rose-strong: #be123c;
+  --rose-soft: #fff1f2;
+  --rose-border: #fecdd3;
+
+  // ----- Inline highlights & document tints -----
+  --highlight: #fef08a;
+  --file-pdf-bg: #feecec;
+  --file-pdf-fg: #c0392b;
+  --file-doc-bg: #e8f0fe;
+  --file-doc-fg: #1d4ed8;
+  --file-sheet-bg: #e6f6ee;
+  --file-sheet-fg: #0f7b4f;
+  --file-image-bg: #f1ecfd;
+  --file-image-fg: #6d28d9;
+  --file-archive-bg: #fdf2e0;
+  --file-archive-fg: #a65b09;
+  --file-generic-bg: #eef1f6;
+  --file-generic-fg: #5e6b80;
+
+  // ----- CTC tier tints (data-driven, never a status signal) -----
+  --tier-advanced-bg: #f5f3ff;
+  --tier-advanced-fg: #6d28d9;
+  --tier-advanced-border: #ddd6fe;
+  --tier-high-bg: #fffbeb;
+  --tier-high-fg: #b45309;
+  --tier-high-border: #fde68a;
+  --tier-premium-bg: #ecfdf5;
+  --tier-premium-fg: #047857;
+  --tier-premium-border: #a7f3d0;
+
+  // ----- Loading + elevation rings -----
+  --skeleton-base: #eef1f6;
+  --skeleton-highlight: #e2e7ef;
+  --shadow-ring: rgba(226, 232, 240, 0.8);
+  --shadow-ring-hover: rgba(203, 213, 225, 0.9);
+
+  // ----- Terminal (console panels only — already dark in both themes) -----
+  --term-bg: #0f1420;
+  --term-line: #2a3142;
+  --term-text: #b9f2c4;
 
   // ----- Type -----
-  --font-sans: #{$font-sans};
-  --font-mono: #{$font-mono};
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, 'Liberation Mono', Menlo, monospace;
 
   // ----- Blueprint texture -----
-  --dot: #{$app-dot};
-  --dot-step: #{$app-dot-step};
+  --dot: #e4e7ec;
+  --dot-step: 22px;
+}
+
+[data-theme='dark'] {
+  // ----- Surfaces & structure -----
+  // Panels sit ONE step above the canvas so a card still reads as a card, and
+  // every rule below was measured against the surface it lands on: muted text
+  // 6.8:1, faint 4.6:1, hairlines a visible 1.4:1.
+  --bg: #0d1015;
+  --panel: #151920;
+  --surface-subtle: #1a1f27;
+  --surface-muted: #232935;
+  --line: #2a303c;
+  --line-strong: #3b4351;
+
+  // ----- Text -----
+  --ink: #e8ebf2;
+  --ink-2: #c9cfdb;
+  --ink-3: #a9b1c0;
+  --muted: #99a1b1;
+  --faint: #7b8393;
+
+  // ----- Category identity -----
+  // Each hue is lifted toward a light tint (dark ink on a dark canvas cannot
+  // hold 4.5:1) while every `*-soft` becomes a DEEP tint of that same hue, so
+  // the ink/soft pairs keep 5:1+ and the chips stop glowing white.
+  --blue: #6b8cff;
+  --blue-soft: #1a2145;
+  --blue-soft-hover: #212a55;
+  --blue-border: #2c3766;
+  --blue-border-strong: #3b4a8c;
+  --indigo: #9a9eff;
+  --indigo-soft: #1e2042;
+  --indigo-border: #33356b;
+  --green: #4fcf8f;
+  --green-soft: #10281d;
+  --green-ink: #6ee0ad;
+  --green-border: #1e4a37;
+  --amber: #f0b45a;
+  --amber-soft: #2b2113;
+  --amber-border: #4a3a1c;
+  --purple: #b79aff;
+  --purple-soft: #241a44;
+  --purple-border: #3d2f70;
+  --teal: #4ad9d0;
+  --teal-soft: #0e2c2c;
+  --pink: #ff8fb6;
+  --red: #ff8085;
+  --red-soft: #2e1a1c;
+  --red-border: #5a2e31;
+
+  // ----- Deadline / urgency -----
+  --rose: #ff6b8a;
+  --rose-strong: #ff8fa5;
+  --rose-soft: #2e1520;
+  --rose-border: #5c2437;
+
+  // ----- Inline highlights & document tints -----
+  // The highlight flips to a deep amber: the text on it is `--ink`, which is
+  // now light, so the pair stays legible instead of white-on-yellow.
+  --highlight: #4b4010;
+  --file-pdf-bg: #301a1a;
+  --file-pdf-fg: #ff9a92;
+  --file-doc-bg: #16233c;
+  --file-doc-fg: #8fb4ff;
+  --file-sheet-bg: #10281d;
+  --file-sheet-fg: #6ee0ad;
+  --file-image-bg: #241a44;
+  --file-image-fg: #b79aff;
+  --file-archive-bg: #2e2313;
+  --file-archive-fg: #f0b45a;
+  --file-generic-bg: #222831;
+  --file-generic-fg: #a9b1c0;
+
+  // ----- CTC tier tints -----
+  --tier-advanced-bg: #241a44;
+  --tier-advanced-fg: #b79aff;
+  --tier-advanced-border: #3d2f70;
+  --tier-high-bg: #2e2313;
+  --tier-high-fg: #f0b45a;
+  --tier-high-border: #4a3a1c;
+  --tier-premium-bg: #10281d;
+  --tier-premium-fg: #6ee0ad;
+  --tier-premium-border: #1e4a37;
+
+  // ----- Loading + elevation rings -----
+  --skeleton-base: #1e232b;
+  --skeleton-highlight: #2b323d;
+  --shadow-ring: rgba(255, 255, 255, 0.06);
+  --shadow-ring-hover: rgba(255, 255, 255, 0.1);
+
+  // ----- Terminal (unchanged — a console is dark in both themes) -----
+  --term-bg: #0f1420;
+  --term-line: #2a3142;
+  --term-text: #b9f2c4;
+
+  // ----- Type (unchanged) -----
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, 'Liberation Mono', Menlo, monospace;
+
+  // ----- Blueprint texture -----
+  --dot: #212630;
+  --dot-step: 22px;
 }

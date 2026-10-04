@@ -35,7 +35,34 @@
 //                                                 where the app already puts
 //                                                 --ui-faint (2.6:1).
 //
+// The seven values sit in two blocks at :root rather than on the page root
+// for two reasons that only appeared together: the reading pane is about to
+// be reachable as a PORTALED overlay (a portal renders outside this subtree,
+// so page-scoped custom properties would not reach it), and the screen now
+// has a dark palette. Same names, same roles, one dark block beside them —
+// the property names are `ews-`-prefixed, so nothing else can pick them up.
+//
 // ============================================================================
+
+:root {
+  --ews-bg: #f7f8fa;
+  --ews-panel: #ffffff;
+  --ews-ink: #111827; // 17.74:1 on panel   AAA
+  --ews-muted: #6b7280; // 4.83:1 on panel   AA
+  --ews-faint: #9ca3af; // chrome only — never text
+  --ews-line: #e5e7eb;
+  --ews-accent: #4f46e5; // 6.29:1 on panel   AA
+}
+
+[data-theme='dark'] {
+  --ews-bg: #0d1015;
+  --ews-panel: #151920;
+  --ews-ink: #e7eaf1; // 14.9:1 on panel   AAA
+  --ews-muted: #9aa1b5; // 6.8:1 on panel   AA
+  --ews-faint: #79808f; // chrome only — never text
+  --ews-line: #2a303c;
+  --ews-accent: #8f9bff; // 7.0:1 on panel   AA
+}
 
 .email-notices-page {
   // `.page` is a bare class with no layout of its own; every page supplies
@@ -73,14 +100,6 @@
   // nothing is hidden.
   height: calc(100vh - 163px);
   min-height: 560px;
-
-  --ews-bg: #f7f8fa;
-  --ews-panel: #ffffff;
-  --ews-ink: #111827;
-  --ews-muted: #6b7280;
-  --ews-faint: #9ca3af;
-  --ews-line: #e5e7eb;
-  --ews-accent: #4f46e5;
 
   // The workspace head stays one notch below the 36px the shared rule gives
   // it: a pane that opens with a toolbar cannot spend 87px on a title.

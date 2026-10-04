@@ -54,7 +54,7 @@
       &:focus {
         outline: none;
         border-color: $primary;
-        box-shadow: 0 0 0 3px rgba($primary, 0.15);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 15%, transparent);
       }
     }
   }
@@ -101,9 +101,9 @@
     }
 
     &.is-active {
-      background: $primary;
-      border-color: $primary;
-      color: $surface;
+      background: $primary-fill;
+      border-color: $primary-fill;
+      color: $on-fill;
     }
   }
 }

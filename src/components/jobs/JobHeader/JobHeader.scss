@@ -84,7 +84,7 @@
     gap: $space-5;
     padding: $space-5;
     background: $surface;
-    border: 1px solid rgba($border, 0.9); // spec border-slate-200/90
+    border: 1px solid color-mix(in srgb, var(--line) 90%, transparent); // spec border-slate-200/90
     border-radius: $radius-compact;
     box-shadow: $shadow-sm;
 

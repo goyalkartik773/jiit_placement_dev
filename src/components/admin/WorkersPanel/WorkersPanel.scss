@@ -385,7 +385,7 @@
   }
 
   &.is-on {
-    .wswitch__track { background: $blue; }
+    .wswitch__track { background: $primary-fill; }
     .wswitch__knob { transform: translateX(13px); }
     .wswitch__value { color: $blue; }
   }
