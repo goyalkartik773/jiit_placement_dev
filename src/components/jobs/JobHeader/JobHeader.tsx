@@ -4,8 +4,8 @@ import { excerpt, formatDate, formatRelative, isPast } from '../../../utils/form
 import { stripHtml } from '../../../utils/html';
 import { Badge, statusTone } from '../../common/Badge/Badge';
 import { Button } from '../../common/Button/Button';
-import { CompanyAvatar } from '../../common/CompanyAvatar/CompanyAvatar';
 import { Icon } from '../../common/Icon/Icon';
+import { Avatar } from '../../ui/Avatar/Avatar';
 import './JobHeader.scss';
 
 interface JobHeaderProps {
@@ -79,7 +79,11 @@ export function JobHeader({ job }: JobHeaderProps) {
           </div>
 
           <div className="job-header__identity">
-            <CompanyAvatar name={job.company} size="xl" />
+            {/* The SAME mark the listing card prints: `Avatar` derives its tint
+                from the company name, so the tile you tapped on `/jobs` is the
+                tile waiting on `/jobs/:id`. The old `CompanyAvatar` was a fixed
+                brand gradient — every company looked identical (and blue). */}
+            <Avatar name={job.company} size={64} radius={16} className="job-header__mark" />
             <div className="job-header__identity-text">
               <h1 className="job-header__company" title={job.company || undefined}>
                 {job.company || 'Unknown company'}

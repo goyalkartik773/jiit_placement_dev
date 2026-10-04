@@ -13,11 +13,18 @@ import { TierLegend } from '../../components/jobs/TierLegend/TierLegend';
 import { DEFAULT_FILTERS, applyFilters, extractFilterOptions, hasActiveFilters, type JobFilters } from '../../utils/jobList';
 import './Jobs.scss';
 
-const DEFAULT_PAGE_SIZE = 100; // API max — loads the full current dataset in one call.
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * Jobs listing page (container).
+ *
  * Owns query state only; fetching lives in useJobs → jobService → apiClient.
+ *
+ * The hook hands over the COMPLETE catalogue, so filtering and sorting run
+ * client-side over every job and pagination slices the result. That is what
+ * makes the toolbar's four selects live on first load: they used to be
+ * disabled until `items.length === totalCount`, and the API caps a page at
+ * 100 while the table held 105, so that gate never opened.
  */
 export function Jobs() {
   const [page, setPage] = useState(1);
@@ -28,25 +35,11 @@ export function Jobs() {
   const debouncedSearch = useDebounce(searchInput, 400);
   const search = debouncedSearch.trim();
 
-  // A new search always restarts at page 1.
-  useEffect(() => {
-    setPage(1);
-  }, [search]);
-
-  const { data, initialLoading, refreshing, error, reload } = useJobs(page, pageSize, search);
-
-  // If the current page exceeds the available range (e.g. after shrinking the
-  // page size), snap back to the last real page.
-  useEffect(() => {
-    if (data && page > data.totalPages) setPage(Math.max(1, data.totalPages));
-  }, [data, page]);
+  const { data, initialLoading, refreshing, error, reload } = useJobs(search);
 
   const items = useMemo(() => data?.items ?? [], [data]);
-
-  // Refinement (location/status/category/sort) runs client-side and only over
-  // the COMPLETE result set, so counts never lie. The backend only supports
-  // server-side search + company + pagination.
-  const refineAvailable = Boolean(data && !error && items.length === data.totalCount);
+  // Refinement only claims to be complete when every page actually arrived.
+  const refineAvailable = Boolean(data && !error && data.complete);
 
   const options = useMemo(() => extractFilterOptions(items), [items]);
   const filtersActive = hasActiveFilters(filters);
@@ -54,6 +47,22 @@ export function Jobs() {
   const visibleJobs = useMemo(
     () => (refineAvailable ? applyFilters(items, filters) : items),
     [refineAvailable, items, filters],
+  );
+
+  // A new search or a new filter always restarts at page 1 — and a filter
+  // change can empty the current page, which must not leave the reader on
+  // "Page 4 of 0".
+  const totalPages = Math.max(1, Math.ceil(visibleJobs.length / pageSize));
+  useEffect(() => {
+    setPage(1);
+  }, [search, filters, pageSize]);
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const pageItems = useMemo(
+    () => visibleJobs.slice((page - 1) * pageSize, page * pageSize),
+    [visibleJobs, page, pageSize],
   );
 
   const updateFilters = (patch: Partial<JobFilters>) => setFilters((current) => ({ ...current, ...patch }));
@@ -96,10 +105,10 @@ export function Jobs() {
         {/* Fixed color-coding key — teaches tiers/criteria before the grid */}
         <TierLegend />
 
-        {!refineAvailable ? (
+        {data && !refineAvailable ? (
           <p
             className="jobs-filter-hint"
-            title="Refinement runs on the complete result set. The API caps a page at 100 jobs — raise “Per page” or search to load everything."
+            title="Refinement runs on the complete result set. The catalogue is larger than this page can load in one pass — search to narrow it first."
           >
             <Icon name="info" size={14} />
             Refine unlocks when all results are loaded
@@ -113,13 +122,15 @@ export function Jobs() {
       ) : initialLoading ? (
         <JobListSkeleton count={6} />
       ) : error ? (
-        <div className="jobs-page__banner" role="alert">
-          <span>Refresh failed — showing the previously loaded jobs. {error.message}</span>
-          <Button variant="soft" size="sm" icon="refresh" onClick={reload}>
-            Retry
-          </Button>
-          <JobList jobs={visibleJobs} refreshing />
-        </div>
+        <>
+          <div className="jobs-page__banner" role="alert">
+            <span>Refresh failed — showing the previously loaded jobs. {error.message}</span>
+            <Button variant="soft" size="sm" icon="refresh" onClick={reload}>
+              Retry
+            </Button>
+          </div>
+          <JobList jobs={pageItems} refreshing />
+        </>
       ) : items.length === 0 ? (
         search ? (
           <EmptyState
@@ -145,16 +156,16 @@ export function Jobs() {
           }
         />
       ) : (
-        <JobList jobs={visibleJobs} refreshing={refreshing} />
+        <JobList jobs={pageItems} refreshing={refreshing} />
       )}
 
-      {data && data.totalCount > 0 && !error ? (
+      {data && visibleJobs.length > 0 && !error ? (
         <Pagination
           page={page}
-          totalPages={data.totalPages}
-          pageSize={data.pageSize}
-          totalCount={data.totalCount}
-          itemCount={items.length}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalCount={visibleJobs.length}
+          itemCount={pageItems.length}
           disabled={refreshing}
           onPageChange={setPage}
           onPageSizeChange={(size) => {

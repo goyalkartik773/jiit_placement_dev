@@ -113,10 +113,24 @@ export function campusOf(student: PlacedStudent): string | null {
   return (student.campus ?? '').trim() || (student.campusfromroll ?? '').trim() || null;
 }
 
-/** Raw offer text when the mail carried it, else the annual figure, else a real fallback. */
-export function ctcLabel(ctcraw: string | null, ctctotal: number | null): string {
+/**
+ * Raw offer text when the mail carried it, else the annual figure, else the
+ * package the job posting advertises for this student's role, else a real
+ * "Not disclosed".
+ *
+ * The third step matters: most congratulation mails name a role and no number,
+ * so without it every Infosys L1 / L2 / L3 row read "Not disclosed" while the
+ * posting states 10 + 1, 16 and 21 LPA outright.
+ */
+export function ctcLabel(
+  ctcraw: string | null,
+  ctctotal: number | null,
+  advertised?: number | null,
+): string {
   const raw = (ctcraw ?? '').trim();
-  return raw || formatINR(ctctotal) || 'Not disclosed';
+  if (raw) return raw;
+  const total = formatINR(ctctotal) || (advertised && advertised > 0 ? formatINR(advertised) : '');
+  return total || 'Not disclosed';
 }
 
 const TIER_RE = /\bL\s*[-–—]?\s*([123])\b/gi;

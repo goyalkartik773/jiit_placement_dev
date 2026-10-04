@@ -25,6 +25,12 @@ import './PlacedStudentsDialog.scss';
 interface PlacedStudentsDialogProps {
   /** Where the roster comes from — one job, or a whole company. */
   source: RosterSource;
+  /**
+   * Resolved role -> CTC, so a student whose offer mail named a package of
+   * nothing shows the same figure the roles table prints for their seat.
+   * Optional: without it the CTC column falls back to the offer record only.
+   */
+  ctcByRole?: Map<string, number> | null;
   /** The control that opened this — focus returns to it on close. */
   trigger: HTMLElement | null;
   onClose: () => void;
@@ -97,7 +103,7 @@ export type RosterSource =
  * `lg`, where the two panes become two screens with a Back button. Above it
  * both are visible and the attribute is inert.
  */
-export function PlacedStudentsDialog({ source, trigger, onClose }: PlacedStudentsDialogProps) {
+export function PlacedStudentsDialog({ source, ctcByRole, trigger, onClose }: PlacedStudentsDialogProps) {
   const isJob = source.kind === 'job';
   const jobId = isJob ? source.job.id : null;
 
@@ -278,6 +284,7 @@ export function PlacedStudentsDialog({ source, trigger, onClose }: PlacedStudent
                 student={student}
                 selectedId={selectedIdResolved}
                 onSelect={select}
+                ctcByRole={ctcByRole}
               />
             ))}
           </tbody>
@@ -360,7 +367,7 @@ export function PlacedStudentsDialog({ source, trigger, onClose }: PlacedStudent
         <div className="placed-students__body" data-pane={pane}>
           <div className="placed-students__master">{master}</div>
           <aside className="placed-students__detail" aria-label="Student record">
-            <StudentProfile student={selected} onBack={() => setPane('list')} />
+            <StudentProfile student={selected} ctcByRole={ctcByRole} onBack={() => setPane('list')} />
           </aside>
         </div>
       </div>

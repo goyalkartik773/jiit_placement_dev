@@ -1,4 +1,5 @@
 import { formatDate, initials } from '../../../utils/format';
+import { roleKey } from '../../../utils/packageInfo';
 import { BranchBadge, RoleBadge } from './StudentBadges';
 import { branchOf, campusOf, ctcLabel, shortRoleLabel } from './badgePalette';
 import type { PlacedStudent } from '../../../types/dashboard.types';
@@ -8,6 +9,8 @@ interface StudentRowProps {
   /** Id of the row whose profile is showing — drives `is-selected`. */
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Resolved role -> CTC, the figure the roles table prints for that seat. */
+  ctcByRole?: Map<string, number> | null;
 }
 
 /**
@@ -28,7 +31,7 @@ interface StudentRowProps {
  * (see PlacedStudentsDialog), which is why this component never decides
  * layout itself.
  */
-export function StudentRow({ student, selectedId, onSelect }: StudentRowProps) {
+export function StudentRow({ student, selectedId, onSelect, ctcByRole }: StudentRowProps) {
   const branch = branchOf(student);
   const campus = campusOf(student);
   const role = shortRoleLabel(student);
@@ -71,7 +74,7 @@ export function StudentRow({ student, selectedId, onSelect }: StudentRowProps) {
       <td className="placed-students__badge-cell placed-students__role" title={roleFull || undefined}>
         {role ? <RoleBadge role={role} /> : '-'}
       </td>
-      <td className="placed-students__ctc">{ctcLabel(student.ctcraw, student.ctctotal)}</td>
+      <td className="placed-students__ctc">{ctcLabel(student.ctcraw, student.ctctotal, ctcByRole?.get(roleKey(roleFull)) ?? null)}</td>
       <td className="placed-students__date">{formatDate(student.placedat)}</td>
     </tr>
   );

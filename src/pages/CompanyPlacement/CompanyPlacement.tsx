@@ -13,6 +13,7 @@ import { RolesTable } from '../../components/placements/company/RolesTable';
 import { PlacedStudentsDialog } from '../../components/placements/PlacedStudents/PlacedStudentsDialog';
 import { useCompanyPlacement } from '../../hooks/useCompanyPlacement';
 import { useCompanyRoster } from '../../hooks/useCompanyRoster';
+import { ctcByRole } from '../../components/placements/company/companyView';
 import { CompanyPlacementSkeleton } from './CompanyPlacementSkeleton';
 import './CompanyPlacement.scss';
 
@@ -60,6 +61,13 @@ export function CompanyPlacement() {
   const { row, loading, notFound, error, reload } = useCompanyPlacement(key);
   const jobIds = useMemo(() => (row?.jobs ?? []).map((job) => job.id), [row]);
   const roster = useCompanyRoster(jobIds);
+
+  // Role -> the CTC this screen prints for that seat. Offer data first, the
+  // company's own posting second (see `ctcByRole`): most congratulation mails
+  // name a role and no figure, so without it the roles table, the activity
+  // preview and the roster dialog all read "Not disclosed" for seats the
+  // posting prices outright (Infosys L1 / L2 / L3).
+  const ctcs = useMemo(() => (row ? ctcByRole(row) : null), [row]);
 
   const [studentsOpen, setStudentsOpen] = useState(false);
   const [jobsOpen, setJobsOpen] = useState(false);
@@ -140,6 +148,7 @@ export function CompanyPlacement() {
         loading={roster.loading}
         error={roster.error}
         partial={roster.partial}
+        ctcByRole={ctcs}
         onViewAll={openStudentsFromActivity}
       />
 
@@ -155,6 +164,7 @@ export function CompanyPlacement() {
             error: roster.error,
             onRetry: roster.reload,
           }}
+          ctcByRole={ctcs}
           trigger={studentsTrigger.current}
           onClose={() => setStudentsOpen(false)}
         />

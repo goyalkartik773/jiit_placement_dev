@@ -56,6 +56,45 @@ export async function fetchJobs(params: JobListParams = {}, signal?: AbortSignal
 }
 
 /**
+ * The API caps `pageSize` at 100, so one call cannot return the whole
+ * catalogue once it passes 100 rows (it has: 105). The listing page needs the
+ * COMPLETE set because its location/status/category/sort refinement runs
+ * client-side — a partial set would make the counts it prints a lie, which is
+ * exactly why the toolbar used to disable itself.
+ *
+ * Pages through the catalogue on one search term and returns the union. Bounded
+ * at `MAX_JOB_PAGES` (100 × 10 = 1,000 jobs) so a pathologically large table
+ * can never turn one navigation into a hundred requests; `complete` tells the
+ * caller whether refinement may be trusted.
+ */
+const MAX_JOB_PAGES = 10;
+
+export async function fetchAllJobs(params: JobListParams = {}, signal?: AbortSignal): Promise<FetchedJobs & { complete: boolean }> {
+  const pageSize = 100; // the API's own ceiling — not a guess.
+  const first = await fetchJobs({ ...params, page: 1, pageSize }, signal);
+
+  if (first.totalPages <= 1) return { ...first, complete: true };
+
+  const pages = Math.min(first.totalPages, MAX_JOB_PAGES);
+  const items = [...first.items];
+  for (let page = 2; page <= pages; page += 1) {
+    if (signal?.aborted) break;
+    const next = await fetchJobs({ ...params, page, pageSize }, signal);
+    if (next.items.length === 0) break;
+    items.push(...next.items);
+  }
+
+  return {
+    items,
+    totalCount: first.totalCount,
+    page: 1,
+    pageSize: first.pageSize,
+    totalPages: first.totalPages,
+    complete: first.totalPages <= pages,
+  };
+}
+
+/**
  * Fetches the complete detail for one job.
  * Accepts the job UUID (or superset job identifier — both resolve server-side).
  * Throws ApiError(404) when the job does not exist.

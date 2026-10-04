@@ -18,6 +18,8 @@ interface RecentPlacementActivityProps {
   /** Some jobs failed — the preview is a subset, and says so. */
   partial: boolean;
   onViewAll: () => void;
+  /** Resolved role -> CTC, shared with the roles table (see `ctcByRole`). */
+  ctcByRole?: Map<string, number> | null;
 }
 
 /**
@@ -38,8 +40,9 @@ export function RecentPlacementActivity({
   error,
   partial,
   onViewAll,
+  ctcByRole,
 }: RecentPlacementActivityProps) {
-  const rows = useMemo(() => activityRows(students, PREVIEW_ROWS), [students]);
+  const rows = useMemo(() => activityRows(students, PREVIEW_ROWS, ctcByRole), [students, ctcByRole]);
 
   const body = (() => {
     if (loading) {

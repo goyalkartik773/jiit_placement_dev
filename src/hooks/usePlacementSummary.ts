@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../services/apiClient';
 import { fetchCompanyPlacements } from '../services/placementService';
 import type { CompanyRow } from '../types/dashboard.types';
+import { advertisementsFor, roleKey } from '../utils/packageInfo';
 
 /**
  * Company-wide aggregates for the client Dashboard.
@@ -80,9 +81,17 @@ export interface PlacementSummary {
 
 /**
  * The highest package the feed discloses for a company: the best role CTC
- * (from offer students) or the best job package, whichever is larger. Both
- * come back as annual INR; 0 / null means "not disclosed" and is never
- * treated as a real figure.
+ * (from offer students), the best job package, or the top figure printed in a
+ * posting's own compensation structure, whichever is larger. All three come
+ * back as annual INR; 0 / null means "not disclosed" and is never treated as a
+ * real figure.
+ *
+ * The third source exists because a company can advertise a ladder of packages
+ * while `jobs.package` carries only one of them — Infosys posts 7,00,000 but
+ * its structure lists 10 / 16 / 21 LPA for L1 / L2 / L3, none of which any
+ * congratulation mail priced. It is admitted ONLY for a line naming one of the
+ * roles this company actually lists, so a "Stipend during internship" bullet
+ * can never be mistaken for a package.
  */
 export function disclosedPackage(row: CompanyRow): number {
   let best = 0;
@@ -92,6 +101,15 @@ export function disclosedPackage(row: CompanyRow): number {
   for (const job of row.jobs ?? []) {
     if (typeof job.package === 'number' && job.package > best) best = job.package;
   }
+
+  const listed = row.roles ?? [];
+  if (listed.length > 0) {
+    const known = new Set(listed.map((role) => roleKey(role.role)));
+    for (const [key, entry] of advertisementsFor(row.jobs)) {
+      if (entry.total > best && known.has(key)) best = entry.total;
+    }
+  }
+
   return best;
 }
 

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, statusTone } from '../../common/Badge/Badge';
 import { Button } from '../../common/Button/Button';
@@ -7,6 +7,7 @@ import { Icon } from '../../common/Icon/Icon';
 import { Avatar } from '../../ui/Avatar/Avatar';
 import { Card } from '../../ui/Card/Card';
 import { PlacedStudentsDialog } from '../PlacedStudents/PlacedStudentsDialog';
+import { ctcByRole } from '../company/companyView';
 import { formatDate, formatDateTime } from '../../../utils/format';
 import type { CompanyJob, CompanyRow } from '../../../types/dashboard.types';
 import './CompanyCard.scss';
@@ -32,6 +33,9 @@ export function CompanyCard({ row }: CompanyCardProps) {
   const branches = row.branches ?? [];
   const campuses = row.campuses ?? [];
   const jobLabel = `${row.jobcount} job${row.jobcount === 1 ? '' : 's'}`;
+  // Same role -> CTC resolution the company page's roles table uses, so a
+  // roster opened from this card shows one figure per seat, not a second one.
+  const ctcs = useMemo(() => ctcByRole(row), [row]);
 
   /** `trigger` is the button itself, so closing the dialog can refocus it. */
   function openRoster(job: CompanyJob, trigger: HTMLElement | null): void {
@@ -208,6 +212,7 @@ export function CompanyCard({ row }: CompanyCardProps) {
       {roster ? (
         <PlacedStudentsDialog
           source={{ kind: 'job', job: roster.job }}
+          ctcByRole={ctcs}
           trigger={roster.trigger}
           onClose={() => setRoster(null)}
         />

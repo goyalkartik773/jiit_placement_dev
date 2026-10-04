@@ -1,6 +1,7 @@
 import { disclosedPackage } from '../../../hooks/usePlacementSummary';
 import type { CompanyBreakdown, CompanyRole, CompanyRow, PlacedStudent } from '../../../types/dashboard.types';
 import { formatDate, formatLpa } from '../../../utils/format';
+import { advertisementsFor, roleKey } from '../../../utils/packageInfo';
 
 /**
  * Every number this screen prints that is NOT a straight field copy.
@@ -92,9 +93,30 @@ export function rankedBreakdowns(row: CompanyRow, key: 'branch' | 'campus'): { l
     .sort((a, b) => b.students - a.students || a.label.localeCompare(b.label));
 }
 
-/** "6.25 LPA" for a role's highest CTC, or null when it was never disclosed. */
-export function roleCtc(role: CompanyRole): string | null {
-  return typeof role.ctcmax === 'number' && role.ctcmax > 0 ? formatLpa(role.ctcmax) : null;
+/**
+ * Role -> the CTC this screen should print, as annual INR.
+ *
+ * Two sources, one precedence: the figure an OFFER actually carried
+ * (`roles[].ctcmax`, i.e. `MAX(offers.ctc_total)` for that role) wins, and the
+ * package the company's own POSTING publishes fills the hole.
+ *
+ * That second step matters because most congratulation mails name a role and
+ * no number at all — 186 of 420 placed rows, and every Infosys L1 / L2 / L3
+ * row — while the posting prices all three outright. One map, resolved once,
+ * is what keeps the roles table and the student drill-down from ever printing
+ * two different figures for the same seat.
+ */
+export function ctcByRole(row: CompanyRow): Map<string, number> {
+  const out = new Map<string, number>();
+
+  for (const [key, entry] of advertisementsFor(row.jobs)) {
+    if (entry.total > 0) out.set(key, entry.total);
+  }
+  for (const role of row.roles ?? []) {
+    if (typeof role.ctcmax === 'number' && role.ctcmax > 0) out.set(roleKey(role.role), role.ctcmax);
+  }
+
+  return out;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -121,12 +143,23 @@ export function dayKey(value: string | null): string | null {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Annual CTC for a student row: LPA first, raw mail text second, dash last. */
-export function studentCtc(student: PlacedStudent): string {
+/**
+ * Annual CTC for a student row: LPA first, raw mail text second, the resolved
+ * figure for their role third, dash last.
+ *
+ * The third step exists because most congratulation mails list a role and no
+ * number — 186 of the 420 placed rows carried no `ctc_total` — while the job
+ * those students were hired against spells the package out. It is the SAME
+ * figure the roles table prints for that seat (see `ctcByRole`), never a
+ * second opinion, so the two sections cannot drift apart.
+ */
+export function studentCtc(student: PlacedStudent, ctcByRole?: Map<string, number> | null): string {
   const lpa = formatLpa(student.ctctotal);
   if (lpa) return `₹${lpa}`;
   const raw = (student.ctcraw ?? '').trim();
-  return raw || '—';
+  if (raw) return raw;
+  const posted = formatLpa(ctcByRole?.get(roleKey(studentRole(student))) ?? null);
+  return posted ? `₹${posted}` : '—';
 }
 
 /** The student's role, canonical grouping key first (matches `roles[]`). */
@@ -149,7 +182,11 @@ export interface ActivityRow {
 }
 
 /** Recent activity, newest first; ties break on the student's name. */
-export function activityRows(students: PlacedStudent[], limit?: number): ActivityRow[] {
+export function activityRows(
+  students: PlacedStudent[],
+  limit?: number,
+  ctcByRole?: Map<string, number> | null,
+): ActivityRow[] {
   const rows = students
     .map((student) => {
       const at = activityDateOf(student);
@@ -160,7 +197,7 @@ export function activityRows(students: PlacedStudent[], limit?: number): Activit
         rollno: (student.rollno ?? '').trim(),
         branch: (student.branch ?? '').trim() || (student.branchfromroll ?? '').trim() || '—',
         role: studentRole(student),
-        ctc: studentCtc(student),
+        ctc: studentCtc(student, ctcByRole),
         campus: (student.campus ?? '').trim() || (student.campusfromroll ?? '').trim() || '—',
         at: at ? formatDate(at) : '—',
         time: Number.isNaN(time) ? 0 : time,

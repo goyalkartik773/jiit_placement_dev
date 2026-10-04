@@ -3,9 +3,10 @@ import { Skeleton } from '../../common/Skeleton/Skeleton';
 import { StateShell } from '../../common/StateShell/StateShell';
 import { Card } from '../../ui/Card/Card';
 import type { CompanyRow, PlacedStudent } from '../../../types/dashboard.types';
-import { formatDate } from '../../../utils/format';
+import { formatDate, formatLpa } from '../../../utils/format';
+import { roleKey } from '../../../utils/packageInfo';
 import { SectionHead } from './SectionHead';
-import { lastOfferByRole, lastOfferFor, rankedRoles, roleCtc, shareOf } from './companyView';
+import { lastOfferByRole, lastOfferFor, rankedRoles, ctcByRole, shareOf } from './companyView';
 import './CompanyTables.scss';
 
 /** Stable empty array so the offer-date memo does not re-run every render. */
@@ -33,6 +34,9 @@ interface RolesTableProps {
  */
 export function RolesTable({ row, students, studentsLoading }: RolesTableProps) {
   const roles = useMemo(() => rankedRoles(row), [row]);
+  // One resolution of "what is this seat worth", shared with the student
+  // drill-down so the two can never print different figures.
+  const ctcs = useMemo(() => ctcByRole(row), [row]);
   // While the roster is in flight the previous company's dates must not leak
   // into this row: read an empty array and show a skeleton instead of a dash.
   const offerSource = studentsLoading ? EMPTY_ROSTER : students;
@@ -80,7 +84,8 @@ export function RolesTable({ row, students, studentsLoading }: RolesTableProps) 
               </thead>
               <tbody>
                 {roles.map((role) => {
-                  const ctc = roleCtc(role);
+                  const rupees = ctcs.get(roleKey(role.role)) ?? null;
+                  const ctc = rupees && rupees > 0 ? formatLpa(rupees) : null;
                   const at = lastOfferFor(lastOffer, role.role);
                   return (
                     <tr key={role.role}>

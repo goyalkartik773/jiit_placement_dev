@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../../common/Icon/Icon';
 import { formatDate, formatDateTime, formatINR, initials } from '../../../utils/format';
+import { roleKey } from '../../../utils/packageInfo';
 import { BranchBadge, CampusBadge, RoleBadge } from './StudentBadges';
 import { branchOf, campusOf, ctcLabel, shortRoleLabel } from './badgePalette';
 import type { PlacedStudent } from '../../../types/dashboard.types';
@@ -10,6 +11,8 @@ interface StudentProfileProps {
   student: PlacedStudent | null;
   /** Narrow-viewport "Back to the list" affordance. */
   onBack?: () => void;
+  /** Resolved role -> CTC, the figure the roles table prints for that seat. */
+  ctcByRole?: Map<string, number> | null;
 }
 
 /** One `dt`/`dd` pair. `value` is already rendered — never a raw null. */
@@ -108,7 +111,7 @@ function sourceNote(solved: string | null, fromRoll: string | null): string | nu
  * derived: each value is printed as the feed returned it, with a provenance
  * note where two sources could have answered.
  */
-export function StudentProfile({ student, onBack }: StudentProfileProps) {
+export function StudentProfile({ student, onBack, ctcByRole }: StudentProfileProps) {
   if (!student) {
     return (
       <div className="placed-students__profile is-empty">
@@ -136,7 +139,10 @@ export function StudentProfile({ student, onBack }: StudentProfileProps) {
 
   const ctcTotal = student.ctctotal ?? null;
   const stipend = student.stipend ?? null;
-  const ctcHeadline = ctcLabel(student.ctcraw, student.ctctotal);
+  // Resolved for this student's seat — the same figure the roles table prints
+  // — used only when the offer record itself named no number.
+  const postedCtc = ctcTotal ? null : (ctcByRole?.get(roleKey(roleFull ?? '')) ?? null);
+  const ctcHeadline = ctcLabel(student.ctcraw, student.ctctotal, postedCtc);
 
   const offerSubject = text(student.offersubject);
   const offerEmailId = text(student.offeremailid);
@@ -202,8 +208,14 @@ export function StudentProfile({ student, onBack }: StudentProfileProps) {
         <Fact label="CTC as written" value={text(student.ctcraw)} />
         <Fact
           label="Annual total"
-          value={formatINR(ctcTotal)}
-          note={formatINR(ctcTotal) ? 'CTC reported by the offer mail' : null}
+          value={formatINR(ctcTotal) ?? formatINR(postedCtc)}
+          note={
+            formatINR(ctcTotal)
+              ? 'CTC reported by the offer mail'
+              : formatINR(postedCtc)
+                ? 'Package on record for this role'
+                : null
+          }
         />
         <Fact label="CTC basis" value={text(student.ctcbasis)} />
         <Fact label="Stipend" value={formatINR(stipend)} />

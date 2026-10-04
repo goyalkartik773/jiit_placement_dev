@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, isAbortError } from '../services/apiClient';
-import { fetchJobs, type FetchedJobs } from '../services/jobService';
+import { fetchAllJobs } from '../services/jobService';
+
+export interface JobsCatalogue {
+  /** EVERY job matching the search — never a single page of them. */
+  items: Awaited<ReturnType<typeof fetchAllJobs>>['items'];
+  totalCount: number;
+  pageSize: number;
+  totalPages: number;
+  /** False only when the catalogue outgrew the paging ceiling. */
+  complete: boolean;
+}
 
 export interface UseJobsState {
-  data: FetchedJobs | null;
+  data: JobsCatalogue | null;
   /** True only for the first load (no data yet) — drives skeletons. */
   initialLoading: boolean;
   /** True while re-fetching with data already on screen — drives subtle progress. */
@@ -12,12 +22,25 @@ export interface UseJobsState {
 }
 
 /**
- * Server-driven job list: page, pageSize and search are sent to the backend
- * (fn_api_select_jobs_v1 supports all three + company). Requests are cancelled
- * when parameters change so stale responses never overwrite fresh ones.
+ * The job CATALOGUE, not one page of it: `search` goes to the backend
+ * (fn_api_select_jobs_v1 supports it), every page behind it is pulled in one
+ * pass, and pagination / refinement happen on the client from then on.
+ *
+ * Why: the toolbar's location, status, category and sort controls filter an
+ * array in memory, so they are only truthful over the complete result set.
+ * They used to be `disabled` whenever the API capped a page at 100 and the
+ * table held 105 — i.e. always — which is what "filters not working" was.
+ *
+ * Requests are cancelled when the search changes so stale responses never
+ * overwrite fresh ones.
  */
-export function useJobs(page: number, pageSize: number, search: string): UseJobsState & { reload: () => void } {
-  const [state, setState] = useState<UseJobsState>({ data: null, initialLoading: true, refreshing: false, error: null });
+export function useJobs(search: string): UseJobsState & { reload: () => void } {
+  const [state, setState] = useState<UseJobsState>({
+    data: null,
+    initialLoading: true,
+    refreshing: false,
+    error: null,
+  });
   const [retryToken, setRetryToken] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -33,10 +56,11 @@ export function useJobs(page: number, pageSize: number, search: string): UseJobs
       error: null,
     }));
 
-    fetchJobs({ page, pageSize, search }, controller.signal)
-      .then((data) => {
+    fetchAllJobs({ search }, controller.signal)
+      .then((full) => {
         if (controller.signal.aborted) return;
-        setState({ data, initialLoading: false, refreshing: false, error: null });
+        const { complete, ...data } = full;
+        setState({ data: { ...data, complete }, initialLoading: false, refreshing: false, error: null });
       })
       .catch((error: unknown) => {
         if (isAbortError(error) || controller.signal.aborted) return;
@@ -45,7 +69,7 @@ export function useJobs(page: number, pageSize: number, search: string): UseJobs
       });
 
     return () => controller.abort();
-  }, [page, pageSize, search, retryToken]);
+  }, [search, retryToken]);
 
   const reload = useCallback(() => setRetryToken((token) => token + 1), []);
 
