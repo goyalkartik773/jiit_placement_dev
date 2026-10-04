@@ -143,6 +143,7 @@ export function Admin() {
         enabled={Boolean(token)}
         selected={selectedWorker}
         onSelect={setSelectedWorker}
+        onViewLogs={handleViewLogs}
         onRunChanged={handleRunChanged}
         onUnauthorized={handleUnauthorized}
       />

@@ -369,7 +369,8 @@ export function clockLabel(value: string | null | undefined): string | null {
 }
 
 export interface ServiceAction {
-  key: 'start' | 'stop' | 'run-now';
+  /** `logs` is not a worker verb — it selects the service and shows its console. */
+  key: 'start' | 'stop' | 'run-now' | 'logs';
   label: string;
   /** `primary` is the state's obvious next move; `secondary` is the quiet one. */
   role: 'primary' | 'secondary';
@@ -415,7 +416,7 @@ export function cardActions(state: string | undefined, busy: boolean): ServiceAc
     ];
   }
 
-  return [
+  const actions: ServiceAction[] = [
     {
       key: 'start',
       label: value === 'STOPPED' ? 'Start' : 'Retry',
@@ -427,6 +428,16 @@ export function cardActions(state: string | undefined, busy: boolean): ServiceAc
           : 'Start the service again — this also clears its failure budget',
     },
   ];
+
+  // A service that broke gets a way to read why (the spec's "Reason +
+  // [Retry][View logs]"): the reason is printed above the facts, but the log
+  // behind it is the actual answer. A parked service does not need the button
+  // — it has no failure to explain and its console is directly below.
+  if (value !== 'STOPPED') {
+    actions.push({ key: 'logs', label: 'View logs', role: 'secondary', disabled: false });
+  }
+
+  return actions;
 }
 
 export interface ActivityBlock {
@@ -455,12 +466,15 @@ export function activityBlock(status: AdminWorkerStatus): ActivityBlock {
   }
 
   if (state === 'FAILED' || state === 'DEGRADED') {
+    // The label has to name the real state — printing STOPPED under a red
+    // FAILED pill contradicts the only other thing on screen that knows.
+    // The reason itself lives in the alert immediately below this block, so
+    // this line answers "what is it doing" rather than repeating the error.
     return {
-      label: 'STOPPED',
-      text:
-        status.lastError?.trim() ||
-        status.healthReason?.trim() ||
-        'The service stopped after repeated failures.',
+      label: state,
+      text: status.automatic
+        ? 'Not running — it stopped after repeated failures. Automatic will start it again.'
+        : 'Not running — it stopped after repeated failures. Automatic is off, so start it manually.',
       tone: state === 'FAILED' ? 'bad' : 'warn',
     };
   }

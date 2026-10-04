@@ -28,13 +28,16 @@ import './WorkersPanel.scss';
 
 /**
  * Placement operations: the system health strip, the three supervised
- * services, and the operational panel for the selected one (activity,
- * facts, metrics, live console, execution history).
+ * services, and the operational panel for the selected one (activity, facts,
+ * metrics, live console).
  *
  * Every value on this panel comes from the API — state, health reasons,
  * metrics and log rows are read as the server wrote them. The controls only
  * send the four fixed verbs; nothing here keeps a worker alive, and closing
  * the tab stops only this page's log stream.
+ *
+ * There is deliberately no run table here: the page's one history is the
+ * ACTIVITY section below this component, and "View full history" jumps to it.
  */
 
 interface WorkersPanelProps {
@@ -42,6 +45,12 @@ interface WorkersPanelProps {
   /** Which service the operational panel is showing — owned by the page. */
   selected: AdminWorkerId;
   onSelect: (worker: AdminWorkerId) => void;
+  /**
+   * Select the service AND bring its console on screen. Separate from
+   * `onSelect` on purpose: clicking a card is a selection and must not yank
+   * the page down, while an explicit "View logs" is a navigation.
+   */
+  onViewLogs: (worker: AdminWorkerId) => void;
   /** Raised after a control verb so the page can refresh counts and activity. */
   onRunChanged: () => void;
   onUnauthorized: () => void;
@@ -107,6 +116,7 @@ interface CardProps {
   selected: boolean;
   busy: boolean;
   onSelect: () => void;
+  onViewLogs: () => void;
   onAction: (verb: Verb, automatic?: boolean) => void;
 }
 
@@ -115,7 +125,7 @@ interface CardProps {
  * worker offers Run now + Stop, a moving one offers Stop, a stopped or failed
  * one offers Start/Retry — never three equal-weight buttons.
  */
-function WorkerCard({ status, selected, busy, onSelect, onAction }: CardProps) {
+function WorkerCard({ status, selected, busy, onSelect, onViewLogs, onAction }: CardProps) {
   const worker = status.worker as AdminWorkerId;
   const state = (status.state ?? 'STOPPED').toUpperCase();
   const tone = stateTone(state);
@@ -190,7 +200,9 @@ function WorkerCard({ status, selected, busy, onSelect, onAction }: CardProps) {
             title={action.title}
             onClick={(event) => {
               event.stopPropagation();
-              onAction(action.key);
+              // `logs` navigates to the console — it never drives the worker.
+              if (action.key === 'logs') onViewLogs();
+              else onAction(action.key);
             }}
           >
             {action.label}
@@ -205,6 +217,7 @@ export function WorkersPanel({
   enabled,
   selected,
   onSelect,
+  onViewLogs,
   onRunChanged,
   onUnauthorized,
 }: WorkersPanelProps) {
@@ -362,6 +375,7 @@ export function WorkersPanel({
             selected={status.worker === activeWorker}
             busy={busy === status.worker}
             onSelect={() => status.worker && onSelect(status.worker)}
+            onViewLogs={() => status.worker && onViewLogs(status.worker)}
             onAction={(verb, automatic) => status.worker && void act(status.worker, verb, automatic)}
           />
         ))}
@@ -396,7 +410,10 @@ export function WorkersPanel({
                     variant={action.role === 'primary' ? 'primary' : 'ghost'}
                     disabled={action.disabled}
                     title={action.title}
-                    onClick={() => void act(activeWorker, action.key, undefined)}
+                    onClick={() => {
+                      if (action.key === 'logs') onViewLogs(activeWorker);
+                      else void act(activeWorker, action.key, undefined);
+                    }}
                   >
                     {action.label}
                   </Button>
