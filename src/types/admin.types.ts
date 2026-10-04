@@ -418,3 +418,138 @@ export interface AdminGmailSyncRequest {
   query?: string;
   groups?: string[];
 }
+
+// --------------------------------------------------------------- workers --
+
+/** The three supervised background processes — fixed ids, never free text. */
+export type AdminWorkerId = 'imap' | 'superset' | 'matching';
+
+/** All three worker ids, in the order the cards are rendered. */
+export const ADMIN_WORKER_IDS: readonly AdminWorkerId[] = ['imap', 'superset', 'matching'];
+
+/**
+ * Observed state. Health is a *separate* verdict (`healthy` + `healthReason`),
+ * so "Automatic ON but FAILED" stays a representable, honest combination.
+ */
+export type AdminWorkerState =
+  | 'STOPPED'
+  | 'STARTING'
+  | 'RECONCILING'
+  | 'RUNNING'
+  | 'STOPPING'
+  | 'FAILED'
+  | 'DEGRADED';
+
+/** GET /api/admin/workers — one roster row. Null fields are omitted by the server. */
+export interface AdminWorkerStatus {
+  worker?: AdminWorkerId;
+  name?: string;
+  description?: string;
+  /** The intent (ON/OFF) — never used as a proxy for health. */
+  automatic?: boolean;
+  state?: AdminWorkerState | string;
+  stateSince?: string | null;
+  heartbeatAt?: string | null;
+  heartbeatAgeSeconds?: number | null;
+  lastSuccessAt?: string | null;
+  lastError?: string | null;
+  restartCount?: number | null;
+  /** True only while *this* API process owns a live worker. */
+  owned?: boolean;
+  healthy?: boolean;
+  healthReason?: string | null;
+  /** Counters published by the worker itself — never invented by the client. */
+  metrics?: AdminCounters | null;
+  currentActivity?: string | null;
+  logCursor?: number | null;
+  updatedAt?: string | null;
+}
+
+export interface AdminWorkersOverview {
+  items?: AdminWorkerStatus[];
+  /** e.g. "ALL SYSTEMS OPERATIONAL" — a server-computed sentence, not a label. */
+  health?: string;
+  allOperational?: boolean;
+  attnCount?: number | null;
+}
+
+export interface AdminWorkersResponse {
+  success: boolean;
+  message?: string;
+  data?: AdminWorkersOverview;
+}
+
+export interface AdminWorkerResponse {
+  success: boolean;
+  message?: string;
+  data?: AdminWorkerStatus;
+}
+
+/** Answer of a worker control verb (start / stop / run-now / automatic). */
+export interface AdminWorkerCommandResult {
+  /** Server verdict; `false` is a refusal ("already running"), not an error. */
+  accepted: boolean;
+  message: string;
+  status: AdminWorkerStatus | null;
+}
+
+/** One durable row of `admin_worker_logs` — paged by GET, live over SSE. */
+export interface AdminWorkerLogLine {
+  id?: number;
+  worker?: string;
+  runId?: string | null;
+  ts?: string;
+  /** DEBUG | INFO | WARN | ERROR (unknown values render as INFO). */
+  severity?: string;
+  /** Machine-readable event name (watcher.started, run_now, error, …). */
+  event?: string;
+  message?: string;
+}
+
+export interface AdminWorkerLogPage {
+  items?: AdminWorkerLogLine[];
+  count?: number;
+  /** Feed back as `lastEventId` to resume the stream with no gap or duplicate. */
+  cursor?: number | null;
+}
+
+export interface AdminWorkerLogsResponse {
+  success: boolean;
+  message?: string;
+  data?: AdminWorkerLogPage;
+}
+
+/**
+ * Execution history rows — the `admin_script_runs` contract (same casing as
+ * the activity feed) plus `run_trigger`. `script` stays a plain string here:
+ * the IMAP worker logs as `imap_watcher`, which is not an AdminScriptKey.
+ */
+export interface AdminWorkerRunItem {
+  id?: string;
+  script?: string;
+  status?: string;
+  username?: string;
+  message?: string;
+  counters?: AdminCounters | null;
+  output?: AdminOutputLine[] | null;
+  error?: string | null;
+  durationms?: number | null;
+  run_trigger?: string | null;
+  startedat?: string | null;
+  finishedat?: string | null;
+}
+
+/** `Items` casing mirrors the server (PagedRows contract), as in activity. */
+export interface AdminWorkerRunPage {
+  Items?: AdminWorkerRunItem[];
+  TotalCount?: number | null;
+  Page?: number | null;
+  PageSize?: number | null;
+  TotalPages?: number | null;
+}
+
+export interface AdminWorkerRunsResponse {
+  success: boolean;
+  message?: string;
+  data?: AdminWorkerRunPage;
+}

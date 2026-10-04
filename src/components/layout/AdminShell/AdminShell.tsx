@@ -21,6 +21,7 @@ interface AdminNavItem {
  * here (the client shell never links back to `/admin` either).
  */
 const ADMIN_NAV: AdminNavItem[] = [
+  { href: '#workers', label: 'Services' },
   { href: '#inventory', label: 'Inventory' },
   { href: '#scripts', label: 'Scripts' },
   { href: '#history', label: 'Run history' },

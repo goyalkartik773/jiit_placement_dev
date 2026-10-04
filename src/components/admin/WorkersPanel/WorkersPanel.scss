@@ -1,0 +1,985 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Background services — health banner → three cards → detail panel
+// (facts · metrics · live console · execution history).
+//
+// Flat fills and 1px borders only: no gradients, no decorative animation, and
+// exactly one scrollable box (the console body) so the page never nests
+// scrollbars.
+// ============================================================================
+
+.workers {
+  @include stack($space-4);
+
+  // ----- Section header -----
+  &__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: $space-3;
+  }
+
+  &__eyebrow {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: $fs-tag;
+    font-weight: $fw-medium;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue);
+  }
+
+  &__title {
+    margin: $space-1 0 0;
+    font-size: $fs-xl; // 24px — a section, one step under the page title
+    font-weight: $fw-bold;
+    line-height: 1.2;
+    letter-spacing: $tracking-title;
+  }
+
+  &__headactions {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    flex-wrap: wrap;
+  }
+
+  &__headmeta {
+    font-size: $fs-body-compact;
+    color: var(--muted);
+  }
+
+  // ----- Card grid -----
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: $space-4;
+
+    @include down('lg') {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include down('md') {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Health banner — the server's own sentence, coloured by the real verdict
+// ---------------------------------------------------------------------------
+.wbanner {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  flex-wrap: wrap;
+  padding: $space-3 $space-4;
+  border: 1px solid $border;
+  border-left-width: 3px;
+  border-radius: $radius-compact;
+  background: $surface;
+  box-shadow: $shadow-xs;
+
+  &__dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: $radius-pill;
+    background: $text-muted;
+  }
+
+  &__text {
+    min-width: 0;
+    font-size: $fs-body-compact;
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-wide;
+    color: $ink;
+  }
+
+  &__meta {
+    margin-left: auto;
+    font-size: $fs-label;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  &--ok {
+    border-color: $success-border;
+    border-left-color: $success;
+    background: $success-soft;
+
+    .wbanner__dot { background: $success; }
+  }
+
+  &--warn {
+    border-color: $warning-border;
+    border-left-color: $warning;
+    background: $warning-soft;
+
+    .wbanner__dot { background: $warning; }
+  }
+
+  &--bad {
+    border-color: $danger-border;
+    border-left-color: $danger;
+    background: $danger-soft;
+
+    .wbanner__dot { background: $danger; }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Service card
+// ---------------------------------------------------------------------------
+.wcard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  min-width: 0;
+  padding: $space-4;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius-compact;
+  box-shadow: $shadow-xs;
+
+  &.is-selected {
+    border-color: $primary-border-strong;
+    box-shadow: 0 0 0 1px $primary-border, $shadow-xs;
+  }
+
+  &__top {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-2-5;
+    min-width: 0;
+  }
+
+  &__dot {
+    flex: none;
+    margin-top: 5px;
+    width: 9px;
+    height: 9px;
+    border-radius: $radius-pill;
+    background: $border-strong;
+
+    &--ok { background: $success; }
+    &--info { background: $primary; }
+    &--warn { background: $warning; }
+    &--bad { background: $danger; }
+    &--idle { background: $border-strong; }
+  }
+
+  &__ident {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__name {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: $fs-section-title;
+    font-weight: $fw-bold;
+    letter-spacing: $tracking-label;
+    text-transform: uppercase;
+
+    button {
+      display: inline;
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    button:hover {
+      color: var(--blue);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+  }
+
+  &__desc {
+    margin: $space-1 0 0;
+    font-size: $fs-body-compact;
+    color: var(--muted);
+  }
+
+  &__health {
+    display: flex;
+    align-items: center;
+    gap: $space-1-5;
+    margin: 0;
+    font-size: $fs-label;
+    color: var(--muted);
+    min-width: 0;
+
+    svg { flex: none; }
+    span { min-width: 0; overflow-wrap: anywhere; }
+
+    &--ok { color: $success; }
+    &--warn { color: $warning; }
+    &--bad { color: $danger; }
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    flex-wrap: wrap;
+    padding-top: $space-3;
+    border-top: 1px solid $border;
+  }
+
+  &__fact {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  &__fact-label {
+    font-size: $fs-tag;
+    font-weight: $fw-bold;
+    letter-spacing: $tracking-caps;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  &__fact-value {
+    font-family: var(--font-mono);
+    font-size: $fs-xs;
+    color: $text-secondary;
+    white-space: nowrap;
+  }
+
+  &__actions {
+    display: flex;
+    gap: $space-2;
+    flex-wrap: wrap;
+    margin-top: auto; // pin the buttons so all three cards align
+    padding-top: $space-1;
+  }
+
+  // Loading placeholder — a flat pulse, never a shimmer gradient.
+  &--skeleton {
+    min-height: 176px;
+    justify-content: center;
+  }
+
+  &__pulse {
+    display: block;
+    width: 62%;
+    height: 12px;
+    border-radius: $radius-xs;
+    background: $surface-muted;
+    animation: wcard-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes wcard-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+// ---------------------------------------------------------------------------
+// State pill + Automatic switch (shared by cards and the detail header)
+// ---------------------------------------------------------------------------
+.wstate {
+  flex: none;
+  padding: 3px 8px;
+  border: 1px solid $border;
+  border-radius: $radius-pill;
+  background: $surface-subtle;
+  font-family: var(--font-mono);
+  font-size: $fs-tag;
+  font-weight: $fw-semibold;
+  letter-spacing: $tracking-wide;
+  color: var(--muted);
+  white-space: nowrap;
+
+  &--ok {
+    border-color: $success-border;
+    background: $success-soft;
+    color: $success;
+  }
+
+  &--info {
+    border-color: $primary-border;
+    background: $primary-soft;
+    color: $primary;
+  }
+
+  &--warn {
+    border-color: $warning-border;
+    background: $warning-soft;
+    color: $warning;
+  }
+
+  &--bad {
+    border-color: $danger-border;
+    background: $danger-soft;
+    color: $danger;
+  }
+}
+
+.wswitch {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  &__track {
+    position: relative;
+    flex: none;
+    width: 30px;
+    height: 17px;
+    border: 1px solid $border-strong;
+    border-radius: $radius-pill;
+    background: $surface-muted;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  &__knob {
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: $surface;
+    box-shadow: $shadow-xs;
+    transition: transform 0.15s ease;
+  }
+
+  &__label {
+    font-size: $fs-tag;
+    font-weight: $fw-bold;
+    letter-spacing: $tracking-caps;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  &__value {
+    font-family: var(--font-mono);
+    font-size: $fs-xs;
+    font-weight: $fw-semibold;
+    color: var(--muted);
+  }
+
+  &.is-on {
+    .wswitch__track {
+      background: $primary;
+      border-color: $primary;
+    }
+
+    .wswitch__knob {
+      transform: translateX(13px);
+    }
+
+    .wswitch__value {
+      color: $primary;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Detail panel
+// ---------------------------------------------------------------------------
+.wdetail {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  min-width: 0;
+  padding: $space-5;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  box-shadow: $shadow-xs;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+    flex-wrap: wrap;
+  }
+
+  &__ident {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  &__name {
+    margin: 0;
+    font-size: $fs-lg;
+    font-weight: $fw-bold;
+    letter-spacing: $tracking-tight;
+  }
+
+  &__health {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1-5;
+    font-size: $fs-label;
+    color: var(--muted);
+
+    &--ok { color: $success; }
+    &--warn { color: $warning; }
+    &--bad { color: $danger; }
+  }
+
+  &__owner {
+    font-family: var(--font-mono);
+    font-size: $fs-label;
+    color: var(--faint);
+  }
+
+  &__now {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    margin: 0;
+    padding: $space-2 $space-3;
+    border: 1px solid $primary-border;
+    border-radius: $radius-sm;
+    background: $primary-soft;
+    font-size: $fs-body-compact;
+    color: $text-secondary;
+    overflow-wrap: anywhere;
+  }
+
+  &__now-label {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: $fs-tag;
+    font-weight: $fw-bold;
+    letter-spacing: $tracking-caps;
+    text-transform: uppercase;
+    color: $primary;
+  }
+
+  &__error {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-2;
+    margin: 0;
+    padding: $space-2 $space-3;
+    border: 1px solid $danger-border;
+    border-radius: $radius-sm;
+    background: $danger-soft;
+    font-size: $fs-body-compact;
+    color: $danger;
+
+    svg { flex: none; margin-top: 2px; }
+    span { min-width: 0; overflow-wrap: anywhere; }
+  }
+
+  &__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-4;
+
+    @include down('md') {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: $space-3;
+    margin: 0;
+    min-width: 0;
+
+    &--metrics {
+      padding: $space-3;
+      border: 1px solid $border;
+      border-radius: $radius-sm;
+      background: $surface-subtle;
+    }
+
+    @include down('md') {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
+.wfact {
+  min-width: 0;
+
+  &__label {
+    display: block;
+    font-size: $fs-tag;
+    font-weight: $fw-bold;
+    letter-spacing: $tracking-caps;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  &__value {
+    display: block;
+    margin: 2px 0 0;
+    font-family: var(--font-mono);
+    font-size: $fs-xs;
+    color: $text-secondary;
+    overflow-wrap: anywhere;
+
+    &--ok { color: $success; }
+    &--warn { color: $warning; }
+    &--bad { color: $danger; }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Live console — the only dark surface in the panel (same tokens as the
+// script console above), and the only element that scrolls.
+// ---------------------------------------------------------------------------
+.wconsole {
+  min-width: 0;
+  border: 1px solid var(--term-line);
+  border-radius: $radius-compact;
+  background: var(--term-bg);
+  box-shadow: $shadow-sm;
+  overflow: hidden;
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding: $space-2 $space-3;
+    background: $term-bar;
+    border-bottom: 1px solid var(--term-line);
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: $fs-tag;
+    letter-spacing: $tracking-label;
+    color: #8b93a7;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__conn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1-5;
+    padding: 2px 8px;
+    border: 1px solid var(--term-line);
+    border-radius: $radius-pill;
+    background: rgba(#fff, 0.04);
+    font-family: var(--font-mono);
+    font-size: $fs-tag;
+    font-weight: $fw-medium;
+    letter-spacing: 0.06em;
+    color: $text-faint;
+
+    &--live {
+      border-color: rgba($green, 0.45);
+      background: rgba($green, 0.14);
+      color: var(--term-text);
+    }
+
+    &--connecting,
+    &--reconnecting {
+      border-color: rgba($amber, 0.5);
+      background: rgba($amber, 0.14);
+      color: #f0c274;
+    }
+
+    &--offline {
+      border-color: rgba($danger, 0.5);
+      background: rgba($danger, 0.16);
+      color: $term-error;
+    }
+  }
+
+  &__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  // ----- Toolbar -----
+  &__tools {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    flex-wrap: wrap;
+    padding: $space-2 $space-3;
+    background: $term-bar;
+    border-bottom: 1px solid var(--term-line);
+
+    // The shared Button is styled for light surfaces; restated for the dark bar.
+    .btn {
+      color: #9aa3b5;
+      border-color: var(--term-line);
+      background: rgba(#fff, 0.04);
+
+      &:hover:not(:disabled) {
+        color: var(--term-text);
+        background: rgba(#fff, 0.09);
+        border-color: rgba(#fff, 0.16);
+      }
+
+      &:disabled {
+        opacity: 0.45;
+      }
+
+      &.btn--soft {
+        color: #f0c274;
+        border-color: rgba($amber, 0.5);
+        background: rgba($amber, 0.14);
+
+        &:hover:not(:disabled) {
+          color: #f7d7a5;
+          background: rgba($amber, 0.2);
+        }
+      }
+    }
+  }
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: $space-1-5;
+    flex: 1 1 180px;
+    max-width: 280px;
+    min-width: 0;
+    padding: 4px 8px;
+    border: 1px solid var(--term-line);
+    border-radius: $radius-sm;
+    background: rgba(#fff, 0.05);
+    color: #8b93a7;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      outline: none;
+      font-family: var(--font-mono);
+      font-size: $fs-xs;
+      color: var(--term-text);
+
+      &::placeholder {
+        color: rgba(#8b93a7, 0.85);
+      }
+
+      &::-webkit-search-cancel-button {
+        display: none;
+      }
+    }
+
+    button {
+      display: inline-flex;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #8b93a7;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--term-text);
+      }
+    }
+  }
+
+  &__level {
+    padding: 4px 6px;
+    border: 1px solid var(--term-line);
+    border-radius: $radius-sm;
+    background: rgba(#fff, 0.05);
+    font-family: var(--font-mono);
+    font-size: $fs-xs;
+    color: var(--term-text);
+    cursor: pointer;
+
+    option {
+      background: #12151c;
+      color: #ffffff;
+    }
+  }
+
+  &__count {
+    font-family: var(--font-mono);
+    font-size: $fs-tag;
+    letter-spacing: $tracking-label;
+    color: $term-muted;
+    white-space: nowrap;
+  }
+
+  &__spacer {
+    flex: 1 1 auto;
+  }
+
+  // ----- Body: the single scroll container -----
+  &__body {
+    height: 320px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: $space-3 $space-4;
+    font-family: var(--font-mono);
+    font-size: $fs-xs;
+    line-height: 1.7;
+
+    &::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: $term-line;
+      border-radius: $radius-pill;
+    }
+  }
+
+  &__line {
+    display: grid;
+    grid-template-columns: 7.5ch 5ch auto minmax(0, 1fr);
+    gap: $space-3;
+    padding: 1px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    &--info { color: rgba($term-text, 0.82); }
+    &--warn { color: $term-warn; }
+    &--error { color: $term-error; font-weight: $fw-medium; }
+    &--dim { color: rgba($term-text, 0.5); }
+  }
+
+  &__time {
+    color: $term-muted;
+    user-select: none;
+  }
+
+  &__sev {
+    opacity: 0.7;
+    user-select: none;
+  }
+
+  &__event {
+    max-width: 28ch;
+    color: rgba($term-text, 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__msg {
+    min-width: 0;
+  }
+
+  &__empty {
+    margin: $space-6 0;
+    color: rgba($term-text, 0.45);
+    font-size: $fs-xs;
+    line-height: 1.6;
+  }
+
+  &__notice {
+    margin: 0;
+    padding: $space-2 $space-3;
+    border-top: 1px solid var(--term-line);
+    background: rgba($danger, 0.1);
+    font-family: var(--font-mono);
+    font-size: $fs-tag;
+    line-height: 1.6;
+    color: $term-error;
+
+    &--paused {
+      background: rgba($amber, 0.12);
+      color: #f0c274;
+    }
+  }
+
+  @include down('md') {
+    &__line {
+      grid-template-columns: 7.5ch 5ch minmax(0, 1fr);
+    }
+
+    &__event {
+      display: none;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Execution history (rows of admin_script_runs for this worker's script)
+// ---------------------------------------------------------------------------
+.wruns {
+  min-width: 0;
+  border: 1px solid $border;
+  border-radius: $radius-compact;
+  background: $surface;
+  overflow: hidden;
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+    padding: $space-2-5 $space-3;
+    border-bottom: 1px solid $border;
+    background: $surface-subtle;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: $fs-section-title;
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-label;
+    text-transform: uppercase;
+    color: $text-secondary;
+  }
+
+  &__meta {
+    font-family: var(--font-mono);
+    font-size: $fs-label;
+    color: var(--faint);
+  }
+
+  &__state {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding: $space-4;
+    font-size: $fs-body-compact;
+    color: var(--muted);
+
+    &--muted {
+      color: var(--faint);
+    }
+  }
+
+  &__error {
+    color: $danger;
+    overflow-wrap: anywhere;
+  }
+
+  &__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: $space-1-5 $space-3;
+    padding: $space-2-5 $space-3;
+    border-bottom: 1px solid $border;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  &__dot {
+    flex: none;
+    align-self: center;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: $border-strong;
+
+    &--ok { background: $success; }
+    &--info { background: $primary; }
+    &--bad { background: $danger; }
+    &--idle { background: $border-strong; }
+  }
+
+  &__script {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: $fs-xs;
+    font-weight: $fw-semibold;
+    color: $ink;
+    white-space: nowrap;
+  }
+
+  &__status {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: $fs-tag;
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-wide;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &--ok { color: $success; }
+    &--info { color: $primary; }
+    &--bad { color: $danger; }
+    &--idle { color: var(--faint); }
+  }
+
+  &__trigger {
+    flex: none;
+    padding: 1px 6px;
+    border: 1px solid $border;
+    border-radius: $radius-pill;
+    background: $surface-subtle;
+    font-family: var(--font-mono);
+    font-size: $fs-tag;
+    letter-spacing: $tracking-caps;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  &__who,
+  &__when {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: $fs-label;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  &__dur {
+    flex: none;
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: $fs-label;
+    font-variant-numeric: tabular-nums;
+    color: $text-secondary;
+    white-space: nowrap;
+  }
+
+  &__msg {
+    flex: 1 1 100%;
+    min-width: 0;
+    font-size: $fs-body-compact;
+    color: $text-soft;
+    overflow-wrap: anywhere;
+  }
+}

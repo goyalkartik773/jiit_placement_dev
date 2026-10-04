@@ -4,6 +4,7 @@ import { AdminLogin } from '../../components/admin/AdminLogin/AdminLogin';
 import { InventoryStrip } from '../../components/admin/InventoryStrip/InventoryStrip';
 import { RunHistory } from '../../components/admin/RunHistory/RunHistory';
 import { ScriptActions } from '../../components/admin/ScriptActions/ScriptActions';
+import { WorkersPanel } from '../../components/admin/WorkersPanel/WorkersPanel';
 import { Button } from '../../components/common/Button/Button';
 import { useToast } from '../../components/common/Toast/Toast';
 import { useActivity } from '../../hooks/useActivity';
@@ -34,9 +35,14 @@ function sessionLine(overview: AdminOverview | null, loading: boolean): string {
 
 /**
  * Admin console (container): sign-in gate, then one vertical column —
- * inventory strip, script actions, run history, activity timeline.
- * All fetching/polling lives in useAdminOverview / useActivity /
- * useScriptRunner → adminService → apiClient; this page only wires state.
+ * background services, inventory strip, script actions, run history,
+ * activity timeline.
+ *
+ * The services panel is the operation centre: it reads state, metrics and
+ * live logs from the API and sends the four fixed control verbs. Fetching,
+ * polling and the SSE stream live in useWorkers / useWorkerLogStream /
+ * useAdminOverview / useActivity / useScriptRunner → adminService →
+ * apiClient; this page only wires state.
  */
 export function Admin() {
   const { showToast } = useToast();
@@ -106,7 +112,7 @@ export function Admin() {
       <section className="page-head admin-page__head">
         <div className="page-head__text">
           <p className="page-head__eyebrow">Admin · Restricted</p>
-          <h1 className="page-head__title">Admin console</h1>
+          <h1 className="page-head__title">Placement operations</h1>
           <p className="page-head__count" aria-live="polite">
             {sessionLine(overview.overview, overview.initialLoading)}
           </p>
@@ -126,6 +132,8 @@ export function Admin() {
           </Button>
         </div>
       </section>
+
+      <WorkersPanel enabled={Boolean(token)} onUnauthorized={handleUnauthorized} />
 
       <InventoryStrip
         id="inventory"
