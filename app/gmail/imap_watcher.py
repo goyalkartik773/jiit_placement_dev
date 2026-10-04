@@ -67,6 +67,11 @@ log = logging.getLogger("app.gmail.watcher")
 LOCK_PATH = PROJECT_ROOT / ".imap_watcher.lock"
 STATUS_PATH = PROJECT_ROOT / ".imap_watcher_status.json"
 STOP_PATH = PROJECT_ROOT / ".imap_watcher.stop"
+#: Written by a supervisor to ask the ALREADY RUNNING instance for an
+#: immediate reconcile. Handled by the locked instance itself on purpose:
+#: a second process doing ``--once`` concurrently would race
+#: ``run_processing``, which has no cross-process lock.
+RECONCILE_PATH = PROJECT_ROOT / ".imap_watcher.reconcile"
 
 #: Matching ``process_one``'s intentional requeue message (we own this string).
 _LLM_REQUEUE_PREFIX = "LLM unavailable for this run"
@@ -185,6 +190,7 @@ class MailWatcher:
         lock_path: Optional[Path] = None,
         status_path: Optional[Path] = None,
         stop_path: Optional[Path] = None,
+        reconcile_path: Optional[Path] = None,
         mark_seen: Optional[bool] = None,
         poison_retries: Optional[int] = None,
         poll_seconds: Optional[int] = None,
@@ -202,6 +208,7 @@ class MailWatcher:
         self._lock = InstanceLock(Path(lock_path or LOCK_PATH))
         self._status_path = Path(status_path or STATUS_PATH)
         self._stop_path = Path(stop_path or STOP_PATH)
+        self._reconcile_path = Path(reconcile_path or RECONCILE_PATH)
         self._mark_seen_enabled = (
             cfg.imap_mark_seen_after_store if mark_seen is None else mark_seen
         )
@@ -241,6 +248,18 @@ class MailWatcher:
 
     def request_stop(self) -> None:
         self.stop_event.set()
+
+    def request_reconcile(self) -> None:
+        """Ask the running watcher to sweep now instead of at its next start.
+
+        The file is consumed by ``run_forever`` (and woken out of ``_wait``),
+        so only the instance holding the lock ever does the work.
+        """
+        try:
+            self._reconcile_path.parent.mkdir(parents=True, exist_ok=True)
+            self._reconcile_path.write_text("reconcile\n", encoding="utf-8")
+        except OSError as exc:  # pragma: no cover - request is best effort
+            log.debug("cannot write reconcile request: %s", exc)
 
     def _write_status(self, **fields) -> None:
         self._status.update(fields)
@@ -575,6 +594,11 @@ class MailWatcher:
                 self._stop_path.unlink(missing_ok=True)
                 self.stop_event.set()
                 return
+            if self._reconcile_path.exists():
+                # Wake early so "Run Now" is handled on this pass instead of
+                # after a full poll interval. The flag is consumed by
+                # run_forever, which owns the lock.
+                return
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return
@@ -597,6 +621,56 @@ class MailWatcher:
                 self._idle = False
                 continue
             self.stop_event.wait(min(1.0, deadline - time.monotonic()))
+
+    # --------------------------------------------------------------- sweep
+
+    def _reconcile_sweep(self, phase: str) -> int:
+        """Run one reconcile pass. Returns 0 to keep going, 4 on fatal auth.
+
+        Shared by the start-up sweep and the supervisor's on-demand request so
+        both report failures identically - there is no second, divergent
+        version of this policy to drift.
+        """
+        self._write_status(state="reconciling", error=None)
+        try:
+            summary = self.reconcile()
+            self.cycles += 1
+            # Keep the sweep's REAL counters in the status file: the admin UI
+            # reads them to show what "Run Now" actually did, instead of
+            # guessing from a state transition.
+            self._write_status(
+                state="running",
+                error=None,
+                last_reconcile=summary,
+                reconciled_at=utcnow(),
+            )
+            return 0
+        except ImapAuthError as exc:
+            # Bad credentials: retrying cannot help, so this is fatal
+            # exactly like a cycle-time auth failure.
+            self.cycles += 1
+            self._write_status(state="failed", error=str(exc))
+            log_event(
+                log,
+                "watcher.fatal_auth",
+                level=logging.ERROR,
+                detail=str(exc),
+                phase=phase,
+            )
+            print(f"FATAL: {exc}", file=sys.stderr)
+            return 4
+        except Exception as exc:  # noqa: BLE001 - keep the daemon alive
+            self.cycles += 1
+            self._write_status(state="running", error=None)
+            log_event(
+                log,
+                "watcher.reconcile_failed",
+                level=logging.WARNING,
+                error=type(exc).__name__,
+                detail=str(exc)[:300],
+                phase=phase,
+            )
+            return 0
 
     def run_forever(self) -> int:
         """Poll until stopped.  Returns a process exit code."""
@@ -621,40 +695,23 @@ class MailWatcher:
             # has to wait for the next 60s cycle. Best-effort by design - a
             # failed sweep is logged and the normal loop keeps retrying.
             if self._reconcile_enabled and not self.stop_event.is_set():
-                self._write_status(state="reconciling", error=None)
-                try:
-                    self.reconcile()
-                    self.cycles += 1
-                    self._write_status(state="running", error=None)
-                except ImapAuthError as exc:
-                    # Bad credentials: retrying cannot help, so this is fatal
-                    # exactly like a cycle-time auth failure.
-                    self.cycles += 1
-                    self._write_status(state="failed", error=str(exc))
-                    log_event(
-                        log,
-                        "watcher.fatal_auth",
-                        level=logging.ERROR,
-                        detail=str(exc),
-                        phase="reconcile",
-                    )
-                    print(f"FATAL: {exc}", file=sys.stderr)
-                    return 4
-                except Exception as exc:  # noqa: BLE001 - keep the daemon alive
-                    self.cycles += 1
-                    self._write_status(state="running", error=None)
-                    log_event(
-                        log,
-                        "watcher.reconcile_failed",
-                        level=logging.WARNING,
-                        error=type(exc).__name__,
-                        detail=str(exc)[:300],
-                    )
+                code = self._reconcile_sweep(phase="startup")
+                if code != 0:
+                    return code
 
             while not self.stop_event.is_set():
                 if self._stop_path.exists():
                     self._stop_path.unlink(missing_ok=True)
                     break
+                if self._reconcile_path.exists():
+                    # Supervisor asked for an immediate sweep ("Run Now" on a
+                    # live watcher). Handled here, by the instance that holds
+                    # the lock, so it cannot race a concurrent process_one.
+                    self._reconcile_path.unlink(missing_ok=True)
+                    log_event(log, "watcher.reconcile_requested")
+                    code = self._reconcile_sweep(phase="requested")
+                    if code != 0:
+                        return code
                 try:
                     summary = self.run_once()
                 except ImapAuthError as exc:
@@ -757,6 +814,7 @@ __all__ = [
     "InstanceLock",
     "LOCK_PATH",
     "MailWatcher",
+    "RECONCILE_PATH",
     "STOP_PATH",
     "STATUS_PATH",
     "WatcherHandle",

@@ -14,6 +14,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import threading
+import time
 
 import pytest
 from sqlalchemy import select
@@ -50,6 +51,7 @@ def _watcher(fake, tmp_path, **kwargs):
         "lock_path": tmp_path / "watcher.lock",
         "status_path": tmp_path / "status.json",
         "stop_path": tmp_path / "stop.flag",
+        "reconcile_path": tmp_path / "reconcile.flag",
         "stop_event": threading.Event(),
     }
     config.update(kwargs)
@@ -531,3 +533,50 @@ def test_reconcile_is_skipped_when_stop_was_already_requested(tmp_path):
 
     assert watcher.run_forever() == 0
     assert fake.list_calls == 0  # neither sweep nor cycle touched the mailbox
+
+
+def test_request_reconcile_writes_a_flag_the_loop_consumes(
+    session, tmp_path
+):
+    """"Run Now" on a LIVE watcher is served by the locked instance itself.
+
+    The supervisor must never spawn a second ``--once`` process while the
+    daemon holds the lock: ``run_processing`` has no cross-process guard, so
+    two concurrent passes could process the same PENDING rows twice. Instead
+    it drops a flag file and the single locked instance sweeps.
+    """
+    fake = FakeImapClient([_canned(ID_A, 101, seen=True)], groups={GROUP: [ID_A]})
+    watcher = _watcher(fake, tmp_path)
+
+    watcher.request_reconcile()
+    assert watcher._reconcile_path.exists()
+
+    calls = 0
+    original = watcher.reconcile
+
+    def counting() -> dict:
+        nonlocal calls
+        calls += 1
+        summary = original()
+        if calls == 2:  # start-up sweep + the requested sweep
+            watcher.stop_event.set()
+        return summary
+
+    watcher.reconcile = counting  # type: ignore[method-assign]
+
+    assert watcher.run_forever() == 0
+    assert calls == 2
+    assert not watcher._reconcile_path.exists()  # consumed, not left behind
+    assert len(_rows(session)) == 1  # the sweep is idempotent
+
+
+def test_wait_wakes_early_for_a_reconcile_request(tmp_path):
+    """A request made during the poll interval is not queued behind it."""
+    watcher = _watcher(FakeImapClient([]), tmp_path)
+    watcher.request_reconcile()
+
+    started = time.monotonic()
+    watcher._wait(30)
+
+    assert time.monotonic() - started < 5  # returned at once, not after 30s
+    assert watcher._reconcile_path.exists()  # run_forever owns the consumption
