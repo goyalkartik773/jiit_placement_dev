@@ -38,10 +38,10 @@ export function healthTone(status: AdminWorkerStatus): ViewTone {
   return stateTone(status.state) === 'warn' ? 'warn' : 'bad';
 }
 
-export function healthLabel(status: AdminWorkerStatus): string {
-  if (status.healthy !== false) return 'Healthy';
-  return status.healthReason?.trim() || 'Needs attention';
-}
+// healthLabel() used to sit here, turning every row into another "Healthy".
+// The banner already carries the roster verdict and the alert already carries
+// the reason, so a per-card label was pure repetition — deleted with the UI
+// that showed it, and nothing has asked for it since.
 
 /**
  * Verdict of the whole roster for the banner dot — never inferred from text.
