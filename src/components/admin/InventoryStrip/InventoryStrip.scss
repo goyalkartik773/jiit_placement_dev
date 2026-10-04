@@ -2,28 +2,25 @@
 @use '../../../styles/mixins' as *;
 
 // ============================================================================
-// Accuracy / inventory strip — six compact stat cards: mono label, 19px
-// number, one faint mono footer line. The only visual difference between
-// the cards is the 2px solid coloured top border (one accent per category).
+// System totals — the reference numbers, deliberately demoted to ONE slim
+// inline strip instead of six bordered cards. It sits below the services and
+// the activity feed in the reading order because it describes what the
+// pipeline has produced, not what it is doing right now.
 // ============================================================================
 .inventory {
   @include stack($space-3);
 
   &__grid {
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
     gap: $space-3;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-
-    @include up('xl') {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    @include down('md') {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    padding: $space-3 $space-4;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: $radius-md;
   }
 
-  // Stale-data warning (the tiles above stay on screen)
+  // Stale-data warning (the totals above stay on screen)
   &__error {
     display: flex;
     align-items: center;
@@ -47,69 +44,34 @@
 }
 
 .stat-tile {
-  --accent: var(--blue);
-
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  min-height: 76px;
-  padding: 11px 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-top: 2px solid var(--accent); // the only per-card differentiator
-  border-radius: $radius-compact;
-
-  // ----- Category accents -----
-  &--blue {
-    --accent: var(--blue);
-  }
-
-  &--indigo {
-    --accent: var(--indigo);
-  }
-
-  &--green {
-    --accent: var(--green);
-  }
-
-  &--purple {
-    --accent: var(--purple);
-  }
-
-  &--teal {
-    --accent: var(--teal);
-  }
-
-  &--pink {
-    --accent: var(--pink);
-  }
+  gap: 2px;
+  min-width: 0;
 
   &__label {
-    font-family: var(--font-mono);
     font-size: $fs-tag; // 9.5px
-    font-weight: $fw-medium;
+    font-weight: $fw-semibold;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
+    letter-spacing: $tracking-caps;
+    color: var(--faint);
   }
 
   &__value {
-    font-size: $fs-stat; // 19px — compact, never oversized
-    font-weight: $fw-bold;
+    font-size: $fs-md; // 16px
+    font-weight: $fw-semibold;
     line-height: 1.2;
     letter-spacing: $tracking-title;
     color: var(--ink);
     font-variant-numeric: tabular-nums; // numbers never jitter while polling
   }
 
-  // One short footer line, mono and faint.
+  // One short footer line — the only qualification of the number above.
   &__foot {
     margin-top: auto;
-    font-family: var(--font-mono);
-    font-size: $fs-foot; // 10.5px
+    font-size: $fs-label; // 11.5px
     line-height: 1.45;
-    letter-spacing: $tracking-label;
-    color: var(--faint);
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }

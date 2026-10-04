@@ -2,867 +2,880 @@
 @use '../../../styles/mixins' as *;
 
 // ============================================================================
-// Background services — health banner → three cards → detail panel
-// (facts · metrics · live console · execution history).
+// Placement operations — system health strip, the three service panels, and
+// the operational panel of the selected one.
 //
-// Flat fills and 1px borders only: no gradients, no decorative animation, and
-// exactly one scrollable box (the console body) so the page never nests
-// scrollbars.
+// Restrained by design: white surfaces, hairline borders, one blue accent that
+// only ever marks the SELECTED service, and green/amber/red used strictly as
+// signal. Nothing here is decorative — a colour always means a state.
 // ============================================================================
 
 .workers {
-  @include stack($space-4);
+  @include stack($space-5);
 
-  // ----- Section header -----
   &__head {
     display: flex;
-    align-items: flex-end;
+    align-items: baseline;
     justify-content: space-between;
+    gap: $space-4;
     flex-wrap: wrap;
-    gap: $space-3;
   }
 
   &__eyebrow {
-    margin: 0;
     font-family: var(--font-mono);
-    font-size: $fs-tag;
-    font-weight: $fw-medium;
-    letter-spacing: 0.08em;
+    font-size: $fs-foot; // 10.5px
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-caps;
     text-transform: uppercase;
-    color: var(--blue);
-  }
-
-  &__title {
-    margin: $space-1 0 0;
-    font-size: $fs-xl; // 24px — a section, one step under the page title
-    font-weight: $fw-bold;
-    line-height: 1.2;
-    letter-spacing: $tracking-title;
-  }
-
-  &__headactions {
-    display: flex;
-    align-items: center;
-    gap: $space-3;
-    flex-wrap: wrap;
-  }
-
-  &__headmeta {
-    font-size: $fs-body-compact;
     color: var(--muted);
   }
 
-  // ----- Card grid -----
+  &__title {
+    font-size: $fs-md; // 16px
+    font-weight: $fw-semibold;
+    color: var(--ink);
+    letter-spacing: $tracking-title;
+    margin-top: $space-1;
+  }
+
+  &__headmeta {
+    font-size: $fs-label; // 11.5px
+    color: var(--faint);
+  }
+
   &__grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: $space-4;
 
-    @include down('lg') {
+    @include down(lg) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    @include down('md') {
+    @include down(md) {
       grid-template-columns: minmax(0, 1fr);
     }
   }
 }
 
-// ---------------------------------------------------------------------------
-// Health banner — the server's own sentence, coloured by the real verdict
-// ---------------------------------------------------------------------------
+// ------------------------------------------------------------- health strip --
+
+// A strip, not an alert: white surface, hairline edge, and a single accent
+// bar that carries the verdict. The component is never flooded with green.
 .wbanner {
   display: flex;
   align-items: center;
   gap: $space-3;
-  flex-wrap: wrap;
   padding: $space-3 $space-4;
-  border: 1px solid $border;
-  border-left-width: 3px;
-  border-radius: $radius-compact;
-  background: $surface;
-  box-shadow: $shadow-xs;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid $border-strong;
+  border-radius: $radius-md;
 
   &__dot {
-    flex: none;
     width: 8px;
     height: 8px;
     border-radius: $radius-pill;
-    background: $text-muted;
+    flex-shrink: 0;
+    background: $border-strong;
   }
 
   &__text {
+    display: flex;
+    align-items: baseline;
+    gap: $space-3;
+    flex-wrap: wrap;
     min-width: 0;
-    font-size: $fs-body-compact;
+  }
+
+  &__head {
+    font-size: $fs-body-sm; // 14px
     font-weight: $fw-semibold;
-    letter-spacing: $tracking-wide;
-    color: $ink;
+    color: var(--ink);
+    letter-spacing: $tracking-title;
   }
 
   &__meta {
+    font-size: $fs-label; // 11.5px
+    color: var(--muted);
+  }
+
+  &__busy {
     margin-left: auto;
     font-size: $fs-label;
-    color: var(--muted);
-    text-align: right;
+    color: var(--faint);
   }
 
   &--ok {
-    border-color: $success-border;
     border-left-color: $success;
-    background: $success-soft;
-
     .wbanner__dot { background: $success; }
   }
-
+  // Intentionally parked services are neither healthy nor broken.
+  &--idle {
+    border-left-color: $border-strong;
+    .wbanner__dot { background: $border-strong; }
+    .wbanner__head { color: $text-secondary; }
+  }
   &--warn {
-    border-color: $warning-border;
     border-left-color: $warning;
-    background: $warning-soft;
-
     .wbanner__dot { background: $warning; }
   }
-
   &--bad {
-    border-color: $danger-border;
     border-left-color: $danger;
-    background: $danger-soft;
-
     .wbanner__dot { background: $danger; }
+    .wbanner__head { color: $danger; }
   }
 }
 
-// ---------------------------------------------------------------------------
-// Service card
-// ---------------------------------------------------------------------------
+// ----------------------------------------------------------- service panels --
+
 .wcard {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: $space-3;
-  min-width: 0;
   padding: $space-4;
-  background: $surface;
-  border: 1px solid $border;
-  border-radius: $radius-compact;
-  box-shadow: $shadow-xs;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+
+  &:hover {
+    border-color: $border-strong;
+    border-left-color: transparent;
+    box-shadow: $shadow-xs;
+  }
 
   &.is-selected {
-    border-color: $primary-border-strong;
-    box-shadow: 0 0 0 1px $primary-border, $shadow-xs;
+    // `border-color` first, then the accent — the shorthand would win and
+    // repaint the 3px marker with the pale selection tint instead of blue.
+    border-color: $primary-border;
+    border-left-color: $blue;
+    box-shadow: $shadow-xs;
+  }
+  &.is-selected:hover { border-left-color: $blue; }
+
+  &--skeleton {
+    min-height: 152px;
+    cursor: default;
+    border-left-color: transparent;
   }
 
-  &__top {
+  &__pulse {
+    display: block;
+    width: 100%;
+    height: 76px;
+    border-radius: $radius-sm;
+    background: linear-gradient(90deg, $surface-muted 25%, $surface-subtle 50%, $surface-muted 75%);
+    background-size: 200% 100%;
+    animation: wcard-shimmer 1.4s linear infinite;
+  }
+
+  &__head {
     display: flex;
     align-items: flex-start;
-    gap: $space-2-5;
-    min-width: 0;
+    gap: $space-3;
   }
 
-  &__dot {
-    flex: none;
-    margin-top: 5px;
-    width: 9px;
-    height: 9px;
-    border-radius: $radius-pill;
-    background: $border-strong;
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: $radius-compact;
+    background: $surface-muted;
+    color: var(--muted);
 
-    &--ok { background: $success; }
-    &--info { background: $primary; }
-    &--warn { background: $warning; }
-    &--bad { background: $danger; }
-    &--idle { background: $border-strong; }
+    &--ok { background: $success-soft; color: $success; }
+    &--info { background: $blue-soft; color: $blue; }
+    &--idle { background: $surface-muted; color: var(--muted); }
+    &--warn { background: $warning-soft; color: $warning; }
+    &--bad { background: $danger-soft; color: $danger; }
   }
 
-  &__ident {
-    flex: 1;
-    min-width: 0;
-  }
+  &__ident { min-width: 0; flex: 1; }
 
   &__name {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: $fs-section-title;
-    font-weight: $fw-bold;
-    letter-spacing: $tracking-label;
+    font-size: $fs-body-sm; // 14px
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-wide;
     text-transform: uppercase;
+    color: var(--ink);
 
     button {
-      display: inline;
-      padding: 0;
-      border: 0;
-      background: none;
-      font: inherit;
-      color: inherit;
-      text-align: left;
+      all: unset;
       cursor: pointer;
-    }
+      @include focus-ring;
 
-    button:hover {
-      color: var(--blue);
-    }
-
-    button:focus-visible {
-      outline: 2px solid var(--blue);
-      outline-offset: 3px;
-      border-radius: 2px;
+      &:hover { color: $blue; }
     }
   }
 
   &__desc {
-    margin: $space-1 0 0;
-    font-size: $fs-body-compact;
+    margin-top: 2px;
+    font-size: $fs-body-compact; // 12.5px
     color: var(--muted);
+    // Two lines rather than an ellipsis: at three-across on a 1000px window the
+    // ident column is only ~155px, and clipping "Synchronizing jobs & documents"
+    // to "Synchronizing jobs & doc…" hides the one sentence that names the job.
+    @include line-clamp(2);
   }
 
-  &__health {
+  &__metrics {
     display: flex;
-    align-items: center;
-    gap: $space-1-5;
-    margin: 0;
-    font-size: $fs-label;
-    color: var(--muted);
-    min-width: 0;
-
-    svg { flex: none; }
-    span { min-width: 0; overflow-wrap: anywhere; }
-
-    &--ok { color: $success; }
-    &--warn { color: $warning; }
-    &--bad { color: $danger; }
+    gap: $space-5;
+    flex-wrap: wrap;
   }
 
   &__meta {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: $space-3;
     flex-wrap: wrap;
-    padding-top: $space-3;
-    border-top: 1px solid $border;
   }
 
-  &__fact {
+  &__when {
     display: flex;
-    flex-direction: column;
-    gap: 1px;
+    align-items: baseline;
+    gap: $space-2;
     min-width: 0;
   }
-
-  &__fact-label {
-    font-size: $fs-tag;
-    font-weight: $fw-bold;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
+  &__when-label {
+    font-size: $fs-label;
     color: var(--faint);
   }
-
-  &__fact-value {
-    font-family: var(--font-mono);
-    font-size: $fs-xs;
+  &__when-value {
+    font-size: $fs-label;
+    font-weight: $fw-medium;
     color: $text-secondary;
-    white-space: nowrap;
+  }
+
+  &__alert {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-2;
+    padding: $space-2 $space-2-5;
+    border-radius: $radius-sm;
+    font-size: $fs-label;
+    line-height: 1.45;
+
+    &--warn { background: $warning-soft; color: $warning; }
+    &--bad { background: $danger-soft; color: $danger; }
+    svg { flex-shrink: 0; margin-top: 1px; }
   }
 
   &__actions {
     display: flex;
     gap: $space-2;
     flex-wrap: wrap;
-    margin-top: auto; // pin the buttons so all three cards align
     padding-top: $space-1;
-  }
+    border-top: 1px solid var(--line);
+    margin-top: auto;
 
-  // Loading placeholder — a flat pulse, never a shimmer gradient.
-  &--skeleton {
-    min-height: 176px;
-    justify-content: center;
-  }
-
-  &__pulse {
-    display: block;
-    width: 62%;
-    height: 12px;
-    border-radius: $radius-xs;
-    background: $surface-muted;
-    animation: wcard-pulse 1.2s ease-in-out infinite;
+    .btn { flex: 0 0 auto; }
   }
 }
 
-@keyframes wcard-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+// Metric pair — value first, label underneath, no box around either.
+.wmetric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  &__value {
+    font-size: $fs-stat; // 19px
+    font-weight: $fw-semibold;
+    color: var(--ink);
+    letter-spacing: $tracking-tight;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__label {
+    font-size: $fs-tag; // 9.5px
+    font-weight: $fw-medium;
+    letter-spacing: $tracking-caps;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
 }
 
-// ---------------------------------------------------------------------------
-// State pill + Automatic switch (shared by cards and the detail header)
-// ---------------------------------------------------------------------------
+// State pill — restrained, one word, never a colour field.
 .wstate {
-  flex: none;
-  padding: 3px 8px;
-  border: 1px solid $border;
-  border-radius: $radius-pill;
-  background: $surface-subtle;
-  font-family: var(--font-mono);
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: $radius-xs;
   font-size: $fs-tag;
   font-weight: $fw-semibold;
   letter-spacing: $tracking-wide;
-  color: var(--muted);
+  text-transform: uppercase;
   white-space: nowrap;
+  background: $surface-muted;
+  color: $text-secondary;
 
-  &--ok {
-    border-color: $success-border;
-    background: $success-soft;
-    color: $success;
-  }
-
-  &--info {
-    border-color: $primary-border;
-    background: $primary-soft;
-    color: $primary;
-  }
-
-  &--warn {
-    border-color: $warning-border;
-    background: $warning-soft;
-    color: $warning;
-  }
-
-  &--bad {
-    border-color: $danger-border;
-    background: $danger-soft;
-    color: $danger;
-  }
+  &--ok { background: $success-soft; color: $success; }
+  &--info { background: $blue-soft; color: $blue; }
+  &--idle { background: $surface-muted; color: $text-soft; }
+  &--warn { background: $warning-soft; color: $warning; }
+  &--bad { background: $danger-soft; color: $danger; }
 }
 
+// Automatic — an INTENT, so it stays neutral instead of borrowing a state hue.
 .wswitch {
   display: inline-flex;
   align-items: center;
   gap: $space-2;
   padding: 0;
-  border: 0;
   background: none;
+  border: 0;
   cursor: pointer;
+  color: var(--muted);
 
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-  }
+  &:disabled { cursor: not-allowed; opacity: 0.55; }
 
   &__track {
     position: relative;
-    flex: none;
     width: 30px;
     height: 17px;
-    border: 1px solid $border-strong;
     border-radius: $radius-pill;
-    background: $surface-muted;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    background: $border-strong;
+    transition: background 150ms ease;
   }
 
   &__knob {
     position: absolute;
-    top: 1px;
-    left: 1px;
+    top: 2px;
+    left: 2px;
     width: 13px;
     height: 13px;
-    border-radius: 50%;
-    background: $surface;
+    border-radius: $radius-pill;
+    background: #fff;
     box-shadow: $shadow-xs;
-    transition: transform 0.15s ease;
+    transition: transform 150ms ease;
   }
 
-  &__label {
-    font-size: $fs-tag;
-    font-weight: $fw-bold;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
-    color: var(--faint);
-  }
+  &__label { font-size: $fs-label; color: var(--muted); }
 
   &__value {
-    font-family: var(--font-mono);
-    font-size: $fs-xs;
+    font-size: $fs-label;
     font-weight: $fw-semibold;
-    color: var(--muted);
+    color: $text-soft;
+    font-variant-numeric: tabular-nums;
   }
 
   &.is-on {
-    .wswitch__track {
-      background: $primary;
-      border-color: $primary;
-    }
-
-    .wswitch__knob {
-      transform: translateX(13px);
-    }
-
-    .wswitch__value {
-      color: $primary;
-    }
+    .wswitch__track { background: $blue; }
+    .wswitch__knob { transform: translateX(13px); }
+    .wswitch__value { color: $blue; }
   }
 }
 
-// ---------------------------------------------------------------------------
-// Detail panel
-// ---------------------------------------------------------------------------
+// ---------------------------------------------------------- active service --
+
 .wdetail {
   display: flex;
   flex-direction: column;
   gap: $space-4;
-  min-width: 0;
   padding: $space-5;
-  background: $surface;
-  border: 1px solid $border;
-  border-radius: $radius-md;
-  box-shadow: $shadow-xs;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: $radius-lg;
 
   &__head {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    align-items: flex-start;
     gap: $space-3;
     flex-wrap: wrap;
   }
 
-  &__ident {
+  &__ident { flex: 1; min-width: 200px; }
+
+  &__titlerow {
     display: flex;
     align-items: center;
     gap: $space-3;
     flex-wrap: wrap;
-    min-width: 0;
   }
 
   &__name {
-    margin: 0;
-    font-size: $fs-lg;
-    font-weight: $fw-bold;
-    letter-spacing: $tracking-tight;
+    font-size: $fs-lg; // 18px
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-wide;
+    text-transform: uppercase;
+    color: var(--ink);
   }
 
-  &__health {
-    display: inline-flex;
-    align-items: center;
-    gap: $space-1-5;
-    font-size: $fs-label;
+  &__desc {
+    margin-top: 3px;
+    font-size: $fs-body-compact;
     color: var(--muted);
-
-    &--ok { color: $success; }
-    &--warn { color: $warning; }
-    &--bad { color: $danger; }
   }
 
-  &__owner {
-    font-family: var(--font-mono);
-    font-size: $fs-label;
-    color: var(--faint);
+  &__actions {
+    display: flex;
+    gap: $space-2;
+    flex-wrap: wrap;
+    align-items: center;
   }
 
+  // Current operation — the one thing an administrator looks for first.
   &__now {
     display: flex;
-    align-items: center;
-    gap: $space-2;
-    margin: 0;
-    padding: $space-2 $space-3;
-    border: 1px solid $primary-border;
+    align-items: baseline;
+    gap: $space-3;
+    padding: $space-3 $space-4;
+    background: $surface-subtle;
+    border-left: 3px solid $border-strong;
     border-radius: $radius-sm;
-    background: $primary-soft;
-    font-size: $fs-body-compact;
-    color: $text-secondary;
-    overflow-wrap: anywhere;
+    flex-wrap: wrap;
+
+    &--info { border-left-color: $blue; background: $blue-soft; }
+    &--ok { border-left-color: $success; background: $success-soft; }
+    &--warn { border-left-color: $warning; background: $warning-soft; }
+    &--bad { border-left-color: $danger; background: $danger-soft; }
+    &--idle { border-left-color: $border-strong; background: $surface-subtle; }
   }
 
   &__now-label {
-    flex: none;
     font-family: var(--font-mono);
     font-size: $fs-tag;
-    font-weight: $fw-bold;
+    font-weight: $fw-semibold;
     letter-spacing: $tracking-caps;
-    text-transform: uppercase;
-    color: $primary;
+    color: var(--muted);
+    flex-shrink: 0;
   }
 
-  &__error {
+  &__now-text {
+    font-size: $fs-body-sm; // 14px
+    color: $text-secondary;
+    min-width: 0;
+  }
+
+  &__alert {
     display: flex;
     align-items: flex-start;
     gap: $space-2;
-    margin: 0;
-    padding: $space-2 $space-3;
-    border: 1px solid $danger-border;
+    padding: $space-3 $space-4;
     border-radius: $radius-sm;
-    background: $danger-soft;
     font-size: $fs-body-compact;
-    color: $danger;
+    line-height: 1.5;
 
-    svg { flex: none; margin-top: 2px; }
-    span { min-width: 0; overflow-wrap: anywhere; }
+    &--warn { background: $warning-soft; color: $warning; }
+    &--bad { background: $danger-soft; color: $danger; }
+    svg { flex-shrink: 0; margin-top: 2px; }
   }
 
-  &__facts {
+  // Facts + metrics in ONE typographic row — no boxes, just labelled values.
+  &__stats {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: $space-4;
-
-    @include down('md') {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  &__dl {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: $space-3;
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: $space-3 $space-5;
+    padding-top: $space-4;
+    border-top: 1px solid var(--line);
     margin: 0;
-    min-width: 0;
-
-    &--metrics {
-      padding: $space-3;
-      border: 1px solid $border;
-      border-radius: $radius-sm;
-      background: $surface-subtle;
-    }
-
-    @include down('md') {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
+
 }
 
 .wfact {
   min-width: 0;
 
   &__label {
-    display: block;
     font-size: $fs-tag;
-    font-weight: $fw-bold;
+    font-weight: $fw-medium;
     letter-spacing: $tracking-caps;
     text-transform: uppercase;
     color: var(--faint);
+    margin-bottom: 3px;
   }
 
   &__value {
-    display: block;
-    margin: 2px 0 0;
-    font-family: var(--font-mono);
-    font-size: $fs-xs;
+    margin: 0;
+    font-size: $fs-body-sm;
+    font-weight: $fw-medium;
     color: $text-secondary;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 
     &--ok { color: $success; }
+    &--info { color: $blue; }
+    &--idle { color: $text-soft; }
     &--warn { color: $warning; }
     &--bad { color: $danger; }
   }
 }
 
-// ---------------------------------------------------------------------------
-// Live console — the only dark surface in the panel (same tokens as the
-// script console above), and the only element that scrolls.
-// ---------------------------------------------------------------------------
+// ------------------------------------------------------------------ console --
+
+// The console is the only dark surface on the page — it is a terminal, so it
+// is allowed to look like one. Type is deliberately roomier than a typical
+// log table: this is read for minutes at a time, not scanned in a column.
 .wconsole {
-  min-width: 0;
-  border: 1px solid var(--term-line);
-  border-radius: $radius-compact;
   background: var(--term-bg);
-  box-shadow: $shadow-sm;
+  border: 1px solid var(--term-line);
+  border-radius: $radius-md;
   overflow: hidden;
 
-  &__bar {
-    display: flex;
-    align-items: center;
-    gap: $space-3;
-    padding: $space-2 $space-3;
-    background: $term-bar;
+  &__head {
+    padding: $space-3 $space-4;
+    background: #12182a;
     border-bottom: 1px solid var(--term-line);
   }
 
+  &__headtop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+  }
+
   &__title {
-    flex: 1;
-    min-width: 0;
     font-family: var(--font-mono);
-    font-size: $fs-tag;
-    letter-spacing: $tracking-label;
-    color: #8b93a7;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: $fs-foot;
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-caps;
+    text-transform: uppercase;
+    color: #8b94ab;
   }
 
   &__conn {
-    flex: none;
     display: inline-flex;
     align-items: center;
-    gap: $space-1-5;
-    padding: 2px 8px;
-    border: 1px solid var(--term-line);
-    border-radius: $radius-pill;
-    background: rgba(#fff, 0.04);
+    gap: $space-2;
     font-family: var(--font-mono);
-    font-size: $fs-tag;
-    font-weight: $fw-medium;
-    letter-spacing: 0.06em;
-    color: $text-faint;
+    font-size: $fs-label;
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-wide;
+    color: #8b94ab;
 
-    &--live {
-      border-color: rgba($green, 0.45);
-      background: rgba($green, 0.14);
-      color: var(--term-text);
-    }
-
-    &--connecting,
-    &--reconnecting {
-      border-color: rgba($amber, 0.5);
-      background: rgba($amber, 0.14);
-      color: #f0c274;
-    }
-
-    &--offline {
-      border-color: rgba($danger, 0.5);
-      background: rgba($danger, 0.16);
-      color: $term-error;
-    }
+    &--live { color: #55d48a; }
+    &--connecting, &--reconnecting { color: $term-warn; }
+    &--offline { color: $term-error; }
   }
 
   &__dot {
     width: 6px;
     height: 6px;
-    border-radius: 50%;
+    border-radius: $radius-pill;
     background: currentColor;
+    flex-shrink: 0;
   }
 
-  // ----- Toolbar -----
-  &__tools {
+  &__svc {
     display: flex;
     align-items: center;
     gap: $space-2;
+    margin-top: $space-2;
+    color: #8b94ab;
+  }
+
+  &__svc-name {
+    font-size: $fs-body-sm;
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-wide;
+    text-transform: uppercase;
+    color: #e6eaf2;
+  }
+
+  &__svc-state {
+    font-family: var(--font-mono);
+    font-size: $fs-tag;
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-wide;
+    padding: 2px 6px;
+    border-radius: $radius-xs;
+    background: #1b2135;
+    color: #8b94ab;
+
+    &--ok { background: rgba(85, 212, 138, 0.14); color: #55d48a; }
+    &--info { background: rgba(157, 184, 255, 0.14); color: $term-cmd; }
+    &--warn { background: rgba(230, 180, 92, 0.14); color: $term-warn; }
+    &--bad { background: rgba(255, 138, 128, 0.14); color: $term-error; }
+  }
+
+  // Run context — which run this window is describing, and why it is quiet.
+  &__ctx {
+    display: flex;
+    align-items: baseline;
+    gap: $space-3;
+    margin-top: $space-2;
     flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: $fs-label;
+    line-height: 1.5;
+  }
+
+  &__ctx-run { color: #7d869b; }
+
+  &__ctx-idle { color: $term-warn; }
+
+  &__tools {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
     padding: $space-2 $space-3;
-    background: $term-bar;
+    background: #0d1220;
     border-bottom: 1px solid var(--term-line);
-
-    // The shared Button is styled for light surfaces; restated for the dark bar.
-    .btn {
-      color: #9aa3b5;
-      border-color: var(--term-line);
-      background: rgba(#fff, 0.04);
-
-      &:hover:not(:disabled) {
-        color: var(--term-text);
-        background: rgba(#fff, 0.09);
-        border-color: rgba(#fff, 0.16);
-      }
-
-      &:disabled {
-        opacity: 0.45;
-      }
-
-      &.btn--soft {
-        color: #f0c274;
-        border-color: rgba($amber, 0.5);
-        background: rgba($amber, 0.14);
-
-        &:hover:not(:disabled) {
-          color: #f7d7a5;
-          background: rgba($amber, 0.2);
-        }
-      }
-    }
+    flex-wrap: wrap;
   }
 
   &__search {
     display: flex;
     align-items: center;
-    gap: $space-1-5;
-    flex: 1 1 180px;
-    max-width: 280px;
-    min-width: 0;
-    padding: 4px 8px;
+    gap: $space-2;
+    flex: 1 1 200px;
+    min-width: 160px;
+    max-width: 320px;
+    padding: 0 $space-2;
+    height: 30px;
+    background: #0a0e1a;
     border: 1px solid var(--term-line);
     border-radius: $radius-sm;
-    background: rgba(#fff, 0.05);
-    color: #8b93a7;
+    color: #6f788c;
+
+    &:focus-within { border-color: $term-cmd; }
 
     input {
       flex: 1;
       min-width: 0;
+      background: none;
       border: 0;
-      background: transparent;
       outline: none;
-      font-family: var(--font-mono);
-      font-size: $fs-xs;
-      color: var(--term-text);
-
-      &::placeholder {
-        color: rgba(#8b93a7, 0.85);
-      }
-
-      &::-webkit-search-cancel-button {
-        display: none;
-      }
+      color: #dbe1ee;
+      font-size: $fs-body-compact;
+      &::placeholder { color: #616a80; }
+      &::-webkit-search-cancel-button { display: none; }
     }
 
     button {
       display: inline-flex;
-      padding: 0;
-      border: 0;
       background: none;
-      color: #8b93a7;
+      border: 0;
+      color: #6f788c;
       cursor: pointer;
-
-      &:hover {
-        color: var(--term-text);
-      }
+      padding: 2px;
+      &:hover { color: #dbe1ee; }
     }
   }
 
-  &__level {
-    padding: 4px 6px;
+  &__levels {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    background: #0a0e1a;
     border: 1px solid var(--term-line);
     border-radius: $radius-sm;
-    background: rgba(#fff, 0.05);
-    font-family: var(--font-mono);
-    font-size: $fs-xs;
-    color: var(--term-text);
-    cursor: pointer;
+  }
 
-    option {
-      background: #12151c;
-      color: #ffffff;
+  &__level {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 3px 8px;
+    border-radius: $radius-xs;
+    font-size: $fs-label;
+    font-weight: $fw-medium;
+    color: #6f788c;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+
+    &:hover { color: #b9c1d4; }
+
+    &.is-on {
+      background: #1b2740;
+      color: $term-cmd;
     }
   }
 
   &__count {
     font-family: var(--font-mono);
-    font-size: $fs-tag;
-    letter-spacing: $tracking-label;
-    color: $term-muted;
+    font-size: $fs-label;
+    color: #6f788c;
     white-space: nowrap;
   }
 
-  &__spacer {
-    flex: 1 1 auto;
-  }
+  &__spacer { flex: 1 1 auto; }
 
-  // ----- Body: the single scroll container -----
+  // The single scroll container of the whole panel.
   &__body {
-    height: 320px;
+    max-height: 440px;
     overflow-y: auto;
-    overflow-x: hidden;
-    padding: $space-3 $space-4;
-    font-family: var(--font-mono);
-    font-size: $fs-xs;
-    line-height: 1.7;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #2f3852 transparent;
 
-    &::-webkit-scrollbar {
-      width: 8px;
-    }
-
-    &::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
+    &::-webkit-scrollbar { width: 10px; }
     &::-webkit-scrollbar-thumb {
-      background: $term-line;
+      background: #2f3852;
       border-radius: $radius-pill;
+      border: 3px solid var(--term-bg);
     }
-  }
-
-  &__line {
-    display: grid;
-    grid-template-columns: 7.5ch 5ch auto minmax(0, 1fr);
-    gap: $space-3;
-    padding: 1px 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-
-    &--info { color: rgba($term-text, 0.82); }
-    &--warn { color: $term-warn; }
-    &--error { color: $term-error; font-weight: $fw-medium; }
-    &--dim { color: rgba($term-text, 0.5); }
-  }
-
-  &__time {
-    color: $term-muted;
-    user-select: none;
-  }
-
-  &__sev {
-    opacity: 0.7;
-    user-select: none;
-  }
-
-  &__event {
-    max-width: 28ch;
-    color: rgba($term-text, 0.55);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__msg {
-    min-width: 0;
+    &::-webkit-scrollbar-track { background: transparent; }
   }
 
   &__empty {
-    margin: $space-6 0;
-    color: rgba($term-text, 0.45);
-    font-size: $fs-xs;
+    padding: $space-7 $space-5;
+    text-align: center;
+  }
+  &__empty-title {
+    font-size: $fs-body-sm;
+    font-weight: $fw-semibold;
+    color: #c3cbdc;
+  }
+  &__empty-body {
+    margin-top: $space-2;
+    font-size: $fs-body-compact;
     line-height: 1.6;
+    color: #7d869b;
+    max-width: 46ch;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  // Two-line row: identity on top, the message underneath at reading size.
+  &__row {
+    display: grid;
+    grid-template-columns: 66px 54px minmax(0, 1fr);
+    grid-template-areas: 'time sev event' 'msg msg msg';
+    gap: 3px $space-3;
+    padding: 7px $space-4;
+    border-bottom: 1px solid rgba(42, 49, 66, 0.55);
+
+    &:last-child { border-bottom: 0; }
+
+    &:hover { background: rgba(255, 255, 255, 0.025); }
+  }
+
+  &__time {
+    grid-area: time;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: #6f788c;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__sev {
+    grid-area: sev;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-wide;
+    color: $term-cmd;
+  }
+
+  &__event {
+    grid-area: event;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #5f6879;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__msg {
+    grid-area: msg;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #d7dded;
+    overflow-wrap: anywhere;
+  }
+
+  &__row--error {
+    .wconsole__sev { color: $term-error; }
+    .wconsole__msg { color: #ffb4ab; }
+  }
+  &__row--warn {
+    .wconsole__sev { color: $term-warn; }
+    .wconsole__msg { color: #f0d3a4; }
+  }
+  &__row--dim {
+    .wconsole__sev { color: #6f788c; }
+    .wconsole__msg { color: #97a0b4; }
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding: $space-2 $space-3;
+    background: #12182a;
+    border-top: 1px solid var(--term-line);
+    flex-wrap: wrap;
+  }
+
+  &__footconn {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-2;
+    font-size: $fs-label;
+    color: #7d869b;
+    white-space: nowrap;
+
+    &--live { color: #55d48a; }
+    &--connecting, &--reconnecting { color: $term-warn; }
+    &--offline { color: $term-error; }
+  }
+
+  &__ago {
+    color: #6f788c;
   }
 
   &__notice {
-    margin: 0;
-    padding: $space-2 $space-3;
-    border-top: 1px solid var(--term-line);
-    background: rgba($danger, 0.1);
-    font-family: var(--font-mono);
-    font-size: $fs-tag;
-    line-height: 1.6;
-    color: $term-error;
-
-    &--paused {
-      background: rgba($amber, 0.12);
-      color: #f0c274;
-    }
+    font-size: $fs-label;
+    color: #7d869b;
+    min-width: 0;
   }
 
-  @include down('md') {
-    &__line {
-      grid-template-columns: 7.5ch 5ch minmax(0, 1fr);
+  // Restate the shared (light-theme) buttons for the dark surface.
+  .wconsole__tools .btn,
+  .wconsole__foot .btn {
+    color: #9aa4bb;
+    border-color: transparent;
+
+    &:hover:not(:disabled) {
+      background: #1b2135;
+      color: #e6eaf2;
+      border-color: transparent;
     }
 
-    &__event {
-      display: none;
+    &.btn--soft {
+      background: #1b2740;
+      color: $term-cmd;
+      &:hover:not(:disabled) { background: #22304f; color: $term-cmd; }
     }
+
+    &:disabled { color: #4e576b; }
   }
 }
 
-// ---------------------------------------------------------------------------
-// Execution history (rows of admin_script_runs for this worker's script)
-// ---------------------------------------------------------------------------
+// --------------------------------------------------------- execution history --
+
 .wruns {
-  min-width: 0;
-  border: 1px solid $border;
-  border-radius: $radius-compact;
-  background: $surface;
-  overflow: hidden;
+  padding-top: $space-4;
+  border-top: 1px solid var(--line);
 
   &__bar {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: $space-3;
-    padding: $space-2-5 $space-3;
-    border-bottom: 1px solid $border;
-    background: $surface-subtle;
+    margin-bottom: $space-3;
   }
 
   &__title {
-    margin: 0;
     font-size: $fs-section-title;
     font-weight: $fw-semibold;
-    letter-spacing: $tracking-label;
-    text-transform: uppercase;
-    color: $text-secondary;
+    color: var(--ink);
+    letter-spacing: $tracking-title;
   }
 
   &__meta {
-    font-family: var(--font-mono);
     font-size: $fs-label;
     color: var(--faint);
   }
@@ -870,116 +883,97 @@
   &__state {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: $space-3;
-    padding: $space-4;
     font-size: $fs-body-compact;
-    color: var(--muted);
+    color: $text-secondary;
 
-    &--muted {
-      color: var(--faint);
-    }
+    &--muted { color: var(--faint); }
   }
 
   &__error {
     color: $danger;
-    overflow-wrap: anywhere;
+    font-size: $fs-body-compact;
   }
 
   &__list {
+    list-style: none;
     margin: 0;
     padding: 0;
-    list-style: none;
   }
 
   &__row {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: $space-1-5 $space-3;
-    padding: $space-2-5 $space-3;
-    border-bottom: 1px solid $border;
+    display: grid;
+    grid-template-columns: 8px 108px 84px 92px 78px 96px 74px minmax(0, 1fr);
+    align-items: center;
+    gap: $space-3;
+    padding: $space-2 0;
+    border-bottom: 1px solid var(--line);
+    font-size: $fs-label;
+    color: $text-secondary;
 
-    &:last-child {
-      border-bottom: 0;
+    &:last-child { border-bottom: 0; }
+
+    @include down(xl) {
+      grid-template-columns: 8px 1fr auto;
+      grid-auto-rows: min-content;
+      row-gap: 3px;
+      padding: $space-3 0;
+
+      .wruns__script { grid-column: 2; }
+      .wruns__status { grid-column: 3; }
+      .wruns__trigger, .wruns__who, .wruns__when, .wruns__dur { display: none; }
+      .wruns__msg { grid-column: 2 / -1; }
     }
   }
 
   &__dot {
-    flex: none;
-    align-self: center;
     width: 7px;
     height: 7px;
-    border-radius: 50%;
+    border-radius: $radius-pill;
     background: $border-strong;
 
     &--ok { background: $success; }
-    &--info { background: $primary; }
+    &--info { background: $blue; }
     &--bad { background: $danger; }
-    &--idle { background: $border-strong; }
   }
 
   &__script {
-    flex: none;
-    font-family: var(--font-mono);
-    font-size: $fs-xs;
-    font-weight: $fw-semibold;
+    font-weight: $fw-medium;
     color: $ink;
-    white-space: nowrap;
+    @include truncate;
   }
 
   &__status {
-    flex: none;
-    font-family: var(--font-mono);
-    font-size: $fs-tag;
-    font-weight: $fw-semibold;
-    letter-spacing: $tracking-wide;
-    text-transform: uppercase;
-    white-space: nowrap;
+    font-weight: $fw-medium;
 
     &--ok { color: $success; }
-    &--info { color: $primary; }
+    &--info { color: $blue; }
     &--bad { color: $danger; }
-    &--idle { color: var(--faint); }
+    &--idle { color: var(--muted); }
   }
 
-  &__trigger {
-    flex: none;
-    padding: 1px 6px;
-    border: 1px solid $border;
-    border-radius: $radius-pill;
-    background: $surface-subtle;
-    font-family: var(--font-mono);
-    font-size: $fs-tag;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
+  &__trigger, &__who {
+    color: var(--faint);
+    @include truncate;
+  }
+
+  &__when, &__dur {
     color: var(--muted);
-    white-space: nowrap;
-  }
-
-  &__who,
-  &__when {
-    flex: none;
-    font-family: var(--font-mono);
-    font-size: $fs-label;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-
-  &__dur {
-    flex: none;
-    margin-left: auto;
-    font-family: var(--font-mono);
-    font-size: $fs-label;
     font-variant-numeric: tabular-nums;
-    color: $text-secondary;
     white-space: nowrap;
   }
+
+  &__dur { text-align: right; }
 
   &__msg {
-    flex: 1 1 100%;
+    color: var(--muted);
     min-width: 0;
-    font-size: $fs-body-compact;
-    color: $text-soft;
-    overflow-wrap: anywhere;
+    @include truncate;
   }
+}
+
+@keyframes wcard-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }

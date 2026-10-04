@@ -1,60 +1,42 @@
 import { useCallback, useState } from 'react';
-import { ActivityTimeline } from '../../components/admin/ActivityTimeline/ActivityTimeline';
+import { ActivityFeed } from '../../components/admin/ActivityFeed/ActivityFeed';
 import { AdminLogin } from '../../components/admin/AdminLogin/AdminLogin';
 import { InventoryStrip } from '../../components/admin/InventoryStrip/InventoryStrip';
-import { RunHistory } from '../../components/admin/RunHistory/RunHistory';
-import { ScriptActions } from '../../components/admin/ScriptActions/ScriptActions';
 import { WorkersPanel } from '../../components/admin/WorkersPanel/WorkersPanel';
 import { Button } from '../../components/common/Button/Button';
 import { useToast } from '../../components/common/Toast/Toast';
 import { useActivity } from '../../hooks/useActivity';
 import { useAdminOverview } from '../../hooks/useAdminOverview';
-import { useScriptRunner } from '../../hooks/useScriptRunner';
 import { adminLogout, clearAdminToken, getAdminToken, getAdminUsername } from '../../services/adminService';
-import type { AdminActivityItem, AdminOverview, AdminScriptAction } from '../../types/admin.types';
-import { formatDateTime, formatRelative } from '../../utils/format';
+import type { AdminWorkerId } from '../../types/admin.types';
 import './Admin.scss';
 
-/** Session facts of the header strip — every value comes from the overview. */
-function sessionLine(overview: AdminOverview | null, loading: boolean): string {
-  const parts: string[] = [];
-  const username = getAdminUsername();
-  const session = overview?.session;
-
-  if (username) parts.push(username);
-  if (session?.lastLogin) {
-    parts.push(`Last sign-in ${formatRelative(session.lastLogin) ?? formatDateTime(session.lastLogin)}`);
-  }
-  if (typeof session?.logins === 'number') {
-    parts.push(`${session.logins.toLocaleString()} sign-in${session.logins === 1 ? '' : 's'}`);
-  }
-
-  if (parts.length > 0) return parts.join(' · ');
-  return loading ? 'Loading session…' : 'Signed in';
+/** Two-letter monogram of the signed-in admin — read from the session, never invented. */
+function monogram(username: string | null): string {
+  if (!username) return 'AD';
+  const local = username.split('@')[0] ?? '';
+  return (local.slice(0, 2) || 'ad').toUpperCase();
 }
 
 /**
- * Admin console (container): sign-in gate, then one vertical column —
- * background services, inventory strip, script actions, run history,
- * activity timeline.
+ * Admin console (container): sign-in gate, then one column —
+ * header → system health + services + live console → inventory → activity.
  *
- * The services panel is the operation centre: it reads state, metrics and
- * live logs from the API and sends the four fixed control verbs. Fetching,
- * polling and the SSE stream live in useWorkers / useWorkerLogStream /
- * useAdminOverview / useActivity / useScriptRunner → adminService →
- * apiClient; this page only wires state.
+ * The page is a VIEW on top of the API: it polls the worker roster, tails one
+ * SSE log stream for the selected service and loads the stored activity feed.
+ * Nothing here keeps a worker alive — closing or refreshing the tab stops
+ * only this page's log stream, and logging out never touches a service.
  */
 export function Admin() {
   const { showToast } = useToast();
   const [token, setToken] = useState<string | null>(() => getAdminToken());
-  const [replay, setReplay] = useState<AdminActivityItem | null>(null);
+  const [selectedWorker, setSelectedWorker] = useState<AdminWorkerId>('imap');
 
   // Parallel 401s must only sign out once.
   const handleUnauthorized = useCallback(() => {
     if (!getAdminToken()) return;
     clearAdminToken();
     setToken(null);
-    setReplay(null);
     showToast('Your session ended. Please sign in again.', 'error');
   }, [showToast]);
 
@@ -63,17 +45,14 @@ export function Admin() {
   const { reload: reloadOverview } = overview;
   const { reload: reloadActivity } = activity;
 
-  // A finished run changes both the inventory numbers and the history.
-  const handleSettled = useCallback(() => {
+  // A control verb or a finished run changes both the counts and the feed.
+  const handleRunChanged = useCallback(() => {
     reloadOverview();
     reloadActivity();
   }, [reloadOverview, reloadActivity]);
 
-  const runner = useScriptRunner(token, handleUnauthorized, handleSettled);
-
   const handleLogin = useCallback((nextToken: string) => {
     setToken(nextToken);
-    setReplay(null);
   }, []);
 
   const handleLogout = useCallback(async (): Promise<void> => {
@@ -81,23 +60,21 @@ export function Admin() {
       await adminLogout();
     } finally {
       setToken(null);
-      setReplay(null);
       showToast('Signed out.', 'success');
     }
   }, [showToast]);
 
-  const handleRun = useCallback(
-    (action: AdminScriptAction) => {
-      setReplay(null);
-      runner.start(action);
-    },
-    [runner],
-  );
-
   const handleRefresh = useCallback(() => {
     reloadOverview();
     reloadActivity();
-  }, [reloadOverview, reloadActivity]);
+    showToast('Refreshed.', 'success');
+  }, [reloadOverview, reloadActivity, showToast]);
+
+  /** Activity row → "View logs": select that service and put its console on screen. */
+  const handleViewLogs = useCallback((worker: AdminWorkerId) => {
+    setSelectedWorker(worker);
+    document.querySelector('.wconsole')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   if (!token) {
     return (
@@ -107,20 +84,38 @@ export function Admin() {
     );
   }
 
+  const username = getAdminUsername();
+
   return (
     <div className="page admin-page">
       <section className="page-head admin-page__head">
         <div className="page-head__text">
-          <p className="page-head__eyebrow">Admin · Restricted</p>
-          <h1 className="page-head__title">Placement operations</h1>
-          <p className="page-head__count" aria-live="polite">
-            {sessionLine(overview.overview, overview.initialLoading)}
-          </p>
+          <p className="page-head__eyebrow">Admin · Operations</p>
+          <h1 className="page-head__title">
+            Placement Operations
+            <span className="admin-page__title-sub">Control Center</span>
+          </h1>
+          <p className="page-head__count">Monitor and control the automated placement pipeline.</p>
         </div>
+
         <div className="admin-page__actions">
-          <Button variant="ghost" size="sm" icon="refresh" loading={overview.refreshing} onClick={handleRefresh}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="refresh"
+            loading={overview.refreshing}
+            onClick={handleRefresh}
+          >
             Refresh
           </Button>
+
+          <span className="admin-page__who" title={username ?? undefined}>
+            <span className="admin-page__avatar" aria-hidden="true">
+              {monogram(username)}
+            </span>
+            <span className="admin-page__user">{username ?? 'Admin'}</span>
+          </span>
+
           <Button
             variant="ghost"
             size="sm"
@@ -133,7 +128,13 @@ export function Admin() {
         </div>
       </section>
 
-      <WorkersPanel enabled={Boolean(token)} onUnauthorized={handleUnauthorized} />
+      <WorkersPanel
+        enabled={Boolean(token)}
+        selected={selectedWorker}
+        onSelect={setSelectedWorker}
+        onRunChanged={handleRunChanged}
+        onUnauthorized={handleUnauthorized}
+      />
 
       <InventoryStrip
         id="inventory"
@@ -143,47 +144,17 @@ export function Admin() {
         onRetry={reloadOverview}
       />
 
-      <ScriptActions
-        id="scripts"
-        action={runner.action}
-        status={runner.status}
-        busy={runner.busy}
-        starting={runner.starting}
-        pendingAction={runner.pendingAction}
-        conflict={runner.conflict}
-        conflictScript={runner.conflictScript}
-        error={runner.error}
-        lines={runner.lines}
-        replay={replay}
-        items={activity.items}
-        lastRuns={overview.overview?.lastRuns}
-        onRun={handleRun}
-        onDismissReplay={() => setReplay(null)}
-      />
-
-      <RunHistory
-        id="history"
+      <ActivityFeed
+        id="activity"
         items={activity.items}
         totalCount={activity.totalCount}
         loading={activity.loading}
         loadingMore={activity.loadingMore}
         error={activity.error}
         hasMore={activity.hasMore}
-        activeId={replay?.id ?? null}
-        onReplay={setReplay}
         onLoadMore={activity.loadMore}
         onRetry={reloadActivity}
-      />
-
-      <ActivityTimeline
-        id="activity"
-        items={activity.items}
-        totalCount={activity.totalCount}
-        loading={activity.loading}
-        error={activity.error}
-        activeId={replay?.id ?? null}
-        onReplay={setReplay}
-        onRetry={reloadActivity}
+        onViewLogs={handleViewLogs}
       />
     </div>
   );

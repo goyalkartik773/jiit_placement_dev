@@ -3,62 +3,125 @@
 
 // ============================================================================
 // Admin console — one vertical column, no two-column split anywhere:
-// page header → inventory strip → script actions → run history → timeline.
+// header → system health + services + live console → inventory → activity.
+//
+// The header is the page's only global control surface: one Refresh, one
+// account. Everything else is contextual and lives on the service it affects.
 // ============================================================================
 .admin-page {
   @include stack($space-6);
 
-  // The console nav jumps by hash (#inventory, #scripts, #history, #activity);
+  // The console nav jumps by hash (#workers, #inventory, #activity);
   // keep the landed section clear of the sticky chrome bar above.
   section[id] {
     scroll-margin-top: 84px;
   }
 
-  // ----- Page header: blue mono eyebrow → 26px title → muted session line -----
+  // "View logs" from a row lands on the console of that service.
+  .wconsole {
+    scroll-margin-top: 96px;
+  }
+
+  // ----- Page header: blue mono eyebrow → title → restrained subtitle -----
   &__head {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: $space-4;
-
-    .page-head__eyebrow {
-      font-family: var(--font-mono);
-      font-size: $fs-tag;
-      font-weight: $fw-medium;
-      letter-spacing: 0.08em;
-      color: var(--blue);
-    }
-
-    .page-head__title {
-      font-size: $fs-page-title; // 26px
-      font-weight: $fw-bold;
-      line-height: 1.2;
-      letter-spacing: $tracking-title;
-    }
-
-    .page-head__count {
-      font-size: $fs-body-compact;
-      color: var(--muted);
-    }
+    padding-bottom: $space-5;
+    border-bottom: 1px solid var(--line);
   }
 
+  .page-head__eyebrow {
+    font-family: var(--font-mono);
+    font-size: $fs-label;
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-caps;
+    text-transform: uppercase;
+    color: var(--blue);
+  }
+
+  .page-head__title {
+    font-size: $fs-page-title; // 26px
+    font-weight: $fw-bold;
+    line-height: 1.18;
+    letter-spacing: $tracking-title;
+    color: var(--ink);
+    margin-top: $space-1;
+  }
+
+  &__title-sub {
+    display: block;
+    font-size: $fs-lg; // 18px
+    font-weight: $fw-medium;
+    letter-spacing: normal;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .page-head__count {
+    margin-top: $space-2;
+    font-size: $fs-body-compact;
+    color: var(--muted);
+  }
+
+  // ----- Right rail: one refresh, the signed-in account, sign out -----
   &__actions {
     display: flex;
+    align-items: center;
     gap: $space-2;
     flex-shrink: 0;
   }
 
-  // Solid dark "Log out" — the outlined "Refresh" keeps the ghost variant.
-  &__logout.btn {
-    background: $ink;
-    border-color: $ink;
-    color: $surface;
+  &__who {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-2;
+    padding: 3px $space-3 3px 3px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: $radius-pill;
+    max-width: 220px;
+    min-width: 0;
+  }
 
-    &:hover:not(:disabled) {
-      background: #000;
-      border-color: #000;
-      color: $surface;
+  &__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: $radius-pill;
+    background: $blue-soft;
+    color: $blue;
+    font-size: 10px;
+    font-weight: $fw-semibold;
+    letter-spacing: $tracking-wide;
+  }
+
+  &__user {
+    font-size: $fs-label;
+    font-weight: $fw-medium;
+    color: $text-secondary;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @include down(sm) {
+    &__head {
+      padding-bottom: $space-4;
+    }
+
+    &__actions {
+      width: 100%;
+    }
+
+    &__who {
+      flex: 1;
+      justify-content: center;
     }
   }
 }

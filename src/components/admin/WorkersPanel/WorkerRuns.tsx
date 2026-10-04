@@ -1,27 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../common/Button/Button';
-import { ApiError, isAbortError } from '../../../services/apiClient';
-import { getWorkerRuns } from '../../../services/adminService';
 import { formatDateTime, formatRelative } from '../../../utils/format';
-import type { AdminWorkerId, AdminWorkerRunItem, AdminWorkerRunPage } from '../../../types/admin.types';
+import type { AdminWorkerId, AdminWorkerRunItem } from '../../../types/admin.types';
 import './WorkersPanel.scss';
 
 /**
- * Execution history for one worker.
- *
- * Reads the existing `admin_script_runs` feed (the same rows the console's
- * run history shows) filtered to this worker's script — it never keeps a
- * second copy, and an interrupted run renders as "running" exactly the way
- * the server stored it.
+ * Execution history for one worker — a pure renderer over the rows the page
+ * already fetched (`useWorkerRuns`). It keeps no copy of its own, so the run
+ * shown in the console header and the run shown here are always the same one.
  */
-
-const PAGE_SIZE = 8;
 
 interface WorkerRunsProps {
   worker: AdminWorkerId;
-  /** Bumped after a control verb, so a freshly opened run shows up at once. */
-  revision: number;
-  onUnauthorized: () => void;
+  items: AdminWorkerRunItem[];
+  totalCount: number | null;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
 }
 
 function runTone(status: string | undefined): 'ok' | 'info' | 'bad' | 'idle' {
@@ -51,55 +45,21 @@ function startedLabel(value: string | null | undefined): string {
   return formatRelative(value) ?? formatDateTime(value);
 }
 
-export function WorkerRuns({ worker, revision, onUnauthorized }: WorkerRunsProps) {
-  const [page, setPage] = useState<AdminWorkerRunPage | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-
-  const retry = useCallback(() => setAttempt((value) => value + 1), []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    setLoading(true);
-
-    const load = async (): Promise<void> => {
-      try {
-        const data = await getWorkerRuns(worker, 1, PAGE_SIZE, controller.signal);
-        if (!active) return;
-        setPage(data);
-        setError(null);
-      } catch (err) {
-        if (!active || isAbortError(err)) return;
-        if (err instanceof ApiError && err.httpStatus === 401) {
-          onUnauthorized();
-          return;
-        }
-        setError(err instanceof Error ? err.message : 'Could not read the execution history.');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-      controller.abort();
-    };
-    // onUnauthorized is a stable callback owned by the page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [worker, revision, attempt]);
-
-  const items = (page?.Items ?? []).filter((item) => Boolean(item?.id ?? item?.script));
-
+export function WorkerRuns({
+  worker,
+  items,
+  totalCount,
+  loading,
+  error,
+  onRetry,
+}: WorkerRunsProps) {
   return (
     <section className="wruns" aria-label={`${worker} execution history`}>
       <header className="wruns__bar">
         <h4 className="wruns__title">Execution history</h4>
         <span className="wruns__meta">
-          {typeof page?.TotalCount === 'number'
-            ? `${page.TotalCount.toLocaleString()} run${page.TotalCount === 1 ? '' : 's'}`
+          {typeof totalCount === 'number'
+            ? `${totalCount.toLocaleString()} run${totalCount === 1 ? '' : 's'}`
             : ''}
         </span>
       </header>
@@ -107,11 +67,11 @@ export function WorkerRuns({ worker, revision, onUnauthorized }: WorkerRunsProps
       {error ? (
         <div className="wruns__state">
           <span className="wruns__error">{error}</span>
-          <Button size="sm" variant="ghost" onClick={retry}>
+          <Button size="sm" variant="ghost" onClick={onRetry}>
             Retry
           </Button>
         </div>
-      ) : loading && !page ? (
+      ) : loading && items.length === 0 ? (
         <div className="wruns__state wruns__state--muted">Loading history…</div>
       ) : items.length === 0 ? (
         <div className="wruns__state wruns__state--muted">
