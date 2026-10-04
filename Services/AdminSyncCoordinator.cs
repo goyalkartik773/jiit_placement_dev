@@ -154,7 +154,8 @@ namespace JIITPlacement.Services
                 : null;
         }
 
-        public async Task<(bool started, AdminSyncStatus status, string? busyOperation)> TryStartAsync(string? username = null)
+        public async Task<(bool started, AdminSyncStatus status, string? busyOperation)> TryStartAsync(
+            string? username = null, string? runTrigger = null)
         {
             // Atomic guard: only the first caller may claim the operation slot.
             if (Interlocked.CompareExchange(ref _busyFlag, 1, 0) != 0)
@@ -196,7 +197,7 @@ namespace JIITPlacement.Services
                 using var scope = _scopeFactory.CreateScope();
                 var dataEntity = scope.ServiceProvider.GetRequiredService<DataEntity>();
                 _runRowId = AdminScriptRunLog.Begin(dataEntity, "jobs_sync", username ?? "unknown",
-                    "POST /api/admin/jobs/sync");
+                    "POST /api/admin/jobs/sync", runTrigger ?? WorkerTriggers.Manual);
             }
             catch (Exception ex)
             {

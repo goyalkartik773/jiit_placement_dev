@@ -16,10 +16,12 @@ namespace JIITPlacement.Services
     public interface IAdminScriptRunner
     {
         /// <summary>Start the mailbox sync; returns busyScript when another script holds the slot.</summary>
-        Task<(bool started, string? busyScript)> StartGmailSyncAsync(GmailSyncRequest request, string username);
+        Task<(bool started, string? busyScript)> StartGmailSyncAsync(
+            GmailSyncRequest request, string username, string? runTrigger = null);
 
         /// <summary>Start the job↔student sync; returns busyScript when another script holds the slot.</summary>
-        Task<(bool started, string? busyScript)> StartOfferSyncAsync(string username);
+        Task<(bool started, string? busyScript)> StartOfferSyncAsync(
+            string username, string? runTrigger = null);
 
         /// <summary>Live status of one script (hydrates the last persisted run on demand).</summary>
         AdminScriptStatus GetStatus(string script);
@@ -52,7 +54,8 @@ namespace JIITPlacement.Services
         // ------------------------------------------------------------------
         // Mailbox (Gmail) sync
         // ------------------------------------------------------------------
-        public async Task<(bool started, string? busyScript)> StartGmailSyncAsync(GmailSyncRequest request, string username)
+        public async Task<(bool started, string? busyScript)> StartGmailSyncAsync(
+            GmailSyncRequest request, string username, string? runTrigger = null)
         {
             await Task.Yield();
             const string cmd = "POST /api/admin/gmail/sync";
@@ -65,7 +68,8 @@ namespace JIITPlacement.Services
                 using var scope = _scopeFactory.CreateScope();
                 var dataEntity = scope.ServiceProvider.GetRequiredService<DataEntity>();
 
-                runId = AdminScriptRunLog.Begin(dataEntity, GmailScript, username, cmd);
+                runId = AdminScriptRunLog.Begin(dataEntity, GmailScript, username, cmd,
+                    runTrigger ?? WorkerTriggers.Manual);
                 _store.Begin(GmailScript, runId ?? "", username, cmd);
 
                 var before = ReadOverview(dataEntity);
@@ -222,7 +226,8 @@ namespace JIITPlacement.Services
         // ------------------------------------------------------------------
         // Job ↔ student (offer) sync
         // ------------------------------------------------------------------
-        public async Task<(bool started, string? busyScript)> StartOfferSyncAsync(string username)
+        public async Task<(bool started, string? busyScript)> StartOfferSyncAsync(
+            string username, string? runTrigger = null)
         {
             await Task.Yield();
             const string cmd = "POST /api/admin/jobs/sync-offer-students";
@@ -236,7 +241,8 @@ namespace JIITPlacement.Services
                 using var scope = _scopeFactory.CreateScope();
                 var dataEntity = scope.ServiceProvider.GetRequiredService<DataEntity>();
 
-                runId = AdminScriptRunLog.Begin(dataEntity, OfferScript, username, cmd);
+                runId = AdminScriptRunLog.Begin(dataEntity, OfferScript, username, cmd,
+                    runTrigger ?? WorkerTriggers.Manual);
                 startedAt = DateTimeOffset.Now;
                 _store.Begin(OfferScript, runId ?? "", username, cmd);
 

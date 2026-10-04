@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using JIITPlacement.Models.App_Code;
 using JIITPlacement.Models;
 using JIITPlacement.Services;
+using JIITPlacement.Services.WorkerHosts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -130,8 +131,24 @@ builder.Services.AddSingleton<IAdminSyncCoordinator, AdminSyncCoordinator>();
 
 // Admin console scripts: server-generated console output + persisted history
 builder.Services.AddSingleton<IAdminScriptStore, AdminScriptStore>();
-builder.Services.AddScoped<IAdminScriptRunner, AdminScriptRunner>();
+// Singleton (was scoped): the matching worker host is itself a singleton and
+// drives this runner. The runner keeps no state — everything it does lives in
+// the singleton script store, the singleton coordinator, or a scope it opens
+// itself — so sharing one instance changes nothing for the controllers.
+builder.Services.AddSingleton<IAdminScriptRunner, AdminScriptRunner>();
 builder.Services.AddScoped<IAdminDeleteScripts, AdminDeleteScripts>();
+
+// Background workers + the admin control centre around them.
+// The API is the only supervisor: it starts them, observes them, and answers
+// the admin UI. Nothing here is triggered by a browser being open.
+builder.Services.Configure<WorkerOptions>(
+    builder.Configuration.GetSection(WorkerOptions.SectionName));
+builder.Services.AddSingleton<IWorkerStore, WorkerStore>();
+builder.Services.AddSingleton<IWorkerHost, ImapWorkerHost>();
+builder.Services.AddSingleton<IWorkerHost, SupersetWorkerHost>();
+builder.Services.AddSingleton<IWorkerHost, MatchingWorkerHost>();
+builder.Services.AddSingleton<IWorkerSupervisor, WorkerSupervisor>();
+builder.Services.AddHostedService<WorkerRuntimeHostedService>();
 
 // Admin job deletion (records first, then the stored documents on disk)
 builder.Services.AddScoped<IJobCleanupService, JobCleanupService>();

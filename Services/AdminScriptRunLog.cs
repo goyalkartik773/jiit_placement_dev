@@ -14,8 +14,14 @@ namespace JIITPlacement.Services
     /// </summary>
     public static class AdminScriptRunLog
     {
-        /// <summary>Opens a run row; returns its id, or null when logging failed.</summary>
-        public static string? Begin(DataEntity dataEntity, string script, string username, string message)
+        /// <summary>
+        /// Opens a run row; returns its id, or null when logging failed.
+        /// <paramref name="runTrigger"/> says WHY the run happened
+        /// (STARTUP | SCHEDULED | MANUAL | RECOVERY | DEPENDENCY) so automatic
+        /// passes are distinguishable from an admin clicking "Run Now".
+        /// </summary>
+        public static string? Begin(DataEntity dataEntity, string script, string username,
+            string message, string? runTrigger = null)
         {
             try
             {
@@ -23,7 +29,8 @@ namespace JIITPlacement.Services
                     "fn_api_script_run_begin_v1",
                     ("script", script),
                     ("username", (object?)username ?? DBNull.Value),
-                    ("message", (object?)message ?? DBNull.Value));
+                    ("message", (object?)message ?? DBNull.Value),
+                    ("run_trigger", (object?)runTrigger ?? DBNull.Value));
 
                 if (dt.Rows.Count == 0) return null;
 

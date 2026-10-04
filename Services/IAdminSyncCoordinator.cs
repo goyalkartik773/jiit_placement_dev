@@ -13,9 +13,11 @@ namespace JIITPlacement.Services
         /// Start a sync unless another admin operation is already running.
         /// Returns whether it started, the status snapshot, and the operation
         /// holding the slot ("sync" or "delete") when it did not start.
-        /// <paramref name="username"/> is only used for the history entry.
         /// </summary>
-        Task<(bool started, AdminSyncStatus status, string? busyOperation)> TryStartAsync(string? username = null);
+        /// <param name="username">only used for the history entry.</param>
+        /// <param name="runTrigger">why the sync is running (STARTUP | SCHEDULED | MANUAL ...).</param>
+        Task<(bool started, AdminSyncStatus status, string? busyOperation)> TryStartAsync(
+            string? username = null, string? runTrigger = null);
 
         /// <summary>Current snapshot (status "idle" when never run).</summary>
         AdminSyncStatus GetStatus();
