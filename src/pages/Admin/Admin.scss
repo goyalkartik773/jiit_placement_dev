@@ -11,6 +11,13 @@
 .admin-page {
   @include stack($space-6);
 
+  // The admin shell is deliberately monospace ("like a console, not like the
+  // friendly student dashboard"). That is right for the chrome, wrong for a
+  // page of prose: normal text takes the UI face back here, and monospace
+  // survives only where it carries machine data — the live log, run ids,
+  // state tokens, and the uppercase field labels on the metrics/facts rows.
+  font-family: var(--font-sans);
+
   // The console nav jumps by hash (#workers, #inventory, #activity);
   // keep the landed section clear of the sticky chrome bar above.
   section[id] {

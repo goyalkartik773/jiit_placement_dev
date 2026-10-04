@@ -11,7 +11,6 @@ import { ADMIN_WORKER_IDS } from '../../../types/admin.types';
 import type { AdminWorkerId, AdminWorkerStatus } from '../../../types/admin.types';
 import { formatDateTime, formatRelative } from '../../../utils/format';
 import { WorkerConsole } from './WorkerConsole';
-import { WorkerRuns } from './WorkerRuns';
 import {
   activityBlock,
   cardActions,
@@ -258,7 +257,10 @@ export function WorkersPanel({
   );
 
   const goActivity = useCallback(() => {
-    document.getElementById('activity')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Instant, not smooth: a smooth programmatic scroll is a no-op here, which
+    // would leave the button silently doing nothing. Jumping straight to the
+    // section is also the right feel for a control surface.
+    document.getElementById('activity')?.scrollIntoView({ block: 'start' });
   }, []);
 
   // Computed once so the label and the sentence can never come apart.
@@ -454,15 +456,9 @@ export function WorkersPanel({
             onPause={stream.togglePause}
             onClear={stream.clearView}
           />
-
-          <WorkerRuns
-            worker={activeWorker}
-            items={runs.items}
-            totalCount={runs.totalCount}
-            loading={runs.loading}
-            error={runs.error}
-            onRetry={runs.reload}
-          />
+          {/* No second history table here: the page's only history is the
+              ACTIVITY section below, which the "View full history" control
+              above jumps to. `runs` still feeds the console's run context. */}
         </div>
       )}
     </section>

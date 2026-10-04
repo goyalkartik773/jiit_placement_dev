@@ -70,10 +70,21 @@ export function Admin() {
     showToast('Refreshed.', 'success');
   }, [reloadOverview, reloadActivity, showToast]);
 
-  /** Activity row → "View logs": select that service and put its console on screen. */
+  /**
+   * Activity row → "View logs": select that service and put its console on screen.
+   *
+   * The scroll is deferred one frame — selecting another service re-renders the
+   * console (different row count, different height), and a `scrollIntoView`
+   * issued in the same tick animates against the outgoing layout and gets
+   * dropped, leaving the page where it was.
+   */
   const handleViewLogs = useCallback((worker: AdminWorkerId) => {
     setSelectedWorker(worker);
-    document.querySelector('.wconsole')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => {
+      // Instant jump: smooth programmatic scrolling is a no-op here, and the
+      // delay already guarantees React has committed the new panel's layout.
+      document.querySelector('.wconsole')?.scrollIntoView({ block: 'start' });
+    }, 80);
   }, []);
 
   if (!token) {

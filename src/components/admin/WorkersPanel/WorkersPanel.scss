@@ -207,6 +207,13 @@
 
     button {
       all: unset;
+      // `all: unset` strips the padding as well, which left the service name
+      // as a 17px text run — far too small to hit on a phone. Put a padded box
+      // back and take the space out of flow again with a matching negative
+      // margin, so the layout is unchanged but the tap target is ~29px.
+      display: inline-block;
+      padding: 6px 0;
+      margin: -6px 0;
       cursor: pointer;
       @include focus-ring;
 
@@ -281,6 +288,8 @@
 }
 
 // Metric pair — value first, label underneath, no box around either.
+// Field label stays monospace (it is an instrument reading, same language as
+// the chips and badges); the number itself is normal text.
 .wmetric {
   display: flex;
   flex-direction: column;
@@ -288,6 +297,7 @@
   min-width: 0;
 
   &__value {
+    font-family: var(--font-sans);
     font-size: $fs-stat; // 19px
     font-weight: $fw-semibold;
     color: var(--ink);
@@ -296,6 +306,7 @@
   }
 
   &__label {
+    font-family: var(--font-mono);
     font-size: $fs-tag; // 9.5px
     font-weight: $fw-medium;
     letter-spacing: $tracking-caps;
@@ -305,11 +316,13 @@
 }
 
 // State pill — restrained, one word, never a colour field.
+// A worker state is a machine token, so it keeps the monospace face.
 .wstate {
   display: inline-flex;
   align-items: center;
   padding: 3px 7px;
   border-radius: $radius-xs;
+  font-family: var(--font-mono);
   font-size: $fs-tag;
   font-weight: $fw-semibold;
   letter-spacing: $tracking-wide;
@@ -330,7 +343,10 @@
   display: inline-flex;
   align-items: center;
   gap: $space-2;
-  padding: 0;
+  // Padded tap target with the height taken back out of flow, same trick as
+  // the service-name button: 16px of switch is not something you can hit.
+  padding: 6px 0;
+  margin: -6px 0;
   background: none;
   border: 0;
   cursor: pointer;
@@ -486,6 +502,7 @@
   min-width: 0;
 
   &__label {
+    font-family: var(--font-mono);
     font-size: $fs-tag;
     font-weight: $fw-medium;
     letter-spacing: $tracking-caps;
@@ -496,6 +513,7 @@
 
   &__value {
     margin: 0;
+    font-family: var(--font-sans);
     font-size: $fs-body-sm;
     font-weight: $fw-medium;
     color: $text-secondary;
@@ -676,7 +694,9 @@
     appearance: none;
     border: 0;
     background: none;
-    padding: 3px 8px;
+    // 6px vertical, not 3px: these are the console's only filter controls and
+    // they have to be tappable on a phone like every other button here.
+    padding: 6px 10px;
     border-radius: $radius-xs;
     font-size: $fs-label;
     font-weight: $fw-medium;
@@ -702,7 +722,11 @@
   &__spacer { flex: 1 1 auto; }
 
   // The single scroll container of the whole panel.
+  // Also the boundary of the monospace world: everything inside this element is
+  // a log line, so it reads in the terminal face. Head, toolbar and footer are
+  // controls and take the page's UI font like every other button.
   &__body {
+    font-family: var(--font-mono);
     max-height: 440px;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -851,125 +875,6 @@
     }
 
     &:disabled { color: #4e576b; }
-  }
-}
-
-// --------------------------------------------------------- execution history --
-
-.wruns {
-  padding-top: $space-4;
-  border-top: 1px solid var(--line);
-
-  &__bar {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: $space-3;
-    margin-bottom: $space-3;
-  }
-
-  &__title {
-    font-size: $fs-section-title;
-    font-weight: $fw-semibold;
-    color: var(--ink);
-    letter-spacing: $tracking-title;
-  }
-
-  &__meta {
-    font-size: $fs-label;
-    color: var(--faint);
-  }
-
-  &__state {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: $space-3;
-    font-size: $fs-body-compact;
-    color: $text-secondary;
-
-    &--muted { color: var(--faint); }
-  }
-
-  &__error {
-    color: $danger;
-    font-size: $fs-body-compact;
-  }
-
-  &__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  &__row {
-    display: grid;
-    grid-template-columns: 8px 108px 84px 92px 78px 96px 74px minmax(0, 1fr);
-    align-items: center;
-    gap: $space-3;
-    padding: $space-2 0;
-    border-bottom: 1px solid var(--line);
-    font-size: $fs-label;
-    color: $text-secondary;
-
-    &:last-child { border-bottom: 0; }
-
-    @include down(xl) {
-      grid-template-columns: 8px 1fr auto;
-      grid-auto-rows: min-content;
-      row-gap: 3px;
-      padding: $space-3 0;
-
-      .wruns__script { grid-column: 2; }
-      .wruns__status { grid-column: 3; }
-      .wruns__trigger, .wruns__who, .wruns__when, .wruns__dur { display: none; }
-      .wruns__msg { grid-column: 2 / -1; }
-    }
-  }
-
-  &__dot {
-    width: 7px;
-    height: 7px;
-    border-radius: $radius-pill;
-    background: $border-strong;
-
-    &--ok { background: $success; }
-    &--info { background: $blue; }
-    &--bad { background: $danger; }
-  }
-
-  &__script {
-    font-weight: $fw-medium;
-    color: $ink;
-    @include truncate;
-  }
-
-  &__status {
-    font-weight: $fw-medium;
-
-    &--ok { color: $success; }
-    &--info { color: $blue; }
-    &--bad { color: $danger; }
-    &--idle { color: var(--muted); }
-  }
-
-  &__trigger, &__who {
-    color: var(--faint);
-    @include truncate;
-  }
-
-  &__when, &__dur {
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  &__dur { text-align: right; }
-
-  &__msg {
-    color: var(--muted);
-    min-width: 0;
-    @include truncate;
   }
 }
 
