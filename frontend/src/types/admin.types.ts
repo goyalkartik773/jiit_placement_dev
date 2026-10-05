@@ -1,13 +1,10 @@
 /**
- * Response shapes of the admin endpoints (see JIITPlacement/README.md).
+ * Response shapes of the admin endpoints (see backend/README.md).
  * The admin envelope is flat ({ success, message, ... }); the two read
  * endpoints (overview, activity) wrap their payload in `data`. The server
  * omits null values when writing, so every field below is optional and
  * components must tolerate missing data (em dash, never a guess).
  */
-
-/** Live state of a polled script status endpoint. */
-export type AdminSyncState = 'idle' | 'running' | 'completed' | 'failed';
 
 /** Stored state of an activity row. A row left `running` by a restart renders as "interrupted". */
 export type AdminActivityStatus = 'running' | 'completed' | 'failed';
@@ -16,15 +13,6 @@ export type AdminActivityStatus = 'running' | 'completed' | 'failed';
 export type AdminScriptKey =
   | 'login'
   | 'logout'
-  | 'jobs_sync'
-  | 'gmail_sync'
-  | 'offer_sync'
-  | 'delete_gmail'
-  | 'delete_mappings'
-  | 'delete_jobs';
-
-/** The five console actions: three polled scripts and two synchronous deletes. */
-export type AdminScriptAction =
   | 'jobs_sync'
   | 'gmail_sync'
   | 'offer_sync'
@@ -60,13 +48,6 @@ export interface AdminLoginResponse {
 export interface AdminLogoutResponse {
   success: boolean;
   message?: string;
-}
-
-/** GET /api/admin/jobs/count */
-export interface AdminJobCountResponse {
-  success: boolean;
-  message?: string;
-  totalJobs?: number;
 }
 
 // ---------------------------------------------------------------- overview --
@@ -200,225 +181,6 @@ export interface AdminActivityQuery {
   script?: AdminScriptKey;
 }
 
-// --------------------------------------------------------- script commands --
-
-/** POST answers of the three scripts (200 started / 409 conflict). */
-export interface AdminScriptStartResponse {
-  success: boolean;
-  message?: string;
-  script?: AdminScriptKey;
-  syncId?: string;
-  status?: string;
-  /** Present on 409: the script that currently holds the shared run slot. */
-  busyScript?: AdminScriptKey;
-}
-
-/** Every script command answer — deletes reply with their counters inline. */
-export interface AdminScriptCommandResponse {
-  success?: boolean;
-  message?: string;
-  script?: AdminScriptKey;
-  status?: string;
-  syncId?: string;
-  busyScript?: AdminScriptKey;
-  counters?: AdminCounters | null;
-  phases?: AdminDeletePhase[];
-  durationMs?: number | null;
-  output?: AdminOutputLine[] | null;
-  error?: string;
-}
-
-/** One measured step of a delete run (real server-side wall clock). */
-export interface AdminDeletePhase {
-  phase: string;
-  durationMs: number;
-}
-
-/** DELETE /api/admin/gmail — removes the synced mailbox only.
- *  (type alias on purpose: keeps `Record<string, unknown>` assignability) */
-export type AdminDeleteGmailCounters = {
-  messagesBefore?: number | null;
-  attachmentsBefore?: number | null;
-  messagesDeleted?: number | null;
-  attachmentsDeleted?: number | null;
-  extractionsDeleted?: number | null;
-  sqlDurationMs?: number | null;
-};
-
-export interface AdminDeleteGmailResponse extends AdminScriptCommandResponse {
-  counters?: AdminDeleteGmailCounters | null;
-}
-
-/** DELETE /api/admin/jobs/placed-students — mapping rows only, rebuildable.
- *  (type alias on purpose: keeps `Record<string, unknown>` assignability) */
-export type AdminDeleteMappingsCounters = {
-  mappingsBefore?: number | null;
-  studentsBefore?: number | null;
-  companiesBefore?: number | null;
-  mappingsDeleted?: number | null;
-  studentsCleared?: number | null;
-  companiesCleared?: number | null;
-  sqlDurationMs?: number | null;
-};
-
-export interface AdminDeleteMappingsResponse extends AdminScriptCommandResponse {
-  counters?: AdminDeleteMappingsCounters | null;
-}
-
-/** DELETE /api/admin/jobs — unchanged contract (job rows + documents on disk). */
-export interface AdminDeleteJobsResponse {
-  success: boolean;
-  message?: string;
-  jobsDeleted?: number;
-  documentRowsDeleted?: number;
-  filesDeleted?: number;
-  filesMissing?: number;
-  filesFailed?: number;
-  durationMs?: number;
-  phases?: AdminDeletePhase[];
-}
-
-// ------------------------------------------------------------ run statuses --
-
-/**
- * GET …/status for any polled script. gmail_sync / offer_sync nest their
- * counters; jobs_sync reports its counters flat on the payload — `counters`
- * stays `unknown` on purpose and is narrowed per script in the UI.
- */
-export interface AdminRunStatus {
-  success?: boolean;
-  script?: AdminScriptKey;
-  runId?: string | null;
-  syncId?: string | null;
-  status: AdminSyncState;
-  message?: string | null;
-  username?: string | null;
-  startedAt?: string | null;
-  finishedAt?: string | null;
-  durationMs?: number | null;
-  /** 0–100; only present when the server can compute it. */
-  progress?: number | null;
-  counters?: unknown;
-  output?: AdminOutputLine[] | null;
-  error?: string | null;
-  /** Measured steps of a synchronous delete run (deletes only). */
-  phases?: AdminDeletePhase[] | null;
-
-  /** jobs_sync extras (flat on the payload). */
-  totalJobsBeforeSync?: number | null;
-  totalJobsAfterSync?: number | null;
-  jobsTotal?: number | null;
-  jobsProcessed?: number | null;
-  newJobs?: number | null;
-  documentsDownloaded?: number | null;
-  documentsFailed?: number | null;
-  failedJobs?: number | null;
-}
-
-/** GET /api/admin/jobs/sync/status */
-export interface AdminJobsSyncStatus extends AdminRunStatus {
-  script?: 'jobs_sync';
-}
-
-export interface AdminGmailSyncGroup {
-  name?: string;
-  email?: string;
-  fetched?: number | null;
-  newMessages?: number | null;
-  existingMessages?: number | null;
-  processed?: number | null;
-  reviewRequired?: number | null;
-  failed?: number | null;
-}
-
-export interface AdminGmailSyncCounters {
-  messagesBefore?: number | null;
-  messagesAfter?: number | null;
-  messagesAdded?: number | null;
-  attachmentsBefore?: number | null;
-  attachmentsAfter?: number | null;
-  attachmentsAdded?: number | null;
-  fetched?: number | null;
-  newMessages?: number | null;
-  existingMessages?: number | null;
-  processed?: number | null;
-  reviewRequired?: number | null;
-  failed?: number | null;
-  groups?: AdminGmailSyncGroup[] | null;
-}
-
-/** GET /api/admin/gmail/sync/status */
-export interface AdminGmailSyncStatus extends AdminRunStatus {
-  script?: 'gmail_sync';
-  counters?: AdminGmailSyncCounters | null;
-}
-
-/** Source snapshot — present already while the run is still going. */
-export interface AdminOfferSyncSource {
-  mappingsBefore?: number | null;
-  studentsBefore?: number | null;
-  jobsBefore?: number | null;
-  jobs?: number | null;
-}
-
-export interface AdminOfferSyncStats {
-  jobsTotal?: number | null;
-  jobsMatched?: number | null;
-  jobsWithoutPlacements?: number | null;
-  studentsConsidered?: number | null;
-  studentsMapped?: number | null;
-  mappingsInserted?: number | null;
-  duplicatesSkipped?: number | null;
-  companiesMatched?: number | null;
-  companiesSkipped?: number | null;
-  totalMappings?: number | null;
-  lastRunAt?: string | null;
-}
-
-export interface AdminOfferSyncChange {
-  company?: string;
-  students?: number | null;
-}
-
-/** What THIS run changed — `changes: []` means nothing new (idempotent run). */
-export interface AdminOfferSyncDelta {
-  mappingsInserted?: number | null;
-  studentsAdded?: number | null;
-  companiesTouched?: number | null;
-  changes?: AdminOfferSyncChange[] | null;
-}
-
-export interface AdminOfferSyncIntegrity {
-  orphanMappings?: number | null;
-  duplicateMappings?: number | null;
-  orphanOffers?: number | null;
-  blankRolls?: number | null;
-  totalMappings?: number | null;
-}
-
-export interface AdminOfferSyncCounters {
-  mappingsBefore?: number | null;
-  studentsBefore?: number | null;
-  jobsBefore?: number | null;
-  source?: AdminOfferSyncSource | null;
-  stats?: AdminOfferSyncStats | null;
-  delta?: AdminOfferSyncDelta | null;
-  integrity?: AdminOfferSyncIntegrity | null;
-}
-
-/** GET /api/admin/jobs/sync-offer-students/status */
-export interface AdminOfferSyncStatus extends AdminRunStatus {
-  script?: 'offer_sync';
-  counters?: AdminOfferSyncCounters | null;
-}
-
-/** POST /api/admin/gmail/sync body (all fields optional server-side). */
-export interface AdminGmailSyncRequest {
-  maxResults?: number;
-  query?: string;
-  groups?: string[];
-}
-
 // --------------------------------------------------------------- workers --
 
 /** The three supervised background processes — fixed ids, never free text. */
@@ -504,19 +266,6 @@ export interface AdminWorkerLogLine {
   /** Machine-readable event name (watcher.started, run_now, error, …). */
   event?: string;
   message?: string;
-}
-
-export interface AdminWorkerLogPage {
-  items?: AdminWorkerLogLine[];
-  count?: number;
-  /** Feed back as `lastEventId` to resume the stream with no gap or duplicate. */
-  cursor?: number | null;
-}
-
-export interface AdminWorkerLogsResponse {
-  success: boolean;
-  message?: string;
-  data?: AdminWorkerLogPage;
 }
 
 /**

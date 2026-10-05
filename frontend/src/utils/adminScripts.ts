@@ -1,103 +1,34 @@
 /**
- * Admin console presentation helpers: script metadata (label/icon/command),
- * run-status labels, duration and counter formatting.
+ * Admin console presentation helpers: script labels, run-status labels,
+ * duration and counter formatting.
  *
  * Everything displayed with these helpers is derived from API values — the
- * maps below only turn server keys into English labels and icons.
+ * maps below only turn server keys into English labels.
  */
 import type { BadgeTone } from '../components/common/Badge/Badge';
-import type { IconName } from '../components/common/Icon/Icon';
 import type {
   AdminActivityStatus,
-  AdminCounters,
-  AdminRunStatus,
-  AdminScriptAction,
   AdminScriptKey,
-  AdminSyncState,
 } from '../types/admin.types';
 
 export interface ScriptMeta {
   /** English label used by buttons, history rows and the timeline. */
   label: string;
-  icon: IconName;
 }
 
 export const SCRIPT_META: Record<AdminScriptKey, ScriptMeta> = {
-  login: { label: 'Admin sign in', icon: 'users' },
-  logout: { label: 'Admin sign out', icon: 'logout' },
-  jobs_sync: { label: 'Superset job sync', icon: 'download' },
-  gmail_sync: { label: 'Mailbox sync', icon: 'inbox' },
-  offer_sync: { label: 'Job ↔ student sync', icon: 'layers' },
-  delete_gmail: { label: 'Delete mailbox', icon: 'trash' },
-  delete_mappings: { label: 'Delete mappings', icon: 'trash' },
-  delete_jobs: { label: 'Delete all jobs', icon: 'trash' },
-};
-
-/** The exact request each console action issues (printed as the `cmd` line). */
-export const SCRIPT_COMMANDS: Record<AdminScriptAction, string> = {
-  jobs_sync: '$ POST /api/admin/jobs/sync',
-  gmail_sync: '$ POST /api/admin/gmail/sync',
-  offer_sync: '$ POST /api/admin/jobs/sync-offer-students',
-  delete_gmail: '$ DELETE /api/admin/gmail',
-  delete_mappings: '$ DELETE /api/admin/jobs/placed-students',
-  delete_jobs: '$ DELETE /api/admin/jobs',
-};
-
-/** What each destructive action may touch — shown as tooltip + arm hint. */
-export const SCRIPT_SCOPE: Record<AdminScriptAction, string> = {
-  jobs_sync: 'Pulls new SuperSet listings into the job table.',
-  gmail_sync: 'Fetches new messages from the configured mailbox groups.',
-  offer_sync: 'Matches offer students onto existing job listings.',
-  delete_gmail: 'Removes the synced mailbox only — parsed e-mails and placement mappings are untouched.',
-  delete_mappings: 'Removes only the job ↔ student mapping — rebuild it by re-running the job ↔ student sync.',
-  delete_jobs:
-    'Removes every SuperSet job record and the documents those records own — listings come back by re-running the SuperSet job sync.',
+  login: { label: 'Admin sign in' },
+  logout: { label: 'Admin sign out' },
+  jobs_sync: { label: 'Superset job sync' },
+  gmail_sync: { label: 'Mailbox sync' },
+  offer_sync: { label: 'Job ↔ student sync' },
+  delete_gmail: { label: 'Delete mailbox' },
+  delete_mappings: { label: 'Delete mappings' },
+  delete_jobs: { label: 'Delete all jobs' },
 };
 
 export function scriptLabel(script: AdminScriptKey | null | undefined): string {
   return script ? (SCRIPT_META[script]?.label ?? script) : 'Unknown script';
-}
-
-export function scriptIcon(script: AdminScriptKey | null | undefined): IconName {
-  return (script && SCRIPT_META[script]?.icon) || 'terminal';
-}
-
-/**
- * Category identity of a script — one accent per category, used by the
- * coloured icon badges on the action cards, the history rows and the
- * timeline (jobs = blue · mailbox = indigo · placements = purple ·
- * sign-in = green · destructive = red · sign-out = neutral).
- */
-export type ScriptAccent = 'blue' | 'indigo' | 'purple' | 'green' | 'red' | 'neutral';
-
-const SCRIPT_ACCENT: Record<AdminScriptKey, ScriptAccent> = {
-  login: 'green',
-  logout: 'neutral',
-  jobs_sync: 'blue',
-  gmail_sync: 'indigo',
-  offer_sync: 'purple',
-  delete_gmail: 'red',
-  delete_mappings: 'red',
-  delete_jobs: 'red',
-};
-
-export function scriptAccent(script: AdminScriptKey | null | undefined): ScriptAccent {
-  return (script && SCRIPT_ACCENT[script]) || 'neutral';
-}
-
-/** Accent of a console action (the same map, keyed by the runnable action). */
-export const ACTION_ACCENT: Record<AdminScriptAction, ScriptAccent> = {
-  jobs_sync: 'blue',
-  gmail_sync: 'indigo',
-  offer_sync: 'purple',
-  delete_gmail: 'red',
-  delete_mappings: 'red',
-  delete_jobs: 'red',
-};
-
-/** HTTP verb + path of a console action (the `$ …` prefix is console-only). */
-export function actionEndpoint(action: AdminScriptAction): string {
-  return SCRIPT_COMMANDS[action].replace(/^\$\s*/, '');
 }
 
 export interface StatusMeta {
@@ -122,23 +53,6 @@ export function activityStatusMeta(status: AdminActivityStatus | null | undefine
   }
 }
 
-/** Label for the live status bar (polled script status). */
-export function liveStatusMeta(status: AdminSyncState | null | undefined): StatusMeta {
-  switch (status) {
-    case 'idle':
-      return { label: 'Idle', tone: 'neutral' };
-    case 'running':
-      // Design system: "running" is amber, never blue.
-      return { label: 'Running', tone: 'warning' };
-    case 'completed':
-      return { label: 'Completed', tone: 'success' };
-    case 'failed':
-      return { label: 'Failed', tone: 'danger' };
-    default:
-      return { label: 'Unknown', tone: 'neutral' };
-  }
-}
-
 /** "125 ms" / "2.4 s" / "1m 05s" from a server duration; null when unknown. */
 export function formatDuration(ms: number | null | undefined): string | null {
   if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return null;
@@ -148,50 +62,6 @@ export function formatDuration(ms: number | null | undefined): string | null {
   const minutes = Math.floor(seconds / 60);
   const rest = Math.round(seconds - minutes * 60);
   return `${minutes}m ${String(rest).padStart(2, '0')}s`;
-}
-
-/** Milliseconds between a run's server start time and now (live elapsed time). */
-export function elapsedSince(startedAt: string | null | undefined): string | null {
-  if (!startedAt) return null;
-  const started = Date.parse(startedAt);
-  if (Number.isNaN(started)) return null;
-  return formatDuration(Math.max(0, Date.now() - started));
-}
-
-/** Server counter keys worth a one-line chip in the run history. */
-const HEADLINE_COUNTERS: { key: string; label: string }[] = [
-  { key: 'mappingsInserted', label: 'mappings' },
-  { key: 'mappingsDeleted', label: 'mappings' },
-  { key: 'messagesDeleted', label: 'messages' },
-  { key: 'messagesAdded', label: 'new messages' },
-  { key: 'jobsDeleted', label: 'jobs' },
-  { key: 'newJobs', label: 'new jobs' },
-  { key: 'studentsMapped', label: 'students' },
-  { key: 'studentsCleared', label: 'students' },
-  { key: 'extractionsDeleted', label: 'extractions' },
-  { key: 'attachmentsDeleted', label: 'attachments' },
-];
-
-function numericValue(source: unknown, key: string): number | null {
-  if (!source || typeof source !== 'object') return null;
-  const value = (source as Record<string, unknown>)[key];
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-/** First recognisable counter of a stored run (offer_sync nests them under `stats`). */
-export function counterChip(
-  counters: Record<string, unknown> | null | undefined,
-): { label: string; value: number } | null {
-  if (!counters) return null;
-
-  for (const candidate of HEADLINE_COUNTERS) {
-    const direct = numericValue(counters, candidate.key);
-    if (direct !== null) return { label: candidate.label, value: direct };
-
-    const nested = numericValue(counters.stats, candidate.key);
-    if (nested !== null) return { label: candidate.label, value: nested };
-  }
-  return null;
 }
 
 /** English labels for the counter keys the console's "what changed" block prints. */
@@ -279,30 +149,4 @@ export function pickCounters(counters: unknown, keys: string[], limit = 12): Cou
     }
   }
   return rows;
-}
-
-/** jobs_sync reports its counters flat on the status payload, not nested. */
-const FLAT_STATUS_COUNTERS = [
-  'jobsProcessed',
-  'newJobs',
-  'documentsDownloaded',
-  'documentsFailed',
-  'failedJobs',
-] as const;
-
-/**
- * Counters of a live `GET …/status` answer: the nested `counters` object when
- * the script has one, otherwise the flat jobs_sync fields. Null when the
- * status reported no numeric counters at all.
- */
-export function statusCounters(status: AdminRunStatus | null | undefined): AdminCounters | null {
-  if (!status) return null;
-  if (status.counters && typeof status.counters === 'object') return status.counters as AdminCounters;
-
-  const flat: AdminCounters = {};
-  for (const key of FLAT_STATUS_COUNTERS) {
-    const value = status[key];
-    if (typeof value === 'number' && Number.isFinite(value)) flat[key] = value;
-  }
-  return Object.keys(flat).length > 0 ? flat : null;
 }

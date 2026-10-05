@@ -168,11 +168,6 @@ export function postJson<T>(path: string, body: unknown, options: RequestOptions
   return requestJson<T>(path, { method: 'POST', body, ...options });
 }
 
-/** DELETE without a body, optionally authenticated (admin endpoints). */
-export function deleteJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  return requestJson<T>(path, { method: 'DELETE', ...options });
-}
-
 /** Absolute URL for endpoints that return raw bytes (document download). */
 export function absoluteUrl(path: string): string {
   return `${BASE_URL}${path}`;

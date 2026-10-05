@@ -136,13 +136,6 @@ export function activityDateOf(student: PlacedStudent): string | null {
   return offer || (student.placedat ?? '').trim() || null;
 }
 
-/** `YYYY-MM-DD` in the date's own local calendar (no UTC re-basing). */
-export function dayKey(value: string | null): string | null {
-  const date = value ? new Date(value) : null;
-  if (!date || Number.isNaN(date.getTime())) return null;
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 /**
  * Annual CTC for a student row: LPA first, raw mail text second, the resolved
  * figure for their role third, dash last.
