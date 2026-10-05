@@ -10,6 +10,12 @@
 # Root-level dependency cache left behind by tooling run from here
 /node_modules/
 
+# Production environment template is committed; the real one never is.
+/.env
+.env
+.env.*
+!.env.example
+
 # OS / editor noise
 .DS_Store
 Thumbs.db
