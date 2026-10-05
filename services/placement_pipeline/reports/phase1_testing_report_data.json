@@ -1,0 +1,509 @@
+{
+  "before": {
+    "label": "before",
+    "at": 1790659602,
+    "emails": 598,
+    "by_status": {
+      "PROCESSED": 598
+    },
+    "tables": {
+      "companies": 118,
+      "student_placement_events": 20185,
+      "offers": 91,
+      "offer_students": 909,
+      "opportunities": 229,
+      "shortlist_events": 185,
+      "shortlist_students": 19276,
+      "funnel_counts": 12
+    },
+    "by_classification": {
+      "EVENT": 44,
+      "FINAL_SELECTION": 91,
+      "GENERAL_PLACEMENT_NOTICE": 42,
+      "HACKATHON": 90,
+      "INTERNSHIP_OPPORTUNITY": 27,
+      "JOB_OPPORTUNITY": 20,
+      "REGISTRATION": 50,
+      "SELECTION_PROCESS_NOTICE": 28,
+      "SHORTLIST": 137,
+      "UNKNOWN": 43,
+      "WEBINAR": 21,
+      "WORKSHOP": 5
+    },
+    "by_method": {
+      "llm": 92,
+      "rule_based": 506
+    },
+    "event_statuses": {
+      "FINAL_SELECTED": 221,
+      "OFFERED": 669,
+      "REJECTED": 19,
+      "SHORTLISTED": 19276
+    },
+    "placed_events": 890,
+    "job_mappings": 500,
+    "job_students": 260,
+    "bug_emails": {
+      "19ef8e389b433689": {
+        "title": "HackWithInfy selection status - 24 Jun 2026",
+        "subject": "HackWithInfy 2026 -Batch 2027 - Selection Status on 24 June 2026",
+        "classification": "FINAL_SELECTION",
+        "method": "rule_based",
+        "offer_rows": 232,
+        "event_statuses": {
+          "FINAL_SELECTED": 213,
+          "REJECTED": 19
+        },
+        "job_mappings": 10
+      },
+      "1a056bcec001b045": {
+        "title": "HackWithInfy selection status - 31 Aug 2026",
+        "subject": "Fwd: HackWithInfy 2026 -Batch 2027 - Selection Status on 31 August 2026",
+        "classification": "FINAL_SELECTION",
+        "method": "llm",
+        "offer_rows": 8,
+        "event_statuses": {
+          "FINAL_SELECTED": 8
+        },
+        "job_mappings": 6
+      }
+    }
+  },
+  "after": {
+    "label": "after",
+    "at": 1790660391,
+    "emails": 598,
+    "by_status": {
+      "PROCESSED": 598
+    },
+    "tables": {
+      "companies": 118,
+      "student_placement_events": 19954,
+      "offers": 90,
+      "offer_students": 678,
+      "opportunities": 229,
+      "shortlist_events": 185,
+      "shortlist_students": 19276,
+      "funnel_counts": 12
+    },
+    "by_classification": {
+      "EVENT": 44,
+      "FINAL_SELECTION": 90,
+      "GENERAL_PLACEMENT_NOTICE": 42,
+      "HACKATHON": 90,
+      "INTERNSHIP_OPPORTUNITY": 27,
+      "JOB_OPPORTUNITY": 20,
+      "REGISTRATION": 50,
+      "SELECTION_PROCESS_NOTICE": 28,
+      "SHORTLIST": 137,
+      "UNKNOWN": 44,
+      "WEBINAR": 21,
+      "WORKSHOP": 5
+    },
+    "by_method": {
+      "llm": 102,
+      "rule_based": 496
+    },
+    "event_statuses": {
+      "FINAL_SELECTED": 13,
+      "OFFERED": 665,
+      "SHORTLISTED": 19276
+    },
+    "placed_events": 678,
+    "job_mappings": 500,
+    "job_students": 260,
+    "bug_emails": {
+      "19ef8e389b433689": {
+        "title": "HackWithInfy selection status - 24 Jun 2026",
+        "subject": "HackWithInfy 2026 -Batch 2027 - Selection Status on 24 June 2026",
+        "classification": "FINAL_SELECTION",
+        "method": "llm",
+        "offer_rows": 5,
+        "event_statuses": {
+          "FINAL_SELECTED": 5
+        },
+        "job_mappings": 10
+      },
+      "1a056bcec001b045": {
+        "title": "HackWithInfy selection status - 31 Aug 2026",
+        "subject": "Fwd: HackWithInfy 2026 -Batch 2027 - Selection Status on 31 August 2026",
+        "classification": "FINAL_SELECTION",
+        "method": "llm",
+        "offer_rows": 8,
+        "event_statuses": {
+          "FINAL_SELECTED": 8
+        },
+        "job_mappings": 6
+      }
+    }
+  },
+  "after_hybrid": {
+    "label": "after-hybrid",
+    "at": 1790659985,
+    "emails": 598,
+    "by_status": {
+      "PROCESSED": 598
+    },
+    "tables": {
+      "companies": 118,
+      "student_placement_events": 19954,
+      "offers": 90,
+      "offer_students": 678,
+      "opportunities": 229,
+      "shortlist_events": 185,
+      "shortlist_students": 19276,
+      "funnel_counts": 12
+    },
+    "by_classification": {
+      "EVENT": 44,
+      "FINAL_SELECTION": 90,
+      "GENERAL_PLACEMENT_NOTICE": 42,
+      "HACKATHON": 90,
+      "INTERNSHIP_OPPORTUNITY": 27,
+      "JOB_OPPORTUNITY": 20,
+      "REGISTRATION": 50,
+      "SELECTION_PROCESS_NOTICE": 28,
+      "SHORTLIST": 137,
+      "UNKNOWN": 44,
+      "WEBINAR": 21,
+      "WORKSHOP": 5
+    },
+    "by_method": {
+      "rule_based": 496,
+      "llm": 102
+    },
+    "event_statuses": {
+      "FINAL_SELECTED": 13,
+      "OFFERED": 665,
+      "SHORTLISTED": 19276
+    },
+    "placed_events": 678,
+    "job_mappings": 0,
+    "job_students": 0,
+    "bug_emails": {
+      "19ef8e389b433689": {
+        "title": "HackWithInfy selection status - 24 Jun 2026",
+        "subject": "HackWithInfy 2026 -Batch 2027 - Selection Status on 24 June 2026",
+        "classification": "FINAL_SELECTION",
+        "method": "llm",
+        "offer_rows": 5,
+        "event_statuses": {
+          "FINAL_SELECTED": 5
+        },
+        "job_mappings": 0
+      },
+      "1a056bcec001b045": {
+        "title": "HackWithInfy selection status - 31 Aug 2026",
+        "subject": "Fwd: HackWithInfy 2026 -Batch 2027 - Selection Status on 31 August 2026",
+        "classification": "FINAL_SELECTION",
+        "method": "llm",
+        "offer_rows": 8,
+        "event_statuses": {
+          "FINAL_SELECTED": 8
+        },
+        "job_mappings": 0
+      }
+    }
+  },
+  "runs": [
+    {
+      "total_pending": 598,
+      "processed": 598,
+      "succeeded": 598,
+      "failed": 0,
+      "requeued_for_llm_retry": 0,
+      "by_category": {
+        "UNKNOWN": 44,
+        "FINAL_SELECTION": 90,
+        "GENERAL_PLACEMENT_NOTICE": 42,
+        "WORKSHOP": 5,
+        "REGISTRATION": 50,
+        "HACKATHON": 90,
+        "SELECTION_PROCESS_NOTICE": 28,
+        "EVENT": 44,
+        "WEBINAR": 21,
+        "SHORTLIST": 137,
+        "INTERNSHIP_OPPORTUNITY": 27,
+        "JOB_OPPORTUNITY": 20
+      },
+      "rows_written": {
+        "offers": 90,
+        "offer_students": 678,
+        "shortlist_events": 185,
+        "shortlist_students": 19276,
+        "funnel_counts": 12,
+        "opportunities": 229,
+        "student_placement_events": 19954
+      },
+      "seconds": 382.449,
+      "finished_at": "2026-09-29 05:33:05.622055+00:00",
+      "llm": {
+        "calls": 102,
+        "ok": 102,
+        "ok_first_attempt": 97,
+        "ok_after_failover": 5,
+        "schema_retries": 0,
+        "unavailable": 0,
+        "attempts": 108,
+        "attempts_by_account": {
+          "gemini_1": 38,
+          "gemini_2": 32,
+          "gemini_3": 38
+        },
+        "ok_by_account": {
+          "gemini_1": 35,
+          "gemini_2": 30,
+          "gemini_3": 37
+        },
+        "failovers_by_provider": {
+          "gemini": 6
+        },
+        "prompt_tokens": 169279,
+        "completion_tokens": 46340,
+        "prompt_tokens_by_provider": {
+          "gemini": 169279
+        },
+        "completion_tokens_by_provider": {
+          "gemini": 46340
+        }
+      },
+      "label": "pass 1"
+    },
+    {
+      "total_pending": 598,
+      "processed": 598,
+      "succeeded": 598,
+      "failed": 0,
+      "requeued_for_llm_retry": 0,
+      "by_category": {
+        "UNKNOWN": 44,
+        "FINAL_SELECTION": 90,
+        "GENERAL_PLACEMENT_NOTICE": 42,
+        "WORKSHOP": 5,
+        "REGISTRATION": 50,
+        "HACKATHON": 90,
+        "SELECTION_PROCESS_NOTICE": 28,
+        "EVENT": 44,
+        "WEBINAR": 21,
+        "SHORTLIST": 137,
+        "INTERNSHIP_OPPORTUNITY": 27,
+        "JOB_OPPORTUNITY": 20
+      },
+      "rows_written": {
+        "offers": 90,
+        "offer_students": 678,
+        "shortlist_events": 185,
+        "shortlist_students": 19276,
+        "funnel_counts": 12,
+        "opportunities": 229,
+        "student_placement_events": 19954
+      },
+      "seconds": 405.364,
+      "finished_at": "2026-09-29 05:39:51.339206+00:00",
+      "llm": {
+        "calls": 102,
+        "ok": 102,
+        "ok_first_attempt": 98,
+        "ok_after_failover": 4,
+        "schema_retries": 0,
+        "unavailable": 0,
+        "attempts": 106,
+        "attempts_by_account": {
+          "gemini_1": 36,
+          "gemini_2": 35,
+          "gemini_3": 35
+        },
+        "ok_by_account": {
+          "gemini_1": 34,
+          "gemini_2": 34,
+          "gemini_3": 34
+        },
+        "failovers_by_provider": {
+          "gemini": 4
+        },
+        "prompt_tokens": 169279,
+        "completion_tokens": 46340,
+        "prompt_tokens_by_provider": {
+          "gemini": 169279
+        },
+        "completion_tokens_by_provider": {
+          "gemini": 46340
+        }
+      },
+      "label": "idempotency pass (full)"
+    }
+  ],
+  "golden": {
+    "samples": 33,
+    "label_pass": 32,
+    "full_pass": 31,
+    "by_category": {
+      "FINAL_SELECTION": {
+        "total": 10,
+        "label_ok": 9,
+        "all_ok": 8
+      },
+      "HACKATHON": {
+        "total": 4,
+        "label_ok": 4,
+        "all_ok": 4
+      },
+      "EVENT": {
+        "total": 1,
+        "label_ok": 1,
+        "all_ok": 1
+      },
+      "GENERAL_PLACEMENT_NOTICE": {
+        "total": 1,
+        "label_ok": 1,
+        "all_ok": 1
+      },
+      "REGISTRATION": {
+        "total": 3,
+        "label_ok": 3,
+        "all_ok": 3
+      },
+      "SHORTLIST": {
+        "total": 5,
+        "label_ok": 5,
+        "all_ok": 5
+      },
+      "WEBINAR": {
+        "total": 3,
+        "label_ok": 3,
+        "all_ok": 3
+      },
+      "SELECTION_PROCESS_NOTICE": {
+        "total": 1,
+        "label_ok": 1,
+        "all_ok": 1
+      },
+      "JOB_OPPORTUNITY": {
+        "total": 2,
+        "label_ok": 2,
+        "all_ok": 2
+      },
+      "UNKNOWN": {
+        "total": 1,
+        "label_ok": 1,
+        "all_ok": 1
+      },
+      "WORKSHOP": {
+        "total": 1,
+        "label_ok": 1,
+        "all_ok": 1
+      },
+      "INTERNSHIP_OPPORTUNITY": {
+        "total": 1,
+        "label_ok": 1,
+        "all_ok": 1
+      }
+    },
+    "failures": [
+      {
+        "gm": "19ed55cde526a30b",
+        "gt": "FINAL_SELECTION",
+        "subject": "Notification Regarding LTIMindtree (LTM) 2026 Batch Offers",
+        "label_ok": false,
+        "failed_checks": [
+          {
+            "check": "classification",
+            "observed": "UNKNOWN"
+          },
+          {
+            "check": "offer_students == 4",
+            "observed": 0
+          },
+          {
+            "check": "company == LTIMindtree",
+            "observed": null
+          }
+        ]
+      },
+      {
+        "gm": "19ef8e389b433689",
+        "gt": "FINAL_SELECTION",
+        "subject": "HackWithInfy 2026 -Batch 2027 - Selection Status on 24 June 2026",
+        "label_ok": true,
+        "failed_checks": [
+          {
+            "check": "offer_students == 232",
+            "observed": 5
+          }
+        ]
+      }
+    ]
+  },
+  "disagreements": {
+    "methods": {
+      "rule_based": 496,
+      "llm": 102
+    },
+    "llm_answered": 102,
+    "suppresses_offers": 5,
+    "row_count": 10,
+    "adds_offers": 0,
+    "agrees": 87,
+    "low_confidence": 0,
+    "failed_over": 5,
+    "unavailable": 0,
+    "candidates": 102
+  },
+  "cost": {
+    "lines": [
+      {
+        "provider": "gemini",
+        "prompt_tokens": 338558,
+        "completion_tokens": 92680,
+        "usd": 0.2237
+      }
+    ],
+    "usd_total": 0.2237,
+    "prompt_tokens": 338558,
+    "completion_tokens": 92680
+  },
+  "reset": {
+    "truncated": [
+      "companies",
+      "student_placement_events",
+      "offers",
+      "offer_students",
+      "opportunities",
+      "shortlist_events",
+      "shortlist_students",
+      "funnel_counts"
+    ],
+    "job_mappings_backed_up": false,
+    "emails_kept": 598
+  },
+  "baseline": null,
+  "idempotent": true,
+  "stuck": [],
+  "pytest": "315 passed, 50 warnings in 31.06s",
+  "run_config": {
+    "max_retries": 4,
+    "settle_seconds": 0.0,
+    "idempotency_scope": "full",
+    "rebuild_baseline": false,
+    "stopped_early": null,
+    "models": {
+      "gemini": "gemini-3.1-flash-lite",
+      "groq": "openai/gpt-oss-120b",
+      "deepseek": "deepseek-chat"
+    },
+    "min_interval": 3.0,
+    "max_pool_wait": 15.0,
+    "accounts": [
+      "gemini_1",
+      "gemini_2",
+      "gemini_3",
+      "groq_1",
+      "groq_2",
+      "groq_3",
+      "deepseek_1",
+      "deepseek_2",
+      "deepseek_3",
+      "deepseek_4"
+    ]
+  }
+}
