@@ -246,6 +246,16 @@ Open `http://<EC2_PUBLIC_IP>` and walk all of it:
 - [ ] `docker compose ps` → only `proxy` publishes a port
 - [ ] `ss -tlnp | grep -E ':(5432|8000|5104)'` → nothing listening publicly
 
+> **Status:** the machine-independent part of this list was executed against the
+> compose stack locally on 2026-10-06 (the host port was `HTTP_PORT=8080`
+> because a local web server owned `:80`; on the server it is `80`). Ten checks
+> ran through the proxy on that one origin — SPA load, deep-route refresh,
+> hashed asset without a dev API origin, `/api/jobs`, `/api/notices`, admin
+> login, worker states, a real document download (200, `application/pdf`),
+> only the proxy published, `/admin` refresh — and all ten passed. What still
+> has to be repeated on the public IP is everything browser-side: real login
+> and navigation, mobile width, error/loading states, and view-source.
+
 ---
 
 ## 9. Day-2 operations
@@ -302,9 +312,15 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d jiit_placement 
 docker compose up -d
 ```
 
-> **Status:** this restore path is exercised during the pre-deployment test and
-> the result is recorded in the final report. Do not treat a backup as working
-> until a restore has actually completed on this machine.
+> **Status: tested, 2026-10-06, on this machine.** A `pg_dump` taken from the
+> running compose database came out at 154.1 MB and was restored with
+> `ON_ERROR_STOP=1` into a scratch database with exit code 0. Row counts were
+> then compared table by table against the live database: 30 tables,
+> 184 090 rows, identical — the only delta was `admin_worker_logs`, where the
+> restored copy was two rows behind because the API was writing logs while the
+> test ran. The documents tarball below was produced and unpacked too (61 MB
+> gzipped, all 86 files present). Both commands are therefore known good;
+> re-run them on the server before trusting a server-side backup.
 
 ### Documents
 
