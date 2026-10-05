@@ -1,0 +1,18 @@
+# Repository-wide ignores. Per-project ignores (frontend/.gitignore,
+# backend/.gitignore, services/placement_pipeline/.gitignore) still apply to
+# their own trees and carry the language-specific detail; this file covers
+# what sits at the root and anything they cannot see.
+
+# Visual Studio workspace state (per-solution .vs/ is also ignored by the
+# backend project)
+/.vs/
+
+# Root-level dependency cache left behind by tooling run from here
+/node_modules/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
