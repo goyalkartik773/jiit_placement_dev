@@ -1,0 +1,99 @@
+# =============================================================================
+# JIIT Placement — production stack.
+#
+#   proxy      Caddy  :80   the ONLY published port (public entry point)
+#   frontend   nginx        static SPA, internal
+#   backend    .NET 10      internal :5104 — image also carries Python + the
+#                           placement pipeline, because the API spawns it
+#   pipeline   Python       ops API on internal :8000 (optional, see below)
+#   db         PostgreSQL   internal :5432, never published
+#
+# PostgreSQL, the API and Python are reachable only from this compose network.
+# Copy .env.example to .env and fill it in before the first `up`.
+# =============================================================================
+
+name: jiit-placement
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Empty = the browser calls same-origin /api/... through the proxy.
+        VITE_API_BASE_URL: ""
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: jiit-placement-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # Uploaded/derived documents. Path comes from FileStorage__RootPath.
+      - documents:/var/lib/jiit/documents
+      # OAuth token minted by the local authorization step, copied in once.
+      - gmail_tokens:/app/gmail
+
+  # The Python placement pipeline ops API (uvicorn app.main:app). Internal only.
+  # The always-on IMAP watcher is NOT run here: the backend supervises it and
+  # watch_mail.py takes a kernel-enforced single-instance lock, so a second copy
+  # would only fight it. Start it with: docker compose --profile ops up -d pipeline
+  pipeline:
+    profiles: ["ops"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: jiit-placement-backend
+    restart: unless-stopped
+    working_dir: /opt/pipeline
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    expose:
+      - "8000"
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Same major as the source database (PostgreSQL 18.4): the schema and data
+  # dumps are produced by pg_dump 18 and carry PG18-only restore commands.
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-jiit_placement}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+volumes:
+  pgdata:
+  documents:
+  gmail_tokens:
+  caddy_data:
+  caddy_config:

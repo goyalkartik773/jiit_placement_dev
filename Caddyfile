@@ -1,0 +1,32 @@
+# JIIT Placement — single public entry point.
+#
+#   http://<host>/        -> static SPA (frontend container)
+#   http://<host>/api/*   -> .NET API (backend container), path preserved
+#
+# The browser only ever talks to this one origin, which is why the production
+# build ships with VITE_API_BASE_URL="" : no CORS, no absolute URL, no backend
+# address anywhere in the JavaScript.
+#
+# The admin API is left off (2019) — it has no business being reachable.
+
+{
+	admin off
+}
+
+:80 {
+	encode gzip
+
+	# /api/* first: Caddy picks the matching `handle` block, the fallthrough
+	# `handle` below catches everything else and is the SPA.
+	handle /api/* {
+		reverse_proxy backend:5104 {
+			# -1 = flush every write immediately. The admin worker log stream is
+			# text/event-stream and would otherwise sit in the proxy buffer.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy frontend:80
+	}
+}
