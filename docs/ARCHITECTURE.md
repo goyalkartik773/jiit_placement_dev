@@ -25,12 +25,13 @@ start the process, and **it is currently not running**.
 
 ```
  ┌───────────────────────────────────────────────────────────────────────────┐
- │ REPO 1  placement_pipeline (Python)     REPO 2  JIITPlacement (.NET 10)  │
+ │ REPO 1  placement_pipeline (Python)     REPO 2  backend (.NET 10)         │
  │                                                                           │
  │  ┌──────────────────────────────┐    ┌──────────────────────────────────┐ │
  │  │ IMAP watcher (long-running)  │    │ Read API   :5104   ← React only │ │
- │  │  python scripts/watch_mail.py│    │ Admin console (JWT, 39 actions) │ │
+ │  │  python scripts/watch_mail.py│    │ Admin console (JWT, workers)    │ │
  │  │  60 s poll, single lock      │    │ Puller A: SuperSet (manual)     │ │
+ │  │  spawned BY the backend      │    │ Puller B: Gmail OAuth (manual)  │ │
  │  ├──────────────────────────────┤    │ Puller B: Gmail OAuth (manual)  │ │
  │  │ FastAPI :8000  (OPS ONLY)    │    │                                  │ │
  │  │  nobody calls it             │    │                                  │ │
@@ -43,13 +44,15 @@ start the process, and **it is currently not running**.
  │        │   PostgreSQL :5432  —  db  jiit_placement              │          │
  │        │   THE only integration point. No .NET↔Python HTTP.    │          │
  │        └───────────────────────────┬───────────────────────────┘          │
- │                                    │  HTTP, CORS localhost:5173           │
+ │                                    │  same origin in production           │
+ │                                    │  (Caddy / → frontend, /api → :5104)  │
  └────────────────────────────────────┼──────────────────────────────────────┘
                                       ▼
  ┌───────────────────────────────────────────────────────────────────────────┐
- │ REPO 3  frontend (React + Vite :5173)                                     │
- │   ONE base URL:  VITE_API_BASE_URL ?? http://localhost:5104               │
- │   No axios, no proxy, no WebSocket, no polling (except admin script poll) │
+ │ REPO 3  frontend (React, built to static files served by nginx :80)       │
+ │   ONE base URL:  VITE_API_BASE_URL  ("" in production → same origin,      │
+ │                 http://localhost:5104 in frontend/.env.development)       │
+ │   No axios, no proxy, no WebSocket, no polling                           │
  └───────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -76,11 +79,15 @@ file and `CROSSCHECK.md` live in `docs/`.
 
 The diagrams below still label the three boxes `REPO 1`, `REPO 2` and
 `REPO 3` — read those as `services/placement_pipeline`, `backend` and
-`frontend`.
+`frontend` (the section headings use the same legacy labels for the same
+reason).
+
+**Deploying this?** `docs/DEPLOYMENT.md` is the EC2/Docker runbook; this file
+only explains how the pieces fit together.
 
 ---
 
-## 3. REPO 1 — `placement_pipeline`
+## 3. REPO 1 — `services/placement_pipeline`
 
 ### 3.1 How it reads mail: IMAP + app password, **no OAuth**
 
@@ -299,10 +306,14 @@ Postgres. `Program.cs` (225 lines):
 - **JWT = HMAC-SHA256** with `Jwt:Secret`; the app **refuses to boot** if the
   secret is under 32 bytes (`Program.cs:67-73`). Logout = `jti` revocation
   (in-memory). Claim mapping `username`/`role`/`jti`.
-- CORS allows exactly `http://localhost:3000` and `http://localhost:5173`.
+- CORS comes from configuration (`Cors:AllowedOrigins`, env
+  `Cors__AllowedOrigins`) — no origin is hardcoded in the source.
 - Swagger (Development only) at `/swagger`.
-- **No `IHostedService`, no `BackgroundService`, no Hangfire, no cron.**
-  Everything runs in-request or from `Task.Run` behind an admin POST.
+- **One `BackgroundService`: `WorkerRuntimeHostedService`**
+  (`Services/WorkerRuntimeHostedService.cs`, registered in `Program.cs:151`).
+  On start it resumes every worker whose `admin_workers.desired_state` is
+  automatic, then heartbeats them; on shutdown it stops the ones it owns
+  without touching the desired state. No Hangfire, no cron, no Quartz.
 
 **Two files people misread:**
 
@@ -411,9 +422,13 @@ to `admin_script_runs`. All six share **one** slot.
 ### 5.1 One base URL, full stop
 
 ```ts
-// src/services/apiClient.ts:8
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5104')
+// src/services/apiClient.ts
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 ```
+
+- Production builds leave `VITE_API_BASE_URL` unset, so every request goes to
+  whatever origin served the page (Caddy routes `/api/*` to the backend).
+  `frontend/.env.development` sets `http://localhost:5104` for `npm run dev`.
 
 - No axios (deps: react, react-dom, react-router-dom), no `server.proxy`
   (`vite.config.ts:7-17`), no second `VITE_*` var.
@@ -696,22 +711,44 @@ clicks **Job ↔ student sync**.
    `app/gmail/auth.py` / `client.py` (deleted in the transport migration) and
    says "37 actions" (the live count is 39).
 
-9. **Secrets:** `JIITPlacement/appsettings.json` contains live credentials
-   (SuperSet password, Gemini key, JWT secret, Postgres password) even though
-   `.gitignore:20` excludes it. `placement_pipeline/.env` likewise.
+9. **Secrets:** `backend/appsettings.json` contains live credentials
+   (SuperSet password, Gemini key, JWT secret, Postgres password) and is
+   gitignored — the same is true of `services/placement_pipeline/.env` and the
+   root `.env`. The Docker build context excludes all three (`.dockerignore`
+   names them explicitly), so no image can carry them; inside a container the
+   configuration comes from `appsettings.Production.json` (no secrets) plus
+   environment variables.
 
 ---
 
 ## 11. Running it — the actual command list
 
+**One command for everything (recommended, and what production uses):**
+
+```bash
+cp .env.example .env      # then edit — see docs/DEPLOYMENT.md §4
+docker compose up -d --build
+#   → http://localhost/          frontend
+#   → http://localhost/api/...   API (same origin, via Caddy)
+```
+
+The backend image also carries the Python venv + pipeline
+(`backend/Dockerfile`), so the IMAP worker starts with the backend —
+`WorkerRuntimeHostedService` resumes each configured worker and
+`watch_mail.py` holds a kernel single-instance lock. The optional
+`pipeline` service (`docker compose --profile ops up -d pipeline`) reuses
+the same image to serve the FastAPI ops API on the internal `:8000`.
+
+**Local development, service by service:**
+
 ```bash
 # ── database (once) ───────────────────────────────────────────
 psql -U postgres -c 'CREATE DATABASE jiit_placement;'
-cd services/placement_pipeline && alembic upgrade head
-#     …then apply backend/SQL/*.sql for the .NET-side functions
-#     (order documented in backend/README.md:370-393)
+#   …then either restore a full dump, or apply the bootstrap schema
+#   backend/SQL/schema.sql (pg_dump --schema-only, 40 tables / 60 functions)
+#   Order and details: docs/DEPLOYMENT.md §5
 
-# ── REPO 1 · the ingestion brain ──────────────────────────────
+# ── the ingestion brain ───────────────────────────────────────
 cd services/placement_pipeline
 pip install -r requirements.txt && pip install -e .
 #   .env needs: PLACEMENT_PG_PASSWORD, IMAP_EMAIL, IMAP_APP_PASSWORD,
@@ -723,16 +760,22 @@ python scripts/watch_mail.py --status   # read the status file
 python scripts/watch_mail.py --stop     # graceful stop
 python -m uvicorn app.main:app --reload --port 8000   # ops API (optional)
 
-# ── REPO 2 · the API ──────────────────────────────────────────
+# ── the API ───────────────────────────────────────────────────
 cd backend
 dotnet run                              # http://localhost:5104  (+ :5000)
 
-# ── REPO 3 · the UI ───────────────────────────────────────────
+# ── the UI ────────────────────────────────────────────────────
 cd frontend
 npm install && npm run dev              # http://localhost:5173
+#   frontend/.env.development sets VITE_API_BASE_URL=http://localhost:5104;
+#   the production build resolves it to "" (same origin).
 
 # ── then, once, in the admin console at /admin ────────────────
-#   1. jobs_sync        → populate /jobs
-#   2. offer_sync       → populate /placements counts
-#   3. gmail_sync       → (optional) .NET's own mailbox review queue
+#   Workers → start / stop / run-now, toggle AUTOMATIC per worker:
+#     mail_sync      → IMAP mailbox → parsed placement notices
+#     jobs_sync      → SuperSet jobs + placed-student counts
+#     gmail_sync     → .NET's own mailbox review queue
 ```
+
+Day-2 operations (start/stop/restart/logs/update/backup/restore/health)
+live in **`docs/DEPLOYMENT.md` §10** — do not improvise them from here.
