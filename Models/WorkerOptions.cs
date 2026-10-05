@@ -26,8 +26,33 @@ namespace JIITPlacement.Models
         /// <summary>Interpreter used to run the watcher. Must be on PATH or absolute.</summary>
         public string PythonExecutable { get; set; } = "python";
 
-        /// <summary>Working directory of <c>placement_pipeline</c> (its <c>.env</c> lives here).</summary>
-        public string WorkingDirectory { get; set; } = @"D:\jiit_placement_alerts\placement_pipeline";
+        /// <summary>
+        /// Working directory of the placement pipeline (its <c>.env</c> lives here).
+        /// Configuration always wins; this is only the fallback for a checkout that
+        /// has not set it. Rather than naming one machine's drive layout, it walks
+        /// up from the app's own directory until it finds the pipeline package.
+        /// </summary>
+        public string WorkingDirectory { get; set; } = ResolveWorkingDirectory();
+
+        private static string ResolveWorkingDirectory()
+        {
+            // `services/placement_pipeline` is the consolidated layout;
+            // `placement_pipeline` is kept so a pre-consolidation checkout still
+            // resolves. `scripts` marks the real package rather than a directory
+            // that merely happens to share its name.
+            string[] candidates = { Path.Combine("services", "placement_pipeline"), "placement_pipeline" };
+
+            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            {
+                foreach (var candidate in candidates)
+                {
+                    var path = Path.Combine(dir.FullName, candidate);
+                    if (Directory.Exists(Path.Combine(path, "scripts"))) return path;
+                }
+            }
+
+            return Path.Combine(AppContext.BaseDirectory, "services", "placement_pipeline");
+        }
 
         /// <summary>Watcher entry point, relative to <see cref="WorkingDirectory"/>.</summary>
         public string Script { get; set; } = @"scripts\watch_mail.py";
