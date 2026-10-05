@@ -6,7 +6,7 @@
  * Source of truth (traced live):
  *   Database  -> PostgreSQL fns: fn_api_select_jobs_v1 / fn_api_select_jobdetail_v1
  *   Backend   -> JIITPlacement/Controllers/JobController.cs
- *   Verified  -> live against http://localhost:5104
+ *   Verified  -> live against the running backend
  *
  * Endpoint map:
  *   GET /api/jobs?page&pageSize&company&search   -> JobsListEnvelope

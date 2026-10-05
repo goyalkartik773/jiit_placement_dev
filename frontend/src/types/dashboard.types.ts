@@ -3,7 +3,7 @@
  * EXACT backend API contract - DO NOT invent fields.
  * ============================================================================
  *
- * Source of truth (traced live against http://localhost:5104):
+ * Source of truth (traced live against the running backend):
  *   Backend -> JIITPlacement/Controllers/PlacementController.cs
  *              JIITPlacement/Controllers/NoticeController.cs
  *

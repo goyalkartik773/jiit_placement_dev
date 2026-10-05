@@ -2,10 +2,13 @@ import type { ApiEnvelope } from '../types/job.types';
 
 /**
  * Centralized HTTP client.
- * - Base URL comes from .env (VITE_API_BASE_URL) — never hardcoded in components.
+ * - Base URL comes from build-time env (VITE_API_BASE_URL) — never hardcoded in
+ *   components. Development supplies the backend origin via `.env.development`;
+ *   production builds leave it empty so every call is same-origin `/api/...`
+ *   and the reverse proxy is the only thing that knows about the backend.
  * - Normalizes every failure (network, timeout, HTTP, API-level) into ApiError.
  */
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5104').replace(/\/+$/, '');
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 

@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// The backend CORS policy (Program.cs) allows exactly:
-//   http://localhost:3000 and http://localhost:5173
-// So the dev server is pinned to 5173 to always match the allowed origin.
+// Dev/preview server pinned to 5173: that is the origin the backend allows by
+// default when `Cors:AllowedOrigins` is unset (see backend/Program.cs).
+// Production builds use VITE_API_BASE_URL="" so the browser calls same-origin
+// /api/... through the reverse proxy and CORS never applies.
 export default defineConfig({
   plugins: [react()],
   server: {
