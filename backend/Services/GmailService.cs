@@ -67,7 +67,7 @@ namespace JIITPlacement.Services
             if (!File.Exists(credPath))
             {
                 throw new UnauthorizedAccessException(
-                    "Gmail not authorized. Please visit http://localhost:5000/api/gmail/auth to authorize Gmail access.");
+                    "Gmail not authorized. Start the OAuth flow at /api/gmail/auth (see docs/DEPLOYMENT.md).");
             }
 
             var tokenData = await File.ReadAllTextAsync(credPath);
@@ -75,7 +75,7 @@ namespace JIITPlacement.Services
             if (token == null || string.IsNullOrEmpty(token.AccessToken))
             {
                 throw new UnauthorizedAccessException(
-                    "Invalid token file. Please re-authorize at http://localhost:5000/api/gmail/auth");
+                    "Invalid token file. Re-authorize via /api/gmail/auth.");
             }
 
             // Check if token is expired (simple check: if issued more than expiresInSeconds ago)
@@ -94,13 +94,13 @@ namespace JIITPlacement.Services
                     else
                     {
                         throw new UnauthorizedAccessException(
-                            "Gmail token expired and refresh failed. Please re-authorize at http://localhost:5000/api/gmail/auth");
+                            "Gmail token expired and refresh failed. Re-authorize via /api/gmail/auth.");
                     }
                 }
                 else
                 {
                     throw new UnauthorizedAccessException(
-                        "Gmail token expired. Please re-authorize at http://localhost:5000/api/gmail/auth");
+                        "Gmail token expired. Re-authorize via /api/gmail/auth.");
                 }
             }
 
@@ -172,7 +172,7 @@ namespace JIITPlacement.Services
             };
         }
 
-        public string GetAuthorizationUrl()
+        public string GetAuthorizationUrl(string redirectUri)
         {
             var (clientId, _) = GetClientIdSecret();
             var scopes = _gmailSettings.Scopes?.FirstOrDefault() ?? "https://www.googleapis.com/auth/gmail.readonly";
@@ -181,7 +181,7 @@ namespace JIITPlacement.Services
             var parameters = new Dictionary<string, string>
             {
                 { "client_id", clientId },
-                { "redirect_uri", "http://localhost:5000/api/gmail/auth/callback" },
+                { "redirect_uri", redirectUri },
                 { "response_type", "code" },
                 { "scope", scopeStr },
                 { "access_type", "offline" },
@@ -192,7 +192,7 @@ namespace JIITPlacement.Services
             return $"https://accounts.google.com/o/oauth2/auth?{queryString}";
         }
 
-        public async Task ExchangeCodeAsync(string code)
+        public async Task ExchangeCodeAsync(string code, string redirectUri)
         {
             var (clientId, clientSecret) = GetClientIdSecret();
 
@@ -202,7 +202,7 @@ namespace JIITPlacement.Services
                 { "client_secret", clientSecret },
                 { "code", code },
                 { "grant_type", "authorization_code" },
-                { "redirect_uri", "http://localhost:5000/api/gmail/auth/callback" },
+                { "redirect_uri", redirectUri },
             });
 
             using var http = new HttpClient();

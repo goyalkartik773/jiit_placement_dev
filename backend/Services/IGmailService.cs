@@ -28,12 +28,15 @@ namespace JIITPlacement.Services
 
         /// <summary>
         /// Get the Google OAuth authorization URL for user consent.
+        /// <paramref name="redirectUri"/> is the exact absolute callback the browser
+        /// will land on — it must match between authorization and token exchange.
         /// </summary>
-        string GetAuthorizationUrl();
+        string GetAuthorizationUrl(string redirectUri);
 
         /// <summary>
         /// Exchange an authorization code for access/refresh tokens.
+        /// <paramref name="redirectUri"/> must equal the one used to build the URL.
         /// </summary>
-        Task ExchangeCodeAsync(string code);
+        Task ExchangeCodeAsync(string code, string redirectUri);
     }
 }

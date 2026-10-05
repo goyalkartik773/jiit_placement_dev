@@ -35,6 +35,14 @@ namespace JIITPlacement.Controllers
         }
 
         /// <summary>
+        /// The absolute OAuth callback as this request saw it. Deriving it keeps
+        /// host/port/scheme out of the source and guarantees both halves of the
+        /// flow (authorize URL and token exchange) send the exact same value.
+        /// </summary>
+        private string BuildRedirectUri()
+            => $"{Request.Scheme}://{Request.Host}/api/gmail/auth/callback";
+
+        /// <summary>
         /// Start Gmail OAuth authorization. Opens Google consent screen in browser.
         /// After granting access, Google redirects to /api/gmail/auth/callback.
         /// </summary>
@@ -44,7 +52,7 @@ namespace JIITPlacement.Controllers
         {
             try
             {
-                var authUrl = _gmailService.GetAuthorizationUrl();
+                var authUrl = _gmailService.GetAuthorizationUrl(BuildRedirectUri());
                 return Redirect(authUrl);
             }
             catch (Exception)
@@ -87,7 +95,7 @@ namespace JIITPlacement.Controllers
 
             try
             {
-                await _gmailService.ExchangeCodeAsync(code);
+                await _gmailService.ExchangeCodeAsync(code, BuildRedirectUri());
 
                 return Content(@"
                     <html><body style='font-family:Arial,sans-serif;text-align:center;padding:50px'>
