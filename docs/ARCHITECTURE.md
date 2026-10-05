@@ -8,7 +8,7 @@ Generated 2026-10-03 from a repo-wide trace of all three projects under
 
 ## 0. The one-paragraph version
 
-Three separate git repos share **one PostgreSQL database** (`jiit_placement`)
+Three components of this repository share **one PostgreSQL database** (`jiit_placement`)
 and there is **zero HTTP traffic between the backends**. A Python long-running
 IMAP watcher pulls placement mail off Gmail, classifies it into a 14-value
 taxonomy (with a Gemini→Groq→DeepSeek LLM failover for the hard cases) and
@@ -60,16 +60,23 @@ human can trigger and inspect sync/processing.
 
 ---
 
-## 2. The three repos, one line each
+## 2. The three components, one line each
 
-| Repo | Stack | Port | Role |
+| Component (path) | Stack | Port | Role |
 |---|---|---|---|
-| `placement_pipeline` | Python 3, FastAPI, SQLAlchemy, Alembic, `imaplib` | 8000 (down) + watcher process | **Ingest + understand mail.** Writes `emails` and 9 derived tables. |
-| `JIITPlacement` | ASP.NET Core (.NET 10), Npgsql (no EF at runtime) | 5104 (+5000 for OAuth callback) | **Serve + admin.** Exposes `fn_api_*` SQL functions as JSON; pulls SuperSet and its own Gmail mirror; JWT admin console. |
+| `services/placement_pipeline` | Python 3, FastAPI, SQLAlchemy, Alembic, `imaplib` | 8000 (down) + watcher process | **Ingest + understand mail.** Writes `emails` and 9 derived tables. |
+| `backend` | ASP.NET Core (.NET 10), Npgsql (no EF at runtime) | 5104 (+5000 for OAuth callback) | **Serve + admin.** Exposes `fn_api_*` SQL functions as JSON; pulls SuperSet and its own Gmail mirror; JWT admin console. |
 | `frontend` | React 19, react-router, Vite, plain SCSS | 5173 | **Present.** 9 routes, 6 service modules, all pointed at `:5104`. |
 
-Git: each subdirectory is its own repo; `D:\jiit_placement_alerts` itself is
-not. `CROSSCHECK.md` sits at the root, untracked.
+Git: since 2026-10-05 this is **one repository** holding all three paths.
+Before that each directory was its own repo; those histories are still on
+`origin/frontend`, `origin/main` and `origin/backend`, and their tips are the
+parents of the import commits, so `git log --graph` still shows them. This
+file and `CROSSCHECK.md` live in `docs/`.
+
+The diagrams below still label the three boxes `REPO 1`, `REPO 2` and
+`REPO 3` — read those as `services/placement_pipeline`, `backend` and
+`frontend`.
 
 ---
 
@@ -700,12 +707,12 @@ clicks **Job ↔ student sync**.
 ```bash
 # ── database (once) ───────────────────────────────────────────
 psql -U postgres -c 'CREATE DATABASE jiit_placement;'
-cd placement_pipeline && alembic upgrade head
-#     …then apply JIITPlacement/SQL/*.sql for the .NET-side functions
-#     (order documented in JIITPlacement/README.md:370-393)
+cd services/placement_pipeline && alembic upgrade head
+#     …then apply backend/SQL/*.sql for the .NET-side functions
+#     (order documented in backend/README.md:370-393)
 
 # ── REPO 1 · the ingestion brain ──────────────────────────────
-cd placement_pipeline
+cd services/placement_pipeline
 pip install -r requirements.txt && pip install -e .
 #   .env needs: PLACEMENT_PG_PASSWORD, IMAP_EMAIL, IMAP_APP_PASSWORD,
 #               GEMINI_API_KEY_1..6, GROQ_API_KEY_1..5, DEEPSEEK_API_KEY_1..4
@@ -717,7 +724,7 @@ python scripts/watch_mail.py --stop     # graceful stop
 python -m uvicorn app.main:app --reload --port 8000   # ops API (optional)
 
 # ── REPO 2 · the API ──────────────────────────────────────────
-cd JIITPlacement
+cd backend
 dotnet run                              # http://localhost:5104  (+ :5000)
 
 # ── REPO 3 · the UI ───────────────────────────────────────────
