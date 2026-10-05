@@ -14,17 +14,28 @@ import type {
   CompanyWiseParams,
   PlacedStudentsData,
   PlacedStudent,
+  StudentSearchListData,
+  StudentSearchRow,
 } from '../types/dashboard.types';
 
 /**
  * Placement API service - the ONLY place that knows placement endpoint paths.
  *
  * GET /api/placements/company-wise?page&pageSize&search
+ * GET /api/placements/students?page&pageSize&search
  * GET /api/placements/branch-stats
  * GET /api/placements/jobs/{jobId}/placed-students
  */
 export interface FetchedCompanyPlacements {
   items: CompanyRow[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface FetchedStudentSearch {
+  items: StudentSearchRow[];
   totalCount: number;
   page: number;
   pageSize: number;
@@ -67,6 +78,85 @@ export async function fetchCompanyPlacements(
   // The backend can return Data = null (empty table / no rows) with status = true.
   const data = envelope.Data;
   const items = Array.isArray(data?.Items) ? data.Items.filter((item) => item && typeof item === 'object') : [];
+
+  const totalCount = toPositiveInt(data?.TotalCount, 0);
+  const currentPage = toPositiveInt(data?.Page, page);
+  const resolvedPageSize = toPositiveInt(data?.PageSize, pageSize);
+  const totalPages = toPositiveInt(
+    data?.TotalPages,
+    Math.max(1, Math.ceil(totalCount / resolvedPageSize)),
+  );
+
+  return { items, totalCount, page: currentPage, pageSize: resolvedPageSize, totalPages };
+}
+
+/**
+ * Normalises one search hit. Everything the endpoint might omit is made
+ * explicit: `null` MEANS "this student has no roll number / no branch" and is
+ * preserved as `null` (the 16 roll-less MCA/BCA rows), while a missing key
+ * would leave the UI unable to tell "absent" from "blank".
+ */
+function toStudentRow(value: unknown): StudentSearchRow | null {
+  if (!value || typeof value !== 'object') return null;
+  const row = value as Partial<StudentSearchRow>;
+
+  const text = (input: unknown): string | null =>
+    typeof input === 'string' && input.trim() ? input.trim() : null;
+
+  const offers = Array.isArray(row.offers)
+    ? row.offers.filter((offer): offer is NonNullable<StudentSearchRow['offers'][number]> =>
+        Boolean(offer) && typeof offer === 'object')
+    : [];
+
+  return {
+    rollno: text(row.rollno),
+    studentname: text(row.studentname),
+    email: text(row.email),
+    branch: text(row.branch),
+    program: text(row.program),
+    college: text(row.college),
+    // Counted from the array that is actually rendered, so the badge on the
+    // row can never disagree with the rows underneath it.
+    offercount: offers.length,
+    bestpackage: toNullableNumber(row.bestpackage),
+    offers,
+  };
+}
+
+export interface StudentSearchParams {
+  page?: number;
+  pageSize?: number;
+  /** Free text: student name, roll number, email or company (server-side). */
+  search?: string;
+}
+
+/**
+ * Fetches one page of the student directory.
+ *
+ * The server pages STUDENTS, not (student, company) pairs — which is why the
+ * caller never has to worry about one person's offers straddling two pages.
+ */
+export async function fetchStudentSearch(
+  params: StudentSearchParams = {},
+  signal?: AbortSignal,
+): Promise<FetchedStudentSearch> {
+  const page = toPositiveInt(params.page, 1);
+  const pageSize = toPositiveInt(params.pageSize, 20);
+
+  const query = new URLSearchParams();
+  query.set('page', String(page));
+  query.set('pageSize', String(pageSize));
+  if (params.search?.trim()) query.set('search', params.search.trim());
+
+  const envelope = await getJson<ApiEnvelope<StudentSearchListData>>(
+    `/api/placements/students?${query.toString()}`,
+    { signal },
+  );
+
+  const data = envelope.Data;
+  const items = (Array.isArray(data?.Items) ? data.Items : [])
+    .map(toStudentRow)
+    .filter((row): row is StudentSearchRow => row !== null);
 
   const totalCount = toPositiveInt(data?.TotalCount, 0);
   const currentPage = toPositiveInt(data?.Page, page);

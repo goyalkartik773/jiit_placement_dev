@@ -1,0 +1,648 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+// ============================================================================
+// Student search — the directory screen: one row per person, every company
+// they hold an offer from listed in the third column.
+//
+// House rules inherited from the other calm data screens: Plus Jakarta Sans
+// end to end (re-scoped off `_typography.scss`'s IBM Plex for headings and
+// state titles, which are overridden rather than edited), one accent, green
+// only for money, red only for a failed refresh. Every surface, ink and pill
+// reads a `--ui-*` token, so both themes are a token swap and nothing here
+// hard-codes a colour that would need a second copy later.
+//
+// Below `md` the table stops being a table visually (still a table in the
+// DOM, so the caption, the row/cell semantics and the headers survive) and
+// each cell stacks with its column name printed above it — a three-column
+// grid cannot hold a company, a role, a date and a package in 600px.
+// ============================================================================
+
+.stu-page {
+  @include stack($space-6);
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--ui-font);
+    color: var(--ui-ink);
+  }
+
+  strong,
+  b {
+    color: var(--ui-ink);
+  }
+
+  // The shared Pagination is written against the legacy tokens because three
+  // screens use it — retint it here only, exactly as Placements does.
+  .pagination__btn {
+    border-color: var(--ui-border);
+    color: var(--ui-muted);
+
+    &:hover:not(:disabled):not(.is-active) {
+      color: var(--ui-ink);
+    }
+
+    &.is-active {
+      background: var(--ui-accent);
+      border-color: var(--ui-accent);
+      color: var(--ui-panel);
+    }
+  }
+
+  .page-head__eyebrow {
+    font-family: var(--ui-font);
+    color: var(--ui-accent);
+  }
+
+  .page-head__title {
+    font-family: var(--ui-font);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: $lh-tight;
+    letter-spacing: -0.015em;
+    color: var(--ui-ink);
+  }
+
+  .page-head__count {
+    font-family: var(--ui-font);
+    font-size: 13px;
+    color: var(--ui-muted);
+  }
+
+  .page-head__refreshing {
+    font-family: var(--ui-font);
+    color: var(--ui-accent);
+  }
+
+  // Empty/error titles are <h2>; keep this screen on the design-system font.
+  .state-shell__title {
+    font-family: var(--ui-font);
+  }
+
+  // ----- Toolbar: the search box teaches what it accepts -------------------
+  &__toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    padding: $space-4;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-panel);
+  }
+
+  .search-field {
+    input {
+      padding: 12px $space-8;
+      border: 1px solid var(--ui-border);
+      border-radius: var(--ui-radius-field);
+      background: var(--ui-panel);
+      font-family: var(--ui-font);
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--ui-ink);
+
+      &::placeholder {
+        color: var(--ui-muted);
+      }
+
+      &:focus {
+        border-color: var(--ui-accent);
+        box-shadow: 0 0 0 3px rgba(62, 99, 221, 0.14);
+      }
+    }
+
+    &__icon {
+      left: $space-3;
+      color: var(--ui-muted);
+    }
+
+    &__clear {
+      background: var(--ui-pill);
+      color: var(--ui-muted);
+
+      &:hover {
+        background: var(--ui-track);
+        color: var(--ui-ink);
+      }
+    }
+  }
+
+  &__hint {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-2;
+    font-family: var(--ui-font);
+    font-size: 13px;
+    line-height: $lh-snug;
+    color: var(--ui-muted);
+
+    > svg {
+      flex-shrink: 0;
+      margin-top: $space-0-5;
+      color: var(--ui-muted);
+    }
+  }
+
+  // Example chips — a search box that silently accepts four kinds of input
+  // only teaches you that by failing. Shown while the box is empty, hidden
+  // the moment the reader starts typing so they never compete for attention
+  // with real results.
+  &__examples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-2;
+    padding-top: $space-3;
+    border-top: 1px solid var(--ui-border-soft);
+  }
+
+  &__examples-label {
+    font-family: var(--ui-font);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    // --ui-muted, not --ui-faint: this label sits on the white PANEL, where
+    // faint measures 2.59:1. Faint is the token for timestamps and
+    // placeholders; a word that names the row below it is not one of those.
+    color: var(--ui-muted);
+  }
+
+  &__example {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    background: var(--ui-pill);
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-pill);
+    font-family: var(--ui-font);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ui-ink);
+    cursor: pointer;
+    transition:
+      background $transition-base,
+      border-color $transition-base,
+      color $transition-base;
+
+    &:hover {
+      background: var(--ui-accent-soft);
+      border-color: var(--ui-accent);
+      color: var(--ui-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__example-key {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    // --ui-tint-label, not --ui-muted: this sits on `--ui-pill`, and muted on
+    // pill is 4.36:1 — the same hair's-breadth miss that forced NEUTRAL_BADGE
+    // off muted. tint-label is 4.92 light / 6.95 dark on this exact surface.
+    color: var(--ui-tint-label);
+  }
+
+  // ----- Inline refresh-failure banner (urgent → red) -----
+  &__banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-3;
+    padding: $space-3 $space-4;
+    background: var(--ui-red-soft);
+    border: 1px solid rgba(213, 72, 75, 0.28);
+    border-radius: var(--ui-radius-panel);
+    font-family: var(--ui-font);
+    font-size: 13px;
+    color: var(--ui-red);
+
+    > span {
+      flex: 1;
+      min-width: 240px;
+    }
+  }
+
+  // ----- The results panel --------------------------------------------------
+  &__panel {
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-panel);
+    // The header row carries a background of its own; clipping it to the
+    // rounded corners is the only reason this is `hidden` rather than a
+    // plain border-radius on the table.
+    overflow: hidden;
+    transition: opacity $transition-base;
+
+    &.is-refreshing {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+  }
+
+  @include down('md') {
+    &__toolbar {
+      padding: $space-3;
+    }
+
+    .search-field input {
+      font-size: 16px; // iOS will not zoom a sub-16px field
+    }
+  }
+
+  @include down('sm') {
+    .page-head__title {
+      font-size: 24px;
+    }
+  }
+}
+
+// ============================================================================
+// Table
+// ============================================================================
+.stu-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--ui-font);
+
+  &__th {
+    padding: 11px $space-4;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    // --ui-muted: a column HEADER is structural, not decorative, and faint
+    // measures 2.44:1 on the light `--ui-bg` it sits on. Muted is 4.63 light
+    // / 8.15 dark — both clear the 4.5:1 that an 11px label needs.
+    color: var(--ui-muted);
+    background: var(--ui-bg);
+    border-bottom: 1px solid var(--ui-border);
+    white-space: nowrap;
+
+    &--id {
+      width: 33%;
+    }
+
+    &--branch {
+      width: 17%;
+    }
+  }
+
+  .stu-row {
+    border-bottom: 1px solid var(--ui-border-soft);
+    transition: background $transition-base;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    // A whole-row hover, not a cell hover: the row is the unit of meaning
+    // here, and highlighting one column would imply the columns differ.
+    &:hover {
+      background: var(--ui-bg);
+    }
+  }
+
+  .stu__cell {
+    padding: $space-4;
+    vertical-align: top;
+    font-size: 13.5px;
+    color: var(--ui-ink);
+  }
+
+  // ----- Identity cell -----
+  .stu__person {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-3;
+    min-width: 0;
+  }
+
+  .stu__ident {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .stu__name {
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: $lh-tight;
+    color: var(--ui-ink);
+  }
+
+  // Enrolment number on its own line: it is the key a reader scans for, and
+  // tabular figures keep 8-digit and 10-digit rolls in the same visual rhythm.
+  .stu__roll {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ui-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stu__mail {
+    max-width: 220px;
+    overflow: hidden;
+    font-size: 12.5px;
+    color: var(--ui-muted);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--ui-accent);
+      text-decoration: underline;
+    }
+  }
+
+  // "2 companies" — accent-filled because it is a count worth noticing, and
+  // `--ui-accent-solid` is the fill in this system that is measured to carry
+  // white text in BOTH themes (plain --ui-accent is #7d9bff in dark and would
+  // drop white to 2.4:1).
+  .stu__count {
+    flex-shrink: 0;
+    min-width: 22px;
+    height: 22px;
+    margin-left: auto;
+    padding: 0 6px;
+    background: var(--ui-accent-solid);
+    border-radius: var(--ui-radius-pill);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // ----- Branch cell -----
+  .stu__chip {
+    display: inline-block;
+    max-width: 100%;
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0.03em;
+    overflow-wrap: anywhere;
+  }
+
+  .stu__sub {
+    display: block;
+    margin-top: 6px;
+    font-size: 12.5px;
+    line-height: $lh-snug;
+    color: var(--ui-muted);
+  }
+
+  // ----- Offers cell -----
+  .stu__offers {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2-5;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // Each offer is an inset card, not a bare line: company, role, outcome and
+  // package have to stay scannable when a student holds three of them.
+  .stu-offer {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: $space-3;
+    padding: $space-3;
+    background: var(--ui-bg);
+    border: 1px solid var(--ui-border-soft);
+    border-radius: var(--ui-radius-nested);
+  }
+
+  .stu-offer__mark {
+    flex-shrink: 0;
+  }
+
+  .stu-offer__body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .stu-offer__company {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: $lh-snug;
+    color: var(--ui-ink);
+
+    a {
+      color: var(--ui-accent);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .stu-offer__kind {
+    padding: 2px 6px;
+    background: var(--ui-pill);
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ui-tint-label);
+  }
+
+  .stu-offer__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 0;
+    font-size: 12.5px;
+    line-height: $lh-snug;
+  }
+
+  .stu-offer__role {
+    color: var(--ui-ink);
+    font-weight: 600;
+  }
+
+  .stu-offer__outcome {
+    color: var(--ui-muted);
+
+    // The bullet is decoration, so it is CSS: the separator must never end up
+    // in a screen reader's announcement of the outcome itself.
+    &::before {
+      content: '·';
+      padding: 0 6px;
+      color: var(--ui-faint);
+    }
+  }
+
+  .stu-offer__aside {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+  }
+
+  .stu-offer__pkg {
+    white-space: nowrap;
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ui-tint-green-ink);
+    background: var(--ui-tint-green-bg);
+    font-variant-numeric: tabular-nums;
+
+    // A stipend is not a package and must not read as one — amber says
+    // "different kind of number" where green says "money they will earn".
+    &--stipend {
+      color: var(--ui-tint-amber-ink);
+      background: var(--ui-tint-amber-bg);
+    }
+
+    // The only tone that reports an absence. Muted on a neutral pill rather
+    // than greyed-out text, so the row does not look broken.
+    &--none {
+      color: var(--ui-tint-label);
+      background: var(--ui-pill);
+      font-weight: 600;
+    }
+  }
+
+  .stu-offer__mail {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    background: var(--ui-pill);
+    border-radius: 7px;
+    // tint-label, not muted: muted on the pill this button sits on is
+    // 4.36:1, which fails for its 14px glyph.
+    color: var(--ui-tint-label);
+    transition:
+      background $transition-base,
+      color $transition-base;
+
+    &:hover {
+      background: var(--ui-accent-soft);
+      color: var(--ui-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+// ============================================================================
+// Responsive
+// ============================================================================
+
+// Table -> stacked list.
+//
+// The switch is on the LG breakpoint, not MD, because this table is not
+// measured against the viewport — it is measured against the CONTENT column,
+// and the left rail plus page padding eat ~124px of every viewport. At 860px
+// the content is ~736px, which is the least a 33/17/50 three-column split can
+// take before the offer cards start clipping against the panel; at 640px the
+// content is 516px and they were being cut off.
+//
+// The table stays a table in the DOM (caption, th and scope all intact); only
+// the box model changes, and each cell prints the column name its <th>
+// declared — `data-label` carries it, so the two can never drift apart.
+@include down('lg') {
+  .stu-table,
+  .stu-table thead,
+  .stu-table tbody,
+  .stu-table tr,
+  .stu-table th,
+  .stu-table td {
+    display: block;
+  }
+
+  .stu-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .stu-table .stu-row {
+    padding: $space-4;
+  }
+
+  .stu-table .stu__cell {
+    padding: 0;
+
+    &::before {
+      display: block;
+      margin-bottom: 6px;
+      content: attr(data-label);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ui-faint);
+    }
+  }
+
+  // The identity cell needs no label: an avatar and a name are self-evident,
+  // and printing "STUDENT" above them pushes the offers below the fold.
+  .stu-table .stu__cell--id::before {
+    display: none;
+  }
+
+  .stu-table .stu__cell--branch,
+  .stu-table .stu__cell--offers {
+    margin-top: $space-4;
+    padding-top: $space-4;
+    border-top: 1px solid var(--ui-border-soft);
+  }
+}
+
+// The three columns need ~640px of page before the Offer cards stop
+// feeling squeezed; below that they need a lot more than a shrink.
+@include down('sm') {
+  .stu-table .stu-row {
+    padding: $space-3;
+  }
+
+  .stu-table .stu-offer {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: $space-2-5;
+
+    .stu-offer__aside {
+      grid-column: 2;
+      justify-content: flex-start;
+    }
+  }
+}

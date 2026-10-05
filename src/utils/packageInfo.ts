@@ -220,3 +220,48 @@ export function advertisedCtc(
   const entry = lookupAdvertised(map, role);
   return entry && entry.total > 0 ? entry.total : null;
 }
+
+/**
+ * Cache for `advertisedCtcFromPosting`.
+ *
+ * A list screen renders one cell per (student × company) and re-renders on
+ * every keystroke of the search box, so the same `packageinfo` string — the
+ * whole Infosys compensation block, a few hundred characters — would be
+ * re-parsed on each of them. The key is the string itself, so identical
+ * postings share one table; the cap keeps a long session from holding an
+ * unbounded number of them.
+ */
+const postingCache = new Map<string, Map<string, AdvertisedCtc>>();
+const POSTING_CACHE_MAX = 50;
+
+/**
+ * What the POSTING advertises for one offer, in annual INR, or null.
+ *
+ * The fallback chain, least specific first:
+ *   1. `packageinfo`, matched on the offer's exact role — this is the only
+ *      source that knows Specialist Programmer L1 is 10 + 1 Lakh and L3 is
+ *      21 LPA;
+ *   2. `advertised` (`jobs.package`), the posting's single headline figure;
+ *   3. null, which the caller renders as "Not disclosed".
+ *
+ * Step 1 is skipped entirely when `packageinfo` is null — the server only
+ * sends it for offers that disclosed nothing, so an offer carrying its own
+ * figure never pays for a parse it will not use.
+ */
+export function advertisedCtcFromPosting(
+  packageinfo: string | null | undefined,
+  role: string | null | undefined,
+  advertised?: number | null,
+): number | null {
+  if (packageinfo) {
+    let parsed = postingCache.get(packageinfo);
+    if (!parsed) {
+      parsed = parsePackageInfo(packageinfo);
+      if (postingCache.size >= POSTING_CACHE_MAX) postingCache.clear();
+      postingCache.set(packageinfo, parsed);
+    }
+    const byRole = advertisedCtc(parsed, role);
+    if (byRole !== null) return byRole;
+  }
+  return advertised && advertised > 0 ? advertised : null;
+}

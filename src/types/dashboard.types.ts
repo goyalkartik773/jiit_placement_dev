@@ -170,6 +170,77 @@ export interface PlacedStudentsData {
   students: PlacedStudent[] | null;
 }
 
+/**
+ * One COMPANY OUTCOME belonging to a searched student.
+ *
+ * Not every offer maps to a job listing: 420 of the 443 (roll, company)
+ * pairs are placements and the remaining 23 are offers the sync could not
+ * attach to a job. `jobid` is therefore NULL exactly for those, and the UI
+ * uses it to decide whether the company name can safely link to
+ * `/placements/:company` (which is keyed on the job's own spelling).
+ */
+export interface StudentOffer {
+  company: string | null;
+  role: string | null;
+  ctctotal: number | null;
+  /** Raw CTC text from the offer mail, e.g. "INR 21 LPA". */
+  ctcraw: string | null;
+  ctcbasis: string | null;
+  stipend: number | null;
+  employmenttype: string | null;
+  placedat: string | null;
+  jobid: string | null;
+  jobprofile: string | null;
+  offerat: string | null;
+  /** The congratulation / offer email — deep-links into Email Notices. */
+  offeremailid: string | null;
+  /**
+   * `jobs.package` for this offer's job — the posting's single advertised
+   * figure. Second-choice only: an exact `packageinfo` role match wins, and
+   * the offer's own number wins over both.
+   */
+  advertised: number | null;
+  /**
+   * `jobs.packageinfo` HTML, and ONLY when the offer disclosed nothing
+   * (`ctctotal` and `ctcraw` both null). Null otherwise — the column exists
+   * to answer "what did the mail leave out", so the server withholds it from
+   * the rows that do not need it.
+   */
+  packageinfo: string | null;
+  /** `placed` = a job_placed_students row; `offer` = an offer only. */
+  source: 'placed' | 'offer' | string;
+}
+
+/**
+ * GET /api/placements/students -> Data.Items[].
+ *
+ * ONE ROW PER STUDENT with every offer attached, rather than one row per
+ * (student, company) — a student can hold two or three offers, and paging
+ * the pairs would let the same name show up on two pages.
+ */
+export interface StudentSearchRow {
+  /** NULL for the roll-less MCA / BCA rows; the UI prints an em dash. */
+  rollno: string | null;
+  studentname: string | null;
+  email: string | null;
+  branch: string | null;
+  program: string | null;
+  college: string | null;
+  offercount: number;
+  /** Highest DISCLOSED package across the student's offers; null = none. */
+  bestpackage: number | null;
+  offers: StudentOffer[];
+}
+
+/** GET /api/placements/students -> Data */
+export interface StudentSearchListData {
+  Items: StudentSearchRow[] | null;
+  TotalCount: number;
+  Page: number;
+  PageSize: number;
+  TotalPages: number;
+}
+
 /** Query params accepted by GET /api/notices/email (all server-side). */
 export interface EmailNoticeParams {
   page?: number;

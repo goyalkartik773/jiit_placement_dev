@@ -22,12 +22,12 @@ export interface BadgeColors {
 /**
  * Neutral chip for everything the palette does not name (MTech, JUIT, Other,
  * blank roles, internships...). Reads the app's own tokens where
- * they pass contrast; the text is `$text-soft` (mirrored as a literal here,
- * since this file cannot read SCSS) rather than `--ui-muted`, because
- * `--ui-muted` on `--ui-pill` measures 4.36:1 — just under the 4.5:1 floor
- * these 12px bold labels need.
+ * they pass contrast; the ink is `--chip-neutral-fg` rather than a literal
+ * `#4a4f59`, because that literal measured 7:1 on the LIGHT pill and 1.6:1 on
+ * the DARK one — a value that only ever sees one theme cannot be a value in a
+ * product that has two. Defined in styles/_chips.scss.
  */
-export const NEUTRAL_BADGE: BadgeColors = { bg: 'var(--ui-pill)', text: '#4a4f59' };
+export const NEUTRAL_BADGE: BadgeColors = { bg: 'var(--ui-pill)', text: 'var(--chip-neutral-fg)' };
 
 /**
  * Branch palette (from the design mock-up). `student_branch_campus.branch`
@@ -36,10 +36,14 @@ export const NEUTRAL_BADGE: BadgeColors = { bg: 'var(--ui-pill)', text: '#4a4f59
  * `NEUTRAL_BADGE` rather than inventing more tints.
  */
 export const BRANCH_COLORS: Record<string, BadgeColors> = {
-  CSE: { bg: '#E6F1FB', text: '#042C53' },
-  ECE: { bg: '#EEEDFE', text: '#26215C' },
-  IT: { bg: '#E1F5EE', text: '#04342C' },
-  BT: { bg: '#EAF3DE', text: '#173404' },
+  // Each pair is a `--chip-branch-*` custom property (styles/_chips.scss)
+  // rather than a literal, so the SAME key resolves to a deep-fill /
+  // light-ink chip under `data-theme='dark'`. A literal pair here would
+  // paint a #E6F1FB sky-blue pill onto the dark card — legible, but a hole.
+  CSE: { bg: 'var(--chip-branch-cse-bg)', text: 'var(--chip-branch-cse-fg)' },
+  ECE: { bg: 'var(--chip-branch-ece-bg)', text: 'var(--chip-branch-ece-fg)' },
+  IT: { bg: 'var(--chip-branch-it-bg)', text: 'var(--chip-branch-it-fg)' },
+  BT: { bg: 'var(--chip-branch-bt-bg)', text: 'var(--chip-branch-bt-fg)' },
   // The three the reference reports but this map was never given, added when
   // the Analytics distribution chart had to draw a line per branch. Cool tints
   // only, so no branch reads as a warning against another; every one still
@@ -50,9 +54,9 @@ export const BRANCH_COLORS: Record<string, BadgeColors> = {
   // before it indexes this map, so 'Intg. MTech' would never be found and the
   // branch would silently fall back to NEUTRAL_BADGE. ('EC-ACT' and 'EE-VLSI'
   // are typed uppercase only because that happens to be their display form.)
-  'INTG. MTECH': { bg: '#F2ECFB', text: '#331466' },
-  'EC-ACT': { bg: '#E4F1FD', text: '#05345F' },
-  'EE-VLSI': { bg: '#E7F4F3', text: '#05403C' },
+  'INTG. MTECH': { bg: 'var(--chip-branch-mtech-bg)', text: 'var(--chip-branch-mtech-fg)' },
+  'EC-ACT': { bg: 'var(--chip-branch-ecact-bg)', text: 'var(--chip-branch-ecact-fg)' },
+  'EE-VLSI': { bg: 'var(--chip-branch-eevlsi-bg)', text: 'var(--chip-branch-eevlsi-fg)' },
 };
 
 /**
@@ -72,14 +76,17 @@ export const BRANCH_COLORS: Record<string, BadgeColors> = {
  * always reads as a group.
  */
 export const ROLE_TIER_COLORS: Record<string, BadgeColors> = {
-  'DSE L1': { bg: '#FAECE7', text: '#4A1B0C' },
-  'DSE L2': { bg: '#FAEEDA', text: '#412402' },
-  'DSE L3': { bg: '#FBEAF0', text: '#4B1528' },
-  'SP L1': { bg: '#FAECE7', text: '#4A1B0C' },
-  'SP L2': { bg: '#FAEEDA', text: '#412402' },
-  'SP L3': { bg: '#FBEAF0', text: '#4B1528' },
-  DSE: { bg: '#FAECE7', text: '#4A1B0C' },
-  SP: { bg: '#FAECE7', text: '#4A1B0C' },
+  // Three ramps (entry / mid / advanced) shared by both families, again as
+  // `--chip-role-*` properties so the dark theme gets a deep fill with light
+  // ink instead of a pastel pill on a dark card. See styles/_chips.scss.
+  'DSE L1': { bg: 'var(--chip-role-entry-bg)', text: 'var(--chip-role-entry-fg)' },
+  'DSE L2': { bg: 'var(--chip-role-mid-bg)', text: 'var(--chip-role-mid-fg)' },
+  'DSE L3': { bg: 'var(--chip-role-adv-bg)', text: 'var(--chip-role-adv-fg)' },
+  'SP L1': { bg: 'var(--chip-role-entry-bg)', text: 'var(--chip-role-entry-fg)' },
+  'SP L2': { bg: 'var(--chip-role-mid-bg)', text: 'var(--chip-role-mid-fg)' },
+  'SP L3': { bg: 'var(--chip-role-adv-bg)', text: 'var(--chip-role-adv-fg)' },
+  DSE: { bg: 'var(--chip-role-entry-bg)', text: 'var(--chip-role-entry-fg)' },
+  SP: { bg: 'var(--chip-role-entry-bg)', text: 'var(--chip-role-entry-fg)' },
 };
 
 /** The only tags `shortRoleLabel()` is allowed to return as an acronym. */

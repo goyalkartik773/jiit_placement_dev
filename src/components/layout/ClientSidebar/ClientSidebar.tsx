@@ -21,7 +21,8 @@ interface NavGroup {
 /**
  * Client navigation, in product order, grouped by what the reader is doing
  * with it: reading the market (Overview), acting on openings (Opportunities),
- * reacting to what landed in the mailbox (Signals).
+ * looking a person up (People), reacting to what landed in the mailbox
+ * (Signals).
  *
  * The groups are presentational — every route, label and icon is unchanged,
  * and each group owns a labelled nested list so assistive tech announces
@@ -40,6 +41,12 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/jobs', label: 'Active Job Listing', icon: 'briefcase' },
       { to: '/placements', label: 'Company-Wise Placement', icon: 'building' },
+    ],
+  },
+  {
+    label: 'People',
+    items: [
+      { to: '/students', label: 'Student Search', icon: 'users', end: true },
     ],
   },
   {

@@ -12,6 +12,7 @@ import { JobDetails } from './pages/JobDetails/JobDetails';
 import { Jobs } from './pages/Jobs/Jobs';
 import { NotFound } from './pages/NotFound/NotFound';
 import { Placements } from './pages/Placements/Placements';
+import { StudentSearch } from './pages/StudentSearch/StudentSearch';
 import { SupersetNotices } from './pages/SupersetNotices/SupersetNotices';
 
 /**
@@ -30,6 +31,9 @@ import { SupersetNotices } from './pages/SupersetNotices/SupersetNotices';
  *                              (keyed by the display name `row.company`, so a
  *                              link built from a row always resolves back to
  *                              that same row)
+ *     /students         -> Student directory: search by name, enrolment
+ *                          number or email and get every company the person
+ *                          holds an offer from
  *     /email-notices    -> Notices parsed from the placement emails
  *     /superset-notices -> Notices synced from the Superset portal
  *     /jobs/:jobId      -> Job details
@@ -58,6 +62,7 @@ export default function App() {
               <Route path="/jobs/:jobId" element={<JobDetails />} />
               <Route path="/placements" element={<Placements />} />
               <Route path="/placements/:company" element={<CompanyPlacement />} />
+              <Route path="/students" element={<StudentSearch />} />
               <Route path="/email-notices" element={<EmailNotices />} />
               <Route path="/superset-notices" element={<SupersetNotices />} />
               <Route path="*" element={<NotFound />} />
