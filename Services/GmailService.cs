@@ -229,38 +229,6 @@ namespace JIITPlacement.Services
             _logger.LogInformation("Gmail OAuth token obtained and saved successfully");
         }
 
-        public async Task SaveTokenAsync(TokenData tokenData)
-        {
-            var credPath = GetTokenPath();
-            var json = JsonSerializer.Serialize(tokenData, new JsonSerializerOptions { WriteIndented = true });
-            await File.WriteAllTextAsync(credPath, json);
-            _logger.LogInformation("Token saved to {Path}", credPath);
-        }
-
-        public List<string> BuildGroupQueries(string? additionalQuery = null)
-        {
-            var queries = new List<string>();
-            if (_gmailSettings.SourceGroups == null || _gmailSettings.SourceGroups.Count == 0)
-            {
-                _logger.LogWarning("No source groups configured");
-                return queries;
-            }
-
-            foreach (var group in _gmailSettings.SourceGroups)
-            {
-                if (string.IsNullOrEmpty(group.Email)) continue;
-                // Google Groups use List-Id header, not From
-                // Convert jaypeeengg2027@googlegroups.com → list:jaypeeengg2027.googlegroups.com
-                var listId = group.Email.Replace("@", ".");
-                var query = $"list:{listId}";
-                if (!string.IsNullOrWhiteSpace(additionalQuery))
-                    query += $" {additionalQuery}";
-                queries.Add(query);
-            }
-
-            return queries;
-        }
-
         public async Task<List<string>> GetMessageIdsAsync(string query, int maxResults = 100)
         {
             var service = await GetGmailApiServiceAsync();
@@ -670,61 +638,6 @@ namespace JIITPlacement.Services
             catch (Exception ex) { _logger.LogError(ex, "Failed to update message status for {MessageUuid}", messageUuid); }
         }
 
-        public Task<DataTable> GetMessagesAsync(int page = 1, int pageSize = 20, string sourceGroup = "", string status = "", string search = "")
-        {
-            return Task.FromResult(_dataEntity.ExecuteDataTableFN("fn_api_select_gmailmessages_v1", page, pageSize, sourceGroup, status, search));
-        }
-
-        public Task<object?> GetMessageDetailAsync(string messageId)
-        {
-            DataTable dt = _dataEntity.ExecuteDataTableFN("fn_api_select_gmailmessage_v1", messageId);
-            if (dt.Rows.Count > 0)
-            {
-                string json = dt.Rows[0][0].ToString() ?? "";
-                return Task.FromResult<object?>(Common.ParseJson(json));
-            }
-            return Task.FromResult<object?>(null);
-        }
-
-        public async Task<List<object>> GetThreadMessagesAsync(string threadId)
-        {
-            try
-            {
-                var service = await GetGmailApiServiceAsync();
-                var thread = await service.Users.Threads.Get("me", threadId).ExecuteAsync();
-                var messages = new List<object>();
-                if (thread.Messages != null)
-                {
-                    foreach (var msg in thread.Messages)
-                        messages.Add(new { Id = msg.Id, ThreadId = msg.ThreadId, Snippet = msg.Snippet });
-                }
-                return messages;
-            }
-            catch (Exception ex) { _logger.LogError(ex, "Failed to fetch thread {ThreadId}", threadId); return new List<object>(); }
-        }
-
-        public async Task<bool> ReprocessMessageAsync(string messageId)
-        {
-            DataTable dt = _dataEntity.ExecuteDataTableFN("fn_api_select_gmailmessage_v1", messageId);
-            if (dt.Rows.Count == 0) return false;
-
-            string json = dt.Rows[0][0].ToString() ?? "";
-            var result = JsonSerializer.Deserialize<Dictionary<string, object>>(json);
-            if (result == null || result["status"]?.ToString() != "SUCCESS") return false;
-
-            var data = JsonSerializer.Deserialize<Dictionary<string, object>>(result["data"]?.ToString() ?? "{}");
-            if (data == null) return false;
-
-            var sourceGroupEmail = data["sourcegroupemail"]?.ToString() ?? "";
-            var sourceGroup = data["sourcegroup"]?.ToString() ?? "";
-
-            var groupConfig = _gmailSettings.SourceGroups?.FirstOrDefault(g => g.Email == sourceGroupEmail)
-                ?? new SourceGroup { Name = sourceGroup, Email = sourceGroupEmail };
-
-            var procResult = await ProcessMessageAsync(messageId, groupConfig);
-            return procResult != MessageProcessResult.NewFailed;
-        }
-
         private async Task<T> ExecuteWithRetryAsync<T>(Func<Task<T>> operation, int maxRetries = 3)
         {
             for (int i = 0; i <= maxRetries; i++)
@@ -748,16 +661,6 @@ namespace JIITPlacement.Services
                 msg.Contains("too many requests") || msg.Contains("server error") ||
                 msg.Contains("service unavailable")) return true;
             return false;
-        }
-
-        private string ExtractIdFromJson(string json)
-        {
-            try
-            {
-                var result = JsonSerializer.Deserialize<Dictionary<string, object>>(json);
-                if (result != null && result.ContainsKey("id")) return result["id"]?.ToString() ?? "";
-            } catch { }
-            return "";
         }
     }
 
