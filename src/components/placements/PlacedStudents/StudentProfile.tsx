@@ -260,7 +260,6 @@ export function StudentProfile({ student, onBack, ctcByRole }: StudentProfilePro
           }
           identifier={!offerUrl}
         />
-        <Fact label="Record id" value={student.id} identifier />
       </Section>
     </div>
   );

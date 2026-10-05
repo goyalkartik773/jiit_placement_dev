@@ -72,9 +72,11 @@ function scriptGlyph(script: string | undefined): IconName {
 }
 
 /**
- * One quiet metadata line: what the run measured, how long it took, its run
- * id, and — only for administrative actions — who issued it. Parts the row
- * did not record are dropped rather than filled in.
+ * One quiet metadata line: what the run measured, how long it took, and —
+ * only for administrative actions — who issued it. Parts the row did not
+ * record are dropped rather than filled in. The row's run id stays off the
+ * line: it is a generated database key, not something a reader can act on,
+ * and the "View logs" action already opens the matching console.
  */
 function summaryLine(item: AdminActivityItem, service: AdminWorkerId | undefined): string | null {
   const parts: string[] = [];
@@ -86,7 +88,6 @@ function summaryLine(item: AdminActivityItem, service: AdminWorkerId | undefined
     const duration = formatDuration(item.durationms);
     if (duration) parts.push(duration);
   }
-  if (item.id && service) parts.push(`#${item.id.slice(0, 8)}`);
   if (!service && item.username?.trim()) parts.push(item.username.trim());
 
   return parts.length > 0 ? parts.join('  ·  ') : null;

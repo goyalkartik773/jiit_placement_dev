@@ -178,8 +178,10 @@ export function WorkerConsole({
   const serviceTone: ViewTone = stateTone(state);
   const lastLine = sinceLabel(lines[lines.length - 1]?.ts);
 
+  // The run's database key stays off the console header: operators read
+  // "started / duration / status", and the run history table is where a run
+  // is selected from — a generated uuid adds nothing a person can use.
   const runParts: string[] = [];
-  if (run?.id) runParts.push(`RUN #${run.id.slice(0, 8)}`);
   if (run?.startedat) {
     runParts.push(`started ${formatRelative(run.startedat) ?? formatDateTime(run.startedat)}`);
   }
