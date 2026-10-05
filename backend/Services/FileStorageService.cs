@@ -76,8 +76,12 @@ namespace JIITPlacement.Services
             if (string.IsNullOrWhiteSpace(relativePath))
                 return null;
 
-            // Normalize separators
-            var normalizedRelative = relativePath.Replace('/', '\\').TrimStart('\\');
+            // Rows written on Windows look like `Jobs\uuid\Documents\a.pdf` and rows
+            // written on Linux like `Jobs/uuid/Documents/a.pdf`. Treat BOTH characters
+            // as separators: on Linux a backslash is a legal FILENAME character, so
+            // leaving it alone would look for one absurdly named file instead of the
+            // directory tree (i.e. every stored document would 404).
+            var normalizedRelative = relativePath.Replace('\\', '/').TrimStart('/');
 
             // Resolve root (already rooted and normalized by ResolveRootPath)
             var rootFull = _rootPath;
@@ -86,8 +90,12 @@ namespace JIITPlacement.Services
             var combined = Path.Combine(rootFull, normalizedRelative);
             var full = Path.GetFullPath(combined);
 
-            // Security check: must be inside root
-            if (!full.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
+            // Security check: must be inside root. The trailing separator matters —
+            // otherwise `root + "Evil"` would pass a plain StartsWith(root) test.
+            var rootPrefix = rootFull.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            if (!full.Equals(rootFull, StringComparison.OrdinalIgnoreCase) &&
+                !full.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 _logger.LogWarning("Path traversal attempt blocked: {RelativePath}", relativePath);
                 return null;
