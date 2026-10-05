@@ -219,7 +219,9 @@
     }
 
     &.is-urgent {
-      color: var(--ui-red);
+      // tint-red-ink, not --ui-red: red on red-soft is 3.84:1 and this is
+      // a 12px deadline, so it needs 4.5:1. Same rule as the card.
+      color: var(--ui-tint-red-ink);
       background: var(--ui-red-soft);
     }
   }
@@ -268,7 +270,11 @@
   &__when {
     flex-shrink: 0;
     font-size: 12.5px;
-    color: var(--ews-faint);
+    // --ews-muted, not --ews-faint. The token block declares faint
+    // "chrome only — never text", and a received timestamp is text: faint
+    // measures 2.54:1 on this panel in light and 4.44:1 in dark, so it
+    // failed both themes. Muted is 4.83 / 6.8.
+    color: var(--ews-muted);
     font-variant-numeric: tabular-nums;
   }
 
@@ -352,7 +358,9 @@
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--ews-faint);
+    // Same faint-as-text problem as `__when`: this is a label, and it is
+    // read at 9.5px, which needs 4.5:1 more than most.
+    color: var(--ews-muted);
   }
 
   &__file--pdf .nd__file-tile {
@@ -381,7 +389,7 @@
 
   &__file-size {
     font-size: 11px;
-    color: var(--ews-faint);
+    color: var(--ews-muted); // faint was 2.54:1 light — see __file-kind
     font-variant-numeric: tabular-nums;
   }
 
@@ -684,7 +692,7 @@
     }
 
     .nd__dash {
-      color: var(--ews-faint);
+      color: var(--ews-muted); // an em dash IS the value of the cell
     }
 
     .nd__empty-row {

@@ -1,0 +1,240 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Email notice card — the Superset notice card's shape, applied to a parsed
+// placement email.
+//
+// Same anatomy and the same tokens as `.superset-notice` (panel + border +
+// radius, a 19px/800 title, one muted meta line, READ MORE pushed to the
+// right end of that line) so the two notice screens are visually one family.
+// What differs is only the data an email carries that a portal notice does
+// not: a deadline pill, a company, a two-line teaser, and a "n students"
+// pill for the shortlist mails where that number is the whole point.
+// ============================================================================
+
+.encard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-5;
+  font-family: var(--ui-font);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  transition: border-color $transition-fast;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--ui-ink) 18%, var(--ui-border));
+  }
+
+  // ----- classification tile + label + deadline, flags to the right -----
+  &__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px; // icon to label: never closer than the 8px floor
+    min-width: 0;
+  }
+
+  &__badge {
+    flex-shrink: 0;
+  }
+
+  &__class {
+    flex-shrink: 0;
+    padding: 3px 9px;
+    font-size: 10.5px;
+    font-weight: 750;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    // --ui-muted on --ui-pill measures 4.36:1 — just under the 4.5:1 a
+    // 10.5px label needs. tint-label clears it in both themes (see the
+    // same call in StudentSearch.scss).
+    color: var(--ui-tint-label);
+    background: var(--ui-pill);
+    border-radius: var(--ui-radius-pill);
+  }
+
+  &__company {
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ui-ink);
+    overflow-wrap: anywhere;
+  }
+
+  &__deadline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ui-muted);
+    background: var(--ui-pill);
+    border-radius: var(--ui-radius-pill);
+    font-variant-numeric: tabular-nums;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &.is-urgent {
+      // --ui-tint-red-ink, not --ui-red: red on its own soft wash measures
+      // 3.84:1, under the 4.5:1 a 12px deadline needs. The same call the
+      // job card makes for its closing date.
+      color: var(--ui-tint-red-ink);
+      background: var(--ui-red-soft);
+    }
+  }
+
+  // Marks read as one quiet cluster at the end of the head line: they are
+  // state, not content, so they never take a colour that competes with the
+  // classification tile on the left.
+  &__flags {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-left: auto;
+    flex-shrink: 0;
+    color: var(--ui-muted);
+  }
+
+  &__dot {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--ui-accent);
+  }
+
+  &__flag {
+    flex-shrink: 0;
+  }
+
+  &__flag--star {
+    color: var(--ui-amber);
+    fill: currentColor;
+  }
+
+  &__revised {
+    padding: 1px 5px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    color: var(--ui-muted);
+    border: 1px solid var(--ui-border);
+    border-radius: 5px;
+  }
+
+  // ----- title ------------------------------------------------------------
+  &__subject {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+    line-height: $lh-snug;
+    letter-spacing: -0.01em;
+    color: var(--ui-ink);
+    overflow-wrap: anywhere;
+  }
+
+  // ----- two lines of what the email said ---------------------------------
+  &__snippet {
+    display: -webkit-box;
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--ui-muted);
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  // ----- one muted meta line: Received … · sender … · READ MORE ----------
+  &__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: $lh-normal;
+    color: var(--ui-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__sep {
+    color: var(--ui-border);
+  }
+
+  &__sender {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__students {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+    border-radius: var(--ui-radius-pill);
+
+    svg {
+      flex-shrink: 0;
+    }
+  }
+
+  // The one control on the card. Same treatment as the Superset card's
+  // disclosure: uppercase, accent, pushed to the end of the meta line, with
+  // the padding bought back by a matching negative margin so the hit area
+  // grows without the line moving.
+  &__read {
+    margin: -3px -6px -3px auto;
+    padding: 3px 6px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--ui-accent);
+    cursor: pointer;
+    transition: color $transition-fast;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+  }
+
+  @include down('sm') {
+    padding: $space-4;
+    gap: $space-2-5;
+
+    &__subject {
+      font-size: 17px;
+    }
+
+    // The line wraps below 480 anyway; pinning it left keeps READ MORE
+    // from being stranded on its own line at the far right.
+    &__read {
+      margin-left: 0;
+    }
+  }
+}

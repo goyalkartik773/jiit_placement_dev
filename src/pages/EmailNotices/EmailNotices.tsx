@@ -8,54 +8,36 @@ import { EmptyState } from '../../components/common/EmptyState/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState/ErrorState';
 import { Icon } from '../../components/common/Icon/Icon';
 import { ListSkeleton } from '../../components/common/ListSkeleton/ListSkeleton';
-import { Skeleton } from '../../components/common/Skeleton/Skeleton';
 import { SearchField } from '../../components/common/SearchField/SearchField';
 import { Pagination } from '../../components/jobs/Pagination/Pagination';
-import { EmailNoticeDetail } from '../../components/notices/EmailNoticeDetail/EmailNoticeDetail';
-import {
-  classificationCueOf,
-  classificationLabelOf,
-  NoticeRow,
-  type NoticeMarks,
-} from '../../components/notices/NoticeRow/NoticeRow';
+import { EmailNoticeCard } from '../../components/notices/EmailNoticeCard/EmailNoticeCard';
+import { EmailNoticeDialog } from '../../components/notices/EmailNoticeDialog/EmailNoticeDialog';
+import { classificationLabelOf, type NoticeMarks } from '../../components/notices/NoticeRow/NoticeRow';
 import './EmailNotices.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
 
-/** Empty reading pane. The brief's exact line - it is the point of the layout. */
-const PANE_EMPTY_TITLE = 'Select a placement notice…';
-
-/** Loading state of the reading pane, shaped like the pane it replaces. */
-function ReadingSkeleton() {
-  return (
-    <div className="ews__skel" role="status">
-      <span className="sr-only">Loading this notice…</span>
-      <Skeleton width="full" height="md" shape="rect" />
-      <Skeleton width="full" height="lg" shape="rect" />
-      <Skeleton width="sm" height="xs" shape="pill" />
-      <Skeleton width="full" height="lg" shape="rect" />
-      <Skeleton width="full" height="lg" shape="rect" />
-      <Skeleton width="full" height="md" shape="rect" />
-    </div>
-  );
-}
-
 /**
- * Email notices — a three-column master/detail workspace.
+ * Email notices — a Superset-style card list with the full email behind a
+ * modal overlay.
  *
- * Layout, left to right: a 64px classification rail, the notice list, and the
- * reading pane. Below 1280px the last two cannot both hold a usable measure
- * (the pane would fall under ~350px), so the workspace becomes a toggle: one
- * pane at a time, with the row click serving as "open" and the action bar's
- * Back serving as "return".
+ * THE LIST and THE OVERLAY do different jobs. The list is for skimming:
+ * every notice is a card carrying its classification, subject, a two-line
+ * teaser and one READ MORE control, the same anatomy the Superset notice
+ * card uses so the two notice screens read as one product. The overlay is
+ * for reading: it takes up to 980px × 90vh and holds the address block, the
+ * body, the selection funnel and the student table — a shortlist mail names
+ * up to 1,200 students, which no inline disclosure inside a list could
+ * carry without pushing that list off the screen.
  *
  * Two things deliberately do not live here:
  *
  *   - SELECTION IS THE URL. `?notice=<id>` is the source of truth, so a
- *     notice can be linked to, survives a reload, works when deep-linked from
- *     outside the list (the id is not validated against the current page —
- *     the API takes it directly), and makes "Copy link" in the action bar a
- *     real action rather than a decorative one.
+ *     notice can be linked to, survives a reload, works when deep-linked
+ *     from outside the list (the id is not validated against the current
+ *     page — the API takes it directly), and makes "Copy link" in the
+ *     action bar a real action rather than a decorative one. It now also
+ *     decides whether the overlay is open.
  *
  *   - TRIAGE IS SESSION-LOCAL. Star / Archive / Mark unread are backed by
  *     three Sets in this component and nothing else: there is no endpoint for
@@ -93,18 +75,24 @@ export function EmailNotices() {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('notice');
 
-  const selectNotice = useCallback(
-    (id: string) => {
+  // The control that opened the overlay, so `useDialogFocus` can hand focus
+  // back to it on close. Deep links have no trigger, which is the documented
+  // fallback case in that hook.
+  const [openTrigger, setOpenTrigger] = useState<HTMLElement | null>(null);
+
+  const openNotice = useCallback(
+    (id: string, trigger: HTMLElement | null = null) => {
+      setOpenTrigger(trigger);
       const next = new URLSearchParams(params);
       next.set('notice', id);
       // replace, not push: stepping through a list should not bury the Back
-      // button under one history entry per row.
+      // button under one history entry per card.
       setParams(next, { replace: true });
     },
     [params, setParams],
   );
 
-  const clearSelection = useCallback(() => {
+  const closeNotice = useCallback(() => {
     const next = new URLSearchParams(params);
     next.delete('notice');
     setParams(next, { replace: true });
@@ -132,7 +120,7 @@ export function EmailNotices() {
     setShowArchived(false);
   }, []);
 
-  /** One place that decides what a given id is marked with, for row and pane. */
+  /** One place that decides what a given id is marked with, for card and overlay. */
   const marksFor = useCallback(
     (id: string): NoticeMarks => ({
       starred: starred.has(id),
@@ -168,7 +156,12 @@ export function EmailNotices() {
 
   const hasActiveFilter = Boolean(type || search);
 
-  const renderRows = () => {
+  const clearFilters = useCallback(() => {
+    setSearchInput('');
+    setType('');
+  }, []);
+
+  const renderCards = () => {
     if (error && !data) return <ErrorState title="Could not load email notices" message={error.message} onRetry={reload} />;
     if (initialLoading) return <ListSkeleton count={5} label="Loading email notices" />;
     if (items.length === 0) {
@@ -177,7 +170,7 @@ export function EmailNotices() {
           title="No matching notices"
           description={`Nothing matched${search ? ` "${search}"` : ''}${typeLabel ? ` in ${typeLabel}` : ''}.`}
           action={
-            <Button variant="primary" icon="refresh" onClick={() => { setSearchInput(''); setType(''); }}>
+            <Button variant="primary" icon="refresh" onClick={clearFilters}>
               Clear filters
             </Button>
           }
@@ -198,19 +191,9 @@ export function EmailNotices() {
       );
     }
 
-    return (
-      <ul className="ews__rows">
-        {visible.map((notice) => (
-          <NoticeRow
-            key={notice.id}
-            notice={notice}
-            selected={notice.id === selectedId}
-            marks={marksFor(notice.id)}
-            onSelect={selectNotice}
-          />
-        ))}
-      </ul>
-    );
+    return visible.map((notice) => (
+      <EmailNoticeCard key={notice.id} notice={notice} marks={marksFor(notice.id)} onOpen={openNotice} />
+    ));
   };
 
   return (
@@ -228,7 +211,7 @@ export function EmailNotices() {
       </section>
 
       {/* The reference's one standing strip: an icon and a sentence, not a
-          line of small grey text floating above the workspace. It states an
+          line of small grey text floating above the list. It states an
           exclusion rule, which is precisely what a reader needs to see BEFORE
           they start hunting for the notices it describes. */}
       <p className="email-notices-page__intro">
@@ -251,125 +234,114 @@ export function EmailNotices() {
         </p>
       ) : null}
 
-      <div
-        className="ews"
-        data-pane={selectedId ? 'detail' : 'list'}
-        // Busy during a refetch AND on first load. `refreshing` is only set
-        // once data exists (`initialLoading: prev.data === null` in the hook),
-        // so the original expression left `aria-busy` off for the one state
-        // where the whole list is a skeleton.
-        aria-busy={refreshing || initialLoading || undefined}
-      >
-        {/* ----- 64px classification rail ----- */}
-        <nav className="ews__rail" aria-label="Notices by classification">
+      <div className={`ews${refreshing ? ' is-refreshing' : ''}`} aria-busy={refreshing || initialLoading || undefined}>
+        {/* ----- search strip ----- */}
+        <div className="ews__toolbar">
+          <SearchField
+            value={searchInput}
+            onChange={setSearchInput}
+            label="Search email notices"
+            placeholder="Search subject, company or sender..."
+            id="email-notices-search"
+          />
+          {hasActiveFilter ? (
+            <Button variant="ghost" size="sm" icon="x" onClick={clearFilters}>
+              Clear
+            </Button>
+          ) : null}
+        </div>
+
+        {/* ----- classification strip: the old 64px rail, laid on its side.
+            Same buttons, same counts, same pressed state — a card list has
+            no room for a column of icons beside it, but it must not lose
+            the one filter that groups these by what kind of mail they are. */}
+        <div className="ews__filters" role="group" aria-label="Notices by classification">
           <button
             type="button"
-            className={`ews__rail-item${type === '' ? ' is-on' : ''}`}
+            className={`ews__chip${type === '' ? ' is-on' : ''}`}
             aria-pressed={type === ''}
-            title="All classifications"
             onClick={() => setType('')}
           >
-            <Icon name="inbox" size={18} />
-            <span className="ews__rail-count">{data ? allCount : null}</span>
-            <span className="sr-only">All classifications</span>
+            All
+            <span className="ews__chip-count">{data ? allCount : null}</span>
           </button>
 
           {facets.map((facet) => (
             <button
               key={facet.classification}
               type="button"
-              className={`ews__rail-item${type === facet.classification ? ' is-on' : ''}`}
+              className={`ews__chip${type === facet.classification ? ' is-on' : ''}`}
               aria-pressed={type === facet.classification}
-              title={`Filter by ${classificationLabelOf(facet.classification)}`}
               onClick={() => setType((current) => (current === facet.classification ? '' : facet.classification))}
             >
-              <Icon name={classificationCueOf(facet.classification).icon} size={18} />
-              <span className="ews__rail-count">{facet.count}</span>
-              <span className="sr-only">{classificationLabelOf(facet.classification)}</span>
+              {classificationLabelOf(facet.classification)}
+              <span className="ews__chip-count">{facet.count}</span>
             </button>
           ))}
-        </nav>
-
-        {/* ----- notice list ----- */}
-        <section className="ews__list" aria-label="Notice list" aria-busy={refreshing || initialLoading || undefined}>
-          <div className="ews__list-head">
-            <SearchField
-              value={searchInput}
-              onChange={setSearchInput}
-              label="Search email notices"
-              placeholder="Search subject, company or sender..."
-              id="email-notices-search"
-            />
-            {hasActiveFilter ? (
-              <Button variant="ghost" size="sm" icon="x" onClick={() => { setSearchInput(''); setType(''); }}>
-                Clear
-              </Button>
-            ) : null}
-          </div>
 
           {archived.size > 0 ? (
-            <div className="ews__archive-bar">
+            <>
+              <span className="ews__filters-sep" aria-hidden="true" />
               <button
                 type="button"
-                className={`ews__archive-chip${viewingArchived ? ' is-on' : ''}`}
+                className={`ews__chip${viewingArchived ? ' is-on' : ''}`}
                 aria-pressed={viewingArchived}
                 onClick={() => setShowArchived((on) => !on)}
               >
-                <Icon name="archive" size={13} />
+                <Icon name="archive" size={14} />
                 {viewingArchived ? `Showing ${archived.size} archived` : `Archived (${archived.size})`}
               </button>
               {viewingArchived ? (
-                <Button variant="ghost" size="sm" onClick={restoreAll}>
+                <button type="button" className="ews__chip ews__chip--plain" onClick={restoreAll}>
                   Restore all
-                </Button>
+                </button>
               ) : null}
-            </div>
+            </>
           ) : null}
+        </div>
 
-          <div className="ews__list-scroll">{renderRows()}</div>
-
-          {data && data.totalCount > 0 ? (
-            <div className="ews__list-foot">
-              <Pagination
-                page={page}
-                totalPages={data.totalPages}
-                pageSize={data.pageSize}
-                totalCount={data.totalCount}
-                itemCount={items.length}
-                disabled={refreshing}
-                noun="notice"
-                onPageChange={setPage}
-                onPageSizeChange={(size) => {
-                  setPageSize(size);
-                  setPage(1);
-                }}
-              />
-            </div>
-          ) : null}
-        </section>
-
-        {/* ----- reading pane ----- */}
-        <section className="ews__detail" aria-label="Reading pane">
-          {detailLoading ? (
-            <ReadingSkeleton />
-          ) : detailError && !detail ? (
-            <ErrorState title="Could not load this email" message={detailError.message} onRetry={reloadDetail} />
-          ) : detail ? (
-            <EmailNoticeDetail
-              detail={detail}
-              onBack={clearSelection}
-              marks={marksFor(detail.id)}
-              onToggleStar={() => toggleSet(setStarred, detail.id)}
-              onToggleArchive={() => toggleSet(setArchived, detail.id)}
-              onToggleUnread={() => toggleSet(setUnread, detail.id)}
-            />
-          ) : (
-            <div className="ews__empty">
-              <EmptyState title={PANE_EMPTY_TITLE} description="Pick a notice on the left to read it here." />
-            </div>
-          )}
-        </section>
+        {/* ----- the card list ----- */}
+        <div className="ews__list">{renderCards()}</div>
       </div>
+
+      {data && data.totalCount > 0 ? (
+        <Pagination
+          page={page}
+          totalPages={data.totalPages}
+          pageSize={data.pageSize}
+          totalCount={data.totalCount}
+          itemCount={items.length}
+          disabled={refreshing}
+          noun="notice"
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
+      ) : null}
+
+      {/* ----- the full email, as an overlay ----- */}
+      {selectedId ? (
+        <EmailNoticeDialog
+          detail={detail}
+          loading={detailLoading}
+          error={detailError ? detailError.message : null}
+          marks={marksFor(selectedId)}
+          trigger={openTrigger}
+          onClose={closeNotice}
+          onRetry={reloadDetail}
+          onToggleStar={() => {
+            if (detail) toggleSet(setStarred, detail.id);
+          }}
+          onToggleArchive={() => {
+            if (detail) toggleSet(setArchived, detail.id);
+          }}
+          onToggleUnread={() => {
+            if (detail) toggleSet(setUnread, detail.id);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
