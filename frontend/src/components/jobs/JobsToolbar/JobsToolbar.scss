@@ -1,0 +1,457 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Filter bar — ONE row: search → location → status → category → sort → Clear.
+// Rows live inside the shared white panel (.jobs-filter-panel in Jobs.scss),
+// so this file owns no surface, only the controls. Every group is a select;
+// colour appears only on the selected state, driven by meaning
+// (see JobsToolbar.tsx).
+// ============================================================================
+.jobs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  // 10px column gap, not 12: five gaps at 12px spent 60px of a 1131px row on
+  // nothing, which is what pushed Sort onto a second line.
+  gap: 9px 10px;
+  padding: 12px 16px;
+  font-family: var(--ui-font);
+
+  // ----- Search: the row's flexible first item -----
+  &__field {
+    position: relative;
+    display: flex;
+    flex: 1 1 200px;
+    align-items: center;
+    min-width: 170px;
+
+    input {
+      width: 100%;
+      padding: 9px 36px;
+      border: 1px solid var(--ui-border);
+      border-radius: $radius-tab; // 8px — inside the 6–9px jobs scale
+      background: var(--ui-panel);
+      color: var(--ui-ink);
+      font-family: var(--ui-font);
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: border-color $transition-fast, box-shadow $transition-fast;
+
+      &::placeholder {
+        color: var(--ui-muted);
+        font-weight: 400;
+      }
+
+      &:focus {
+        outline: none;
+        border-color: var(--ui-accent);
+        box-shadow: 0 0 0 3px rgba(62, 99, 221, 0.14);
+      }
+    }
+  }
+
+  &__search-icon {
+    position: absolute;
+    left: 12px;
+    display: flex;
+    color: var(--ui-muted);
+    pointer-events: none;
+  }
+
+  &__clear {
+    @include flex-center;
+    position: absolute;
+    right: 7px;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ui-muted);
+    transition: background $transition-fast, color $transition-fast;
+
+    &:hover {
+      background: var(--ui-pill);
+      color: var(--ui-ink);
+    }
+  }
+
+  &__clear-filters {
+    flex-shrink: 0;
+  }
+
+  // ----- Phone-only scaffolding, inert on desktop -----
+  // The trigger replaces the four inline selects below 640px; on desktop it
+  // never renders. Everything sheet-shaped below is `display: none` at ≥640px
+  // except the two wrappers, which dissolve with `display: contents` so the
+  // toolbar row keeps exactly the children it had before the sheet existed.
+  &__trigger,
+  &__scrim,
+  &__sheet-title,
+  &__sheet-close,
+  &__clear-compact {
+    display: none;
+  }
+
+  &__groups,
+  &__sheet-head,
+  &__sheet-foot {
+    display: contents;
+  }
+
+  // Caption naming the group's dimension — desktop reads it off the select's
+  // own option text instead ("All locations"), so it stays out of the row.
+  &__group-label {
+    display: none;
+  }
+
+  // ----- One icon-led group per control, no captions and no dividers: the
+  // select's own option text says which dimension it is ("All locations"),
+  // so a caption beside it was ~60px of chrome saying the same thing twice.
+  // A hairline between groups next to that reads as noise too. -----
+  &__group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  &__group-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--ui-faint);
+  }
+
+  &__select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      // 160px, not 220: two groups were spending 220px on their select alone,
+      // so four of them plus search came to 1338px in a 1131px row. A native
+      // select clips rather than ellipsises a long option, and the group's
+      // `title` carries the full value on hover.
+      max-width: 160px;
+      padding: 7px 30px 7px 11px;
+      border: 0;
+      border-radius: $radius-tab; // 8px
+      background: var(--ui-pill)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa1b0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+        no-repeat right 10px center;
+      color: var(--ui-muted);
+      font-family: var(--ui-font);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.3;
+      cursor: pointer;
+      transition: background-color $transition-fast, color $transition-fast;
+
+      &:focus-visible {
+        outline: 2px solid var(--ui-accent);
+        outline-offset: 2px;
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+
+    &--accent select {
+      background-color: var(--ui-accent-soft);
+      color: var(--ui-accent);
+    }
+
+    &--green select {
+      background-color: var(--ui-green-soft);
+      color: var(--ui-green);
+    }
+
+    &--red select {
+      background-color: var(--ui-red-soft);
+      color: var(--ui-red);
+    }
+  }
+}
+
+// ----- Responsive -----
+@include down('md') {
+  .jobs-toolbar {
+    padding: 10px 14px;
+    gap: 9px 10px;
+
+    // Search takes the line; the four groups follow beneath it.
+    &__field {
+      flex-basis: 100%;
+    }
+
+    &__group {
+      flex-wrap: wrap;
+    }
+  }
+
+  .jobs-toolbar__select select {
+    max-width: 155px;
+  }
+}
+
+// ============================================================================
+// PHONE (≤639px): search + ONE "Filters · N" trigger.
+//
+// The four option groups leave the toolbar row completely — four ~31px pills
+// on a 360px line is the exact thing that reads as "desktop squeezed into a
+// phone". They open in a bottom sheet instead: near-full width, rounded top
+// corners, its own scroll region, a labelled Close and a Clear all, and one
+// 48px select row per group. The <select>s themselves are unchanged — same
+// options, same value, same onChange — only where they are shown moves.
+// ============================================================================
+@include down('md') {
+  .jobs-toolbar {
+    gap: 10px;
+
+    // ----- The trigger: the only thing left beside search -----
+    &__trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border: 1px solid var(--ui-border);
+      border-radius: $radius-tab;
+      background: var(--ui-pill);
+      color: var(--ui-ink);
+      font-family: var(--ui-font);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color $transition-fast, border-color $transition-fast, color $transition-fast;
+
+      &.is-open {
+        border-color: var(--ui-accent);
+        background: var(--ui-accent-soft);
+        color: var(--ui-accent);
+
+        .jobs-toolbar__trigger-chevron {
+          transform: rotate(180deg);
+        }
+      }
+    }
+
+    &__trigger-label {
+      min-width: 0;
+    }
+
+    // Active count. `--ui-accent-solid` is the one fill in this system that
+    // is measured to carry white text in BOTH themes (plain --ui-accent
+    // lightens to #7d9bff in dark and would drop white to 2.4:1).
+    &__trigger-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: var(--ui-radius-pill);
+      background: var(--ui-accent-solid);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__trigger-chevron {
+      display: inline-flex;
+      flex-shrink: 0;
+      margin-left: auto;
+      transition: transform $transition-fast;
+    }
+
+    // ----- Scrim: tap outside closes. Same neutral veil the nav drawer
+    // uses, so the two overlays never read as different darkeners. -----
+    &__scrim {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 44; // above the 56px bar (30) and the drawer veil (35)
+      background: rgba(17, 20, 28, 0.42);
+      cursor: pointer;
+      overscroll-behavior: contain;
+      animation: client-scrim-in 160ms ease;
+    }
+
+    // ----- The sheet -----
+    &__groups {
+      display: none;
+
+      &.is-open {
+        display: block;
+      }
+
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      // Leaves the sticky bar readable above the sheet; tall enough that the
+      // four rows fit without ever becoming a second scroll trap.
+      max-height: calc(100vh - 72px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+      background: var(--ui-panel);
+      border-top: 1px solid var(--ui-border);
+      border-radius: $radius-lg $radius-lg 0 0;
+      box-shadow: $shadow-lg;
+      font-family: var(--ui-font);
+
+      // Drag handle — decoration only, but it is what tells the eye this
+      // surface came up from the bottom rather than being a boxed panel.
+      &::before {
+        content: '';
+        display: block;
+        width: 40px;
+        height: 4px;
+        margin: 10px auto 2px;
+        border-radius: var(--ui-radius-pill);
+        background: var(--ui-faint);
+      }
+    }
+
+    &__sheet-head {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0 10px;
+      background: var(--ui-panel);
+      border-bottom: 1px solid var(--ui-border-soft);
+    }
+
+    &__sheet-title {
+      display: block;
+      min-width: 0;
+      color: var(--ui-ink);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    &__sheet-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      margin: -8px -8px -8px 0;
+      border: 0;
+      border-radius: $radius-tab;
+      background: transparent;
+      color: var(--ui-muted);
+      cursor: pointer;
+      transition: background $transition-fast, color $transition-fast;
+
+      &:hover {
+        background: var(--ui-pill);
+        color: var(--ui-ink);
+      }
+    }
+
+    // ----- One comfortable row per group -----
+    &__group {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: 'icon label' 'field field';
+      align-items: center;
+      column-gap: 8px;
+      row-gap: 6px;
+      width: 100%;
+      padding: 10px 0;
+
+      & + & {
+        border-top: 1px solid var(--ui-border-soft);
+      }
+    }
+
+    &__group-icon {
+      grid-area: icon;
+      color: var(--ui-muted);
+    }
+
+    &__group-label {
+      grid-area: label;
+      display: block;
+      min-width: 0;
+      color: var(--ui-muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    &__select {
+      grid-area: field;
+      display: block;
+      width: 100%;
+      max-width: none;
+    }
+
+    // A real field, not the 31px pill it is on desktop: 48px of height, a
+    // hairline border and the full sheet width so a long option is read, not
+    // clipped. The tone modifiers (--accent / --green / --red) still tint it.
+    &__select select {
+      width: 100%;
+      max-width: none;
+      min-height: 48px;
+      padding: 12px 40px 12px 12px;
+      border: 1px solid var(--ui-border);
+      border-radius: $radius-tab;
+    }
+
+    // ----- Sheet footer -----
+    &__sheet-foot {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+      padding: 12px 0 4px;
+      border-top: 1px solid var(--ui-border-soft);
+    }
+
+    &__clear-filters {
+      width: 100%;
+    }
+
+    &__clear-wide {
+      display: none;
+    }
+
+    &__clear-compact {
+      display: inline;
+    }
+
+    // Search field: 46px tall so the input itself is a thumb target, and the
+    // clear button grows from 26px to the same 44px floor.
+    &__field {
+      input {
+        min-height: 46px;
+        padding: 12px 52px;
+      }
+    }
+
+    &__clear {
+      width: 44px;
+      height: 44px;
+      right: 1px;
+    }
+  }
+}

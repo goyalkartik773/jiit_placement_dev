@@ -1,0 +1,189 @@
+// ============================================================================
+// Calm design system — data-browsing screens (Active Job Listing,
+// Company-Wise Placement) and the global navigation.
+//
+// Every token is prefixed `--ui-`: the admin console (script console / run
+// history), the e-mail + Superset notices and the terminal keep the `--*`
+// palette they were designed against, so the two systems can coexist without
+// one silently restyling the other.
+//
+// Rules of the system:
+//   · ONE accent (#3E63DD) + green (money/positive) + red (urgent only)
+//   · neutral gray is the default for every pill/tag/chip that carries no
+//     meaning; colour appears only where the meaning is real
+//   · the six STAT TINTS below are card identities, not meanings: they name a
+//     hero tile's type and appear on StatCard only - never on a pill, tag or
+//     status, so they cannot be mistaken for a status signal
+//   · Plus Jakarta Sans everywhere on these screens, tabular numerals
+// ============================================================================
+:root {
+  // Surfaces
+  --ui-bg: #f7f8fa; // page background
+  --ui-panel: #ffffff; // cards, headers, panels
+  --ui-border: #e7e9ee; // card / section borders
+  --ui-border-soft: #eff1f4; // dividers inside a card
+
+  // Ink
+  --ui-ink: #1b1e27; // primary text
+  --ui-muted: #697086; // secondary text — descriptions, meta
+  --ui-faint: #9aa1b0; // tertiary text — timestamps, placeholders
+
+  // Single accent
+  --ui-accent: #3e63dd; // links, primary numbers, active nav, selected pills
+  // The SAME blue as a FILLED surface carrying white text (logo tile, active
+  // tab). Separate from --ui-accent so the accent can lighten in dark mode
+  // without dropping white-on-accent below 4.5:1.
+  --ui-accent-solid: #3e63dd;
+  --ui-accent-soft: #eef1fe; // accent background for pills
+
+  // Meaning colours
+  --ui-green: #1aa179; // compensation, positive counts, success
+  --ui-green-soft: #e7f8f1;
+  --ui-red: #d5484b; // passed deadlines, urgent-only warnings
+  --ui-red-soft: #fdeeee;
+  --ui-amber: #b9750c; // registration/attention — warm, not yet urgent
+  --ui-amber-soft: #fdf3e2;
+
+  // ----- Stat tints: six fixed card identities for the hero stat blocks ----
+  // A StatCard is a LIGHT TINTED surface (`*-bg`) with a matching ink; the
+  // pair is what tells the six metrics apart at a glance. Both halves ship
+  // together so nothing can fill with an ink it was never measured against.
+  // The ink is deliberately NOT --ui-green / --ui-amber: those measure
+  // 2.98 / 3.40 on their own soft background, i.e. below the 3:1 a 32px bold
+  // number needs.  The paired `*-ink` values all clear 4.85:1 on white, so
+  // the whole set also passes 4.5:1 for the 16px icon.
+  --ui-tint-accent-bg: var(--ui-accent-soft);
+  --ui-tint-accent-ink: #3e63dd;
+  --ui-tint-indigo-bg: #eef0ff;
+  --ui-tint-indigo-ink: #4338ca;
+  --ui-tint-violet-bg: #f1edfd;
+  --ui-tint-violet-ink: #5b3fd6;
+  --ui-tint-teal-bg: #e3f7f5;
+  --ui-tint-teal-ink: #0b7269;
+  --ui-tint-green-bg: var(--ui-green-soft);
+  --ui-tint-green-ink: #0f7a56;
+  --ui-tint-amber-bg: var(--ui-amber-soft);
+  --ui-tint-amber-ink: #8a5a08;
+  // Red had no checked ink: --ui-red on --ui-red-soft measures 3.84:1, under
+  // the 4.5:1 an 11px badge label needs. #a33125 is $danger-hover — a value
+  // the system already shipped as a hover shade — now exported so the pair
+  // ships together like the others. 6.17:1 on --ui-red-soft.
+  --ui-tint-red-bg: var(--ui-red-soft);
+  --ui-tint-red-ink: #a33125;
+  --ui-tint-neutral-bg: var(--ui-pill);
+  --ui-tint-neutral-ink: var(--ui-ink);
+  // Label/hint ink that sits on ANY tint above: 4.84-5.06:1 across all six
+  // (the stock --ui-muted only reaches 4.29-4.48 there and would fail 4.5:1).
+  --ui-tint-label: #626879;
+
+  // Neutral building blocks shared by both screens
+  --ui-pill: #f0f1f4; // default pill background (filters, tags)
+  --ui-track: #eef0f3; // segmented-control track
+  --ui-sunken: #fbfcfd; // expanded company body
+  --ui-quiet: #fafbfc; // description preview box
+
+  // Type
+  --ui-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+
+  // Radius scale (top-level card → panel → nested → pill)
+  --ui-radius-card: 16px;
+  --ui-radius-panel: 14px;
+  --ui-radius-nested: 12px;
+  --ui-radius-field: 11px;
+  --ui-radius-pill: 999px;
+}
+
+// ----- Dark palette for the same system ------------------------------------
+// Selected by `data-theme` on <html> (see ThemeProvider). Every property the
+// light block declares is restated here — one missing and that token would
+// silently keep its light value, which is how a dark mode ends up half white.
+//
+// Two rules hold the whole set together:
+//   1. every `*-soft` becomes a DEEP tint of its hue and every `*-ink` a LIGHT
+//      one, so a chip keeps 5:1+ instead of glowing pale on a dark card;
+//   2. `--ui-accent` lightens for links and selected text, while the fills
+//      that carry WHITE text (`.brand-mark`, the active tab) use
+//      `--ui-accent-solid`, which stays a saturated blue in both themes.
+[data-theme='dark'] {
+  // Surfaces
+  --ui-bg: #0d1015;
+  --ui-panel: #151920;
+  --ui-border: #2a303c;
+  --ui-border-soft: #22272f;
+
+  // Ink
+  --ui-ink: #e7eaf1;
+  --ui-muted: #a2aab8;
+  // 5.1:1 on --ui-panel. Lighter than the light-mode value on purpose: on a
+  // dark canvas "faint" has to sit ABOVE the panel in luminance to be seen
+  // at all, and it still has to clear 4.5:1 for the timestamps that use it.
+  --ui-faint: #828a9a;
+
+  // Single accent
+  --ui-accent: #7d9bff;
+  --ui-accent-solid: #3557c9;
+  --ui-accent-soft: #1d2440;
+
+  // Meaning colours
+  --ui-green: #4fd3a5;
+  --ui-green-soft: #102a22;
+  --ui-red: #ff8f93;
+  --ui-red-soft: #2c1719;
+  --ui-amber: #f0b45a;
+  --ui-amber-soft: #2b2214;
+
+  // Stat tints — deep fill, light ink (same pairings, inverted luminance)
+  --ui-tint-accent-bg: var(--ui-accent-soft);
+  --ui-tint-accent-ink: #8fa8ff;
+  --ui-tint-indigo-bg: #1c1e44;
+  --ui-tint-indigo-ink: #a5a7ff;
+  --ui-tint-violet-bg: #241a44;
+  --ui-tint-violet-ink: #b79aff;
+  --ui-tint-teal-bg: #0e2f2d;
+  --ui-tint-teal-ink: #5fe0d6;
+  --ui-tint-green-bg: var(--ui-green-soft);
+  --ui-tint-green-ink: #6ee0b6;
+  --ui-tint-amber-bg: var(--ui-amber-soft);
+  --ui-tint-amber-ink: #f5c778;
+  --ui-tint-red-bg: var(--ui-red-soft);
+  --ui-tint-red-ink: #ff9f9b;
+  --ui-tint-neutral-bg: var(--ui-pill);
+  --ui-tint-neutral-ink: var(--ui-ink);
+  // Label ink that sits on ANY tint above: measured 6.5:1+ across all six.
+  --ui-tint-label: #aab2c2;
+
+  // Neutral building blocks shared by both screens
+  --ui-pill: #232830;
+  --ui-track: #1e232b;
+  --ui-sunken: #12151b;
+  --ui-quiet: #1a1e25;
+}
+
+// ----- Semantic text highlights (e-mail bodies behind "Read more") ---------
+// Green = money, accent = dates/times, amber = action words. Tints only -
+// never saturated fills - and the ink/bg halves are the already contrast-
+// checked `--ui-tint-*` pairs, so a paragraph full of marks still passes
+// 4.5:1. Rendered by utils/highlight.tsx as real <mark> elements.
+.ui-mark {
+  padding: 0 2px;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  border-radius: 4px;
+
+  &--money {
+    color: var(--ui-tint-green-ink);
+    background: var(--ui-tint-green-bg);
+  }
+
+  &--date {
+    color: var(--ui-tint-accent-ink);
+    background: var(--ui-tint-accent-bg);
+  }
+
+  &--action {
+    color: var(--ui-tint-amber-ink);
+    background: var(--ui-tint-amber-bg);
+  }
+}

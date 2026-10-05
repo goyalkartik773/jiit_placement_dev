@@ -1,0 +1,277 @@
+@use '../../../styles/variables' as *;
+
+// ============================================================================
+// StatCard — one KPI tile: a white surface, a 3px tint rail, a neutral
+// number.
+//
+// THE SURFACE IS THE SAME FOR ALL SEVEN — white on the page grey, one standard
+// hairline, `$shadow-xs`. What differs is the tint, and only where the tint is
+// doing work: the rail across the top edge, the icon, the progress fill. Seven
+// tinted washes made a row of these read as an admin template, and they cost
+// the figures their authority, because the eye was busy with the backgrounds.
+// Colour appears where it identifies; type still carries the hierarchy.
+//
+// COLOURS — every value from `styles/_ui.scss`, none invented here:
+//   --ui-panel                  the surface
+//   --ui-border                 the hairline
+//   --ui-ink                    the number (identical on all seven tiles)
+//   --ui-tint-label             label, unit, sublabel — 5.56:1 on the white
+//                               surface. It used to be measured against the
+//                               washes (4.84–5.06:1), so neutralising the
+//                               background only improved it.
+//   --ui-tint-<tint>-ink        rail, icon, progress fill (>= 4.85:1)
+//
+// THREE RULES THE LAYOUT ENFORCES — each one fixes a shipped defect:
+//   1. `overflow-wrap: normal`. Labels break at spaces only; the old
+//      `anywhere` shredded them into "STUDENT / S PLACED".
+//   2. No `margin-top: auto` on the text. Label, number and sublabel flow
+//      from the top, so the tile can never grow a hollow middle.
+//   3. `white-space: nowrap` plus a separate `unit` span, so "11.67 LPA"
+//      and "345 / 1,322" can never stack onto two lines.
+// ============================================================================
+.ui-stat-card {
+  --tile-ink: var(--ui-tint-neutral-ink);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 16px 14px;
+  // THE SURFACE IS NEUTRAL — white on the page grey, one standard hairline.
+  // What tells one tile from another is its rail, its icon and its bar, never
+  // a pastel flood. A row of six tinted cards reads as an admin template, and
+  // the colour costs something measurable: the eye spends its budget on the
+  // fills instead of on the figures, so the numbers get harder to compare.
+  // `--tile-ink` still owns the rail, the icon and the progress fill — that
+  // is where a tint earns its keep, and it keeps it.
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  box-shadow: $shadow-xs;
+  font-family: var(--ui-font);
+
+  // The tint identity: a rail across the top edge, drawn over the hairline
+  // so the tile's own colour is the first thing the eye reads.
+  &::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    left: -1px;
+    height: 3px;
+    border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
+    background: var(--tile-ink);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    // Two lines' worth, reserved on EVERY card: a label that happens to wrap
+    // ("Companies that placed") then still pushes its number down by exactly
+    // the same amount as a one-line neighbour, so the six numbers stay on one
+    // invisible line across the row.
+    min-height: 33px;
+  }
+
+  &__label {
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ui-tint-label);
+    // Spaces only — never mid-word. See rule 1 above.
+    overflow-wrap: normal;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    color: var(--tile-ink);
+  }
+
+  &__value {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: nowrap;
+    gap: 5px;
+    margin: 0;
+    min-width: 0;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    color: var(--ui-ink);
+    font-variant-numeric: tabular-nums;
+    // Rule 3 — the figure and its unit always share one line.
+    white-space: nowrap;
+  }
+
+  &__figure {
+    min-width: 0;
+  }
+
+  &__unit {
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--ui-tint-label);
+  }
+
+  &__sublabel {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ui-tint-label);
+  }
+
+  // Ratio tiles only. `auto` here — and nowhere else in the card — seats the
+  // bar on the tile's floor while the text above keeps its natural rhythm.
+  &__progress {
+    margin-top: auto;
+    padding-top: 4px;
+    color: var(--tile-ink);
+  }
+
+  // ----- Variant 2 of 2: a cell inside MetricStrip -------------------------
+  // The panel supplies the border, the radius and the shadow, so the tile
+  // drops all three and keeps only the tint — and moves its rail from the top
+  // edge to the left edge, which is what makes a divided report strip read
+  // differently from a row of standalone tiles.
+  &--strip {
+    border: 0;
+    border-left: 3px solid var(--tile-ink);
+    border-radius: 0;
+    box-shadow: none;
+    padding-left: 13px; // 13 + the 3px rail = the card variant's 16px
+
+    &::before {
+      display: none;
+    }
+  }
+
+  // ----- The seven identities ---------------------------------------------
+  // Each sets ONLY the ink from `_ui.scss`. Same white surface, same border
+  // recipe, same shadow, same type — nothing else changes between tints, so
+  // the row stays one row and the tile's colour is a rail, not a fill.
+  &--accent {
+    --tile-ink: var(--ui-tint-accent-ink);
+  }
+  &--indigo {
+    --tile-ink: var(--ui-tint-indigo-ink);
+  }
+  &--violet {
+    --tile-ink: var(--ui-tint-violet-ink);
+  }
+  &--teal {
+    --tile-ink: var(--ui-tint-teal-ink);
+  }
+  &--green {
+    --tile-ink: var(--ui-tint-green-ink);
+  }
+  &--amber {
+    --tile-ink: var(--ui-tint-amber-ink);
+  }
+
+  // One step up in figure size — see `size` in StatCard.tsx. Everything else
+  // about the tile is unchanged, so a row of `--lg` sits on the same baseline
+  // and shares the same frame as a row of `--md`.
+  //
+  // On `__value`, not `__figure`: that is the element every size rule in this
+  // file is written against, so the step tracks them instead of quietly
+  // diverging from them. The narrow-screen companion is in the 700px block
+  // below and keeps the same ~20% step, so the emphasis does not widen on a
+  // phone where the base has already dropped to 25px.
+  &--lg &__value {
+    font-size: 34px;
+  }
+}
+
+// ============================================================================
+// The row that holds loose StatCards. The Dashboard uses it for the four
+// figures its hero does not carry; MetricStrip is the sibling rule for a
+// panel of divided cells. One grid vocabulary, count-aware, so no page ever
+// strands a tile on a row of its own.
+//
+// COUNT-AWARE. `data-cells` is stamped by the page, because six tiles and
+// four tiles divide differently: 6 rides 3 → 6 → 2 → 1, while 4 rides 2 → 4
+// → 1 and would strand its last tile on a 3-column row. Three across by
+// default — each tile keeps ~170px before a label starts breaking and the
+// figure crowds its unit — and six is asked for explicitly once the content
+// column can actually pay for it (the shell costs ~284px of viewport: sidebar
+// plus page gutters).
+//
+// Column counts are fixed rather than `auto-fit` on purpose: auto-fit wanders
+// through odd-column states and leaves one tile orphaned on a row of its own.
+// Every count offered here divides evenly at every breakpoint.
+// ============================================================================
+.ui-stat-card-row {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  @media (min-width: 1400px) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 420px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // Two tiles (the Dashboard's KPI rows 2 and 3, once the hero took row 1).
+  // Two across at every width except a phone, where one is the only honest
+  // answer — the `data-cells` counts above would strand a pair on a 3- or
+  // 6-column row.
+  &[data-cells='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    @media (max-width: 460px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  // Four tiles (the Dashboard's supporting figures, once the hero took two).
+  // Two across by default so each keeps ~278px — four-across at 572px would
+  // squeeze them back to 136px, which is the crowding the hero exists to fix.
+  &[data-cells='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    @media (min-width: 1400px) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    @media (max-width: 460px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@media (max-width: 700px) {
+  // Strip cells keep their own padding — the panel sizes them.
+  .ui-stat-card:not(.ui-stat-card--strip) {
+    padding: 14px;
+  }
+
+  .ui-stat-card__value {
+    font-size: 25px;
+  }
+
+  // The `size="lg"` step, kept proportional: 30 against 25 is the same ~20%
+  // the row holds at desktop widths, so a package figure is a shade stronger
+  // than a scope figure everywhere rather than a different type size here.
+  .ui-stat-card--lg .ui-stat-card__value {
+    font-size: 30px;
+  }
+
+  .ui-stat-card:not(.ui-stat-card--strip) .ui-stat-card__head {
+    min-height: 0;
+  }
+}

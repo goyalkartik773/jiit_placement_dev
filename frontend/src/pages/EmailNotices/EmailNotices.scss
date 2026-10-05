@@ -1,0 +1,383 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+// ============================================================================
+// Email notices — a Superset-style card list with a modal overlay.
+//
+// The list is a normal page-flow stack (head, note, search strip, filter
+// strip, cards, pagination) — the same shape `SupersetNotices.scss` uses,
+// because the two screens are one family now. There is deliberately no
+// fixed-height grid here: the old workspace divided `calc(100vh - 163px)`
+// into a 64px rail, a 340px list and a reading pane, and the pane is
+// exactly what moved into the overlay (EmailNoticeDialog.scss), where it
+// gets 980px instead of 729px.
+//
+// PALETTE. The brief names seven values for this screen. Four of them differ
+// from the global `--ui-*` tokens (they are Tailwind's gray-900/500/400/200
+// and indigo-600, where the app uses #1b1e27 / #697086 / #9aa1b0 / #e7e9ee /
+// #3e63dd), and this is the only screen that asks for them — so they are
+// declared here, on `:root`, and nowhere else. Nothing in `_ui.scss`
+// changes; the rest of the product keeps its own values.
+//
+//   value       role                    contrast (measured)
+//   ----------  ----------------------  -----------------------------------
+//   #f7f8fa     page background         identical to --ui-bg
+//   #ffffff     panel                   identical to --ui-panel
+//   #111827     primary text            17.74:1 on panel   AAA
+//   #6b7280     secondary text           4.83:1 on panel   AA  (normal text)
+//   #e5e7eb     hairlines                1.24:1 on panel   — borders only
+//   #4f46e5     accent                   6.29:1 on panel   AA
+//                                       5.92:1 on bg
+//                                       5.63:1 on its own 8% wash
+//   #9ca3af     tertiary                2.54:1 on panel   ✗ — NOT for text.
+//                                                 Used only for placeholders,
+//                                                 hairline-adjacent chrome and
+//                                                 icon decoration, which is
+//                                                 where the app already puts
+//                                                 --ui-faint (2.6:1).
+//
+// They live on `:root` rather than on the page root because the READING
+// PANE is portalled (EmailNoticeDialog renders outside this subtree, so
+// page-scoped custom properties would not reach it), and because the screen
+// has a dark palette. Same names, same roles, one dark block beside them —
+// the property names are `ews-`-prefixed, so nothing else can pick them up.
+//
+// ============================================================================
+
+:root {
+  --ews-bg: #f7f8fa;
+  --ews-panel: #ffffff;
+  --ews-ink: #111827; // 17.74:1 on panel   AAA
+  --ews-muted: #6b7280; // 4.83:1 on panel   AA
+  --ews-faint: #9ca3af; // chrome only — never text
+  --ews-line: #e5e7eb;
+  --ews-accent: #4f46e5; // 6.29:1 on panel   AA
+}
+
+[data-theme='dark'] {
+  --ews-bg: #0d1015;
+  --ews-panel: #151920;
+  --ews-ink: #e7eaf1; // 14.9:1 on panel   AAA
+  --ews-muted: #9aa1b5; // 6.8:1 on panel   AA
+  --ews-faint: #79808f; // chrome only — never text
+  --ews-line: #2a303c;
+  --ews-accent: #8f9bff; // 7.0:1 on panel   AA
+}
+
+.email-notices-page {
+  // `.page` is a bare class with no layout of its own; every page supplies
+  // its own stacking context.
+  @include stack($space-5);
+
+  // ----- the exclusion note, as a strip instead of a floating line --------
+  //
+  // The dashboard's standing sentence and this one are the same idea — a rule
+  // the reader should hit before the content — so they get the same shape:
+  // an accent wash, a 11px radius, an icon on the left and the sentence at a
+  // size that reads as body copy rather than as fine print. The wash is the
+  // page's OWN accent at 7%, not `--ui-accent-soft`, because this screen
+  // declares its palette locally (see the header) and the two must not drift.
+  &__intro {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 9px;
+    min-height: 44px;
+    margin: 0;
+    padding: 9px $space-4;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ews-ink);
+    background: color-mix(in srgb, var(--ews-accent) 7%, var(--ews-panel));
+    border: 1px solid color-mix(in srgb, var(--ews-accent) 16%, transparent);
+    border-radius: 11px;
+  }
+
+  &__intro-icon {
+    flex-shrink: 0;
+    color: var(--ews-accent);
+  }
+
+  &__intro-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    color: var(--ews-accent);
+    text-decoration: none;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+  }
+
+  // ----- stale-data banner (fetch failed but there is something to show) ---
+  &__banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 9px 14px;
+    font-size: 13px;
+    color: var(--ui-ink);
+    background: var(--ui-red-soft);
+    // A mixed tone, not the #f6d6d6 that shipped: a light pink hairline is
+    // correct on the light panel and reads as a glowing seam on the dark one.
+    border: 1px solid color-mix(in srgb, var(--ui-red) 35%, transparent);
+    border-radius: $radius-compact;
+
+    > span {
+      flex: 1;
+      min-width: 240px;
+    }
+  }
+}
+
+// ============================================================================
+// The list
+// ============================================================================
+
+.ews {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  min-width: 0;
+  font-family: var(--ui-font);
+
+  // One opacity switch for the whole list during a refetch, so the cards do
+  // not jump as rows are replaced. `pointer-events` off is what stops a
+  // click landing on a card that is about to be swapped out.
+  &.is-refreshing {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  // ----- search strip -----
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding: $space-3 $space-4;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-card);
+
+    .search-field {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  // ----- classification strip --------------------------------------------
+  //
+  // The old 64px icon rail, laid on its side. Same buttons, same counts,
+  // same pressed state — a card list cannot spare a column for it, but the
+  // screen must not lose the one filter that groups these by what kind of
+  // mail they are. Chips rather than tabs: these are filters over a list,
+  // not sibling destinations, and that is the affordance `aria-pressed`
+  // already describes.
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  &__filters-sep {
+    flex: 0 0 auto;
+    width: 1px;
+    height: 18px;
+    margin: 0 3px;
+    background: var(--ui-border);
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ui-muted);
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-pill);
+    cursor: pointer;
+    transition: color $transition-fast, background $transition-fast, border-color $transition-fast;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      color: var(--ui-ink);
+      border-color: color-mix(in srgb, var(--ui-ink) 25%, var(--ui-border));
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+
+    // Accent marks the active filter — the same meaning accent carries in
+    // the sidebar, so the two never disagree about what blue is for.
+    &.is-on {
+      color: var(--ui-accent);
+      background: var(--ui-accent-soft);
+      border-color: transparent;
+    }
+  }
+
+  // The count is real text, so it takes --ui-tint-label (4.92:1 on the chip
+  // fill in light, 6.95:1 in dark) rather than --ui-faint, which the app
+  // reserves for placeholders and decoration and which only makes 2.6:1.
+  &__chip-count {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--ui-tint-label);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__chip.is-on &__chip-count {
+    color: currentColor;
+  }
+
+  // "Restore all" — an action, not a filter, so it drops the chrome that
+  // would make it look like a third state you can select.
+  &__chip--plain {
+    background: transparent;
+    border-color: transparent;
+    color: var(--ui-accent);
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+
+  // ----- the cards -----
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: $space-4;
+    min-width: 0;
+  }
+}
+
+// ============================================================================
+// Phone tier (≤639px).
+//
+// Three things the desktop list does not have to think about:
+//
+//   1. TWELVE FACET CHIPS. Wrapping them at the 44px a thumb needs turns the
+//      top of the screen into a wall that pushes the first notice below the
+//      fold, so at this width the strip becomes ONE edge-to-edge row that
+//      scrolls sideways with snap points. Same buttons, same `aria-pressed`,
+//      same counts — nothing is hidden behind a disclosure, and the bleed
+//      through the page's 16px gutter to the screen edge is what tells you
+//      there is more to the right. Padding at both ends keeps the first AND
+//      the last facet reachable; the trailing spacer is laid out INSIDE the
+//      flex container, so it stays in the scrollable area even where a
+//      browser drops a scroll container's end padding.
+//   2. TARGETS. The chips, the note's destination link and the shared
+//      pagination / search controls all clear 44px here.
+//   3. TYPE. Nothing under 12px: the shared page eyebrow is 11px and the
+//      chip counts 11.5px above this width, which is fine print on a phone.
+//
+// Everything else on this screen — the search, the cards, the overlay —
+// already scales; only these three are retuned.
+// ============================================================================
+@include down('md') {
+  .email-notices-page {
+    // Scoped so the other screens sharing `.page-head` keep their own size.
+    .page-head__eyebrow {
+      font-size: 12px;
+    }
+
+    // A real destination, not a word inside a sentence: 16px of padding
+    // bought back with an equal negative margin grows the hit area past 44px
+    // without moving the line the sentence sits on (the same trick the two
+    // notice cards use for their READ MORE control).
+    &__intro-link {
+      padding: 16px 8px;
+      margin: -16px -8px;
+    }
+
+    // The shared Pagination and SearchField ship 34px / 30px controls —
+    // correct on a desktop list, short of the phone floor. Retuned HERE
+    // only: both components belong to screens this pass does not own, and
+    // a page-scoped rule cannot change how they look anywhere else.
+    .pagination__btn {
+      min-width: 44px;
+      height: 44px;
+    }
+
+    .pagination__size select {
+      min-height: 44px;
+    }
+
+    .search-field input {
+      padding-right: 54px;
+    }
+
+    .search-field__clear {
+      width: 44px;
+      height: 44px;
+      right: 4px;
+    }
+  }
+
+  // ----- the facet strip: one swipeable row, not a wall --------------------
+  .ews__filters {
+    flex-wrap: nowrap;
+    gap: 8px;
+    // Bleeds through the page gutter to the screen edge so a chip cut by the
+    // edge reads as "there is more", not as a layout bug. The 6px of
+    // vertical padding is not decoration: making this box scroll it in BOTH
+    // axes (an axis set to `visible` becomes `auto` next to an `auto` one),
+    // so without room of its own it would clip the focus ring off the chip
+    // it just gave keyboard focus to.
+    margin-inline: -$space-4;
+    padding: 6px $space-4;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: $space-4;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    // Zero-height flex item: never drawn, never measured as content, but it
+    // IS layout — so the last chip can always scroll to the start line.
+    &::after {
+      content: '';
+      flex: 0 0 $space-4;
+    }
+  }
+
+  .ews__chip {
+    flex: 0 0 auto;
+    // The row scrolls now, so a chip is never squeezed to fit the viewport.
+    max-width: none;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .ews__chip-count {
+    font-size: 12px;
+  }
+}

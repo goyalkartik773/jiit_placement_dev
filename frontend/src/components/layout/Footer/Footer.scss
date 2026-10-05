@@ -1,0 +1,44 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.app-footer {
+  border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent); // spec border-slate-200/80
+
+  &__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2;
+    max-width: $content-max;
+    margin: 0 auto;
+    padding: $space-6;
+    // $text-muted (4.86:1 on the app background), not $text-faint (2.6:1):
+    // this is real copy at 12px, not decoration.
+    color: $text-muted;
+    font-size: $fs-xs;
+    text-align: center;
+  }
+
+  // Global chrome on the data screens — descriptive sentence, not a technical
+  // surface, so it follows the design-system typeface (no monospace there).
+  &__meta {
+    font-family: var(--ui-font);
+  }
+
+  @include up('md') {
+    .app-footer__inner {
+      flex-direction: row;
+      text-align: left;
+    }
+  }
+
+  // The footer is the last thing on the page, so it is the element that has
+  // to clear the home indicator. `env(safe-area-inset-bottom)` is 0 without
+  // one, so this changes nothing above the phone tier.
+  @include down('md') {
+    .app-footer__inner {
+      padding: $space-5 $space-4 calc(#{$space-4} + env(safe-area-inset-bottom));
+    }
+  }
+}

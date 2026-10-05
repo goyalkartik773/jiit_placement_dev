@@ -1,0 +1,110 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Placement timeline — the period selector and the thin-bar variant of the
+// shared column chart.
+// ============================================================================
+
+.co-period {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 10px;
+  height: 34px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-field);
+  color: var(--ui-muted);
+  transition: border-color $transition-fast, background $transition-fast;
+
+  &:hover {
+    border-color: $border-strong;
+    background: var(--ui-quiet);
+  }
+
+  select {
+    appearance: none;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    font-family: var(--ui-font);
+    font-size: $fs-body-sm;
+    font-weight: $fw-semibold;
+    color: var(--ui-ink);
+    cursor: pointer;
+    // Room for the longest option plus the caret.
+    min-width: 104px;
+    padding-right: 16px;
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  &:focus-within {
+    @include focus-ring(1px);
+  }
+
+  &__caret {
+    position: absolute;
+    right: 8px;
+    pointer-events: none;
+  }
+
+  // Phone: 34px was a pointer-precision control. It becomes a 44px row and
+  // the pill grows with it — the option text is the actual content here.
+  @include down('md') {
+    height: 44px;
+    padding: 0 10px 0 12px;
+
+    // The <select> is a flex child that was only as tall as its own line
+    // box, so the pill could be 44px while the tappable control inside it
+    // stayed 24px. Stretch it so the whole pill is the target.
+    select {
+      align-self: stretch;
+    }
+  }
+}
+
+.co-timeline {
+  // A timeline is a sequence, not a ranking: the bars thin out and the value
+  // labels are dropped as soon as the buckets stop fitting one per 78px.
+  .co-colchart--timeline {
+    --co-gap: 6px;
+
+    .co-colchart__bar {
+      left: 18%;
+      right: 18%;
+      border-radius: 3px 3px 0 0;
+    }
+
+    .co-colchart__label {
+      font-size: 10px;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+
+    .co-colchart__value {
+      font-size: 10px;
+      font-weight: $fw-semibold;
+      color: var(--ui-muted);
+    }
+
+    // Phone: the month bucket and its count are the timeline's whole
+    // content; 10px stopped being readable long before the bars got thin.
+    // The 2-line clamp stays, so the axis does not grow taller than the
+    // 190px plot below it.
+    @include down('md') {
+      .co-colchart__label,
+      .co-colchart__value {
+        font-size: 12px;
+      }
+    }
+  }
+
+  .co-colchart__plot {
+    height: 190px;
+  }
+}

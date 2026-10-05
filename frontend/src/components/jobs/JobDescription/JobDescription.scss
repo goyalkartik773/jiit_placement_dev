@@ -1,0 +1,246 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Description prose — clear reading typography for backend HTML: comfortable
+// rhythm, styled headings/lists/quotes, striped hoverable tables with
+// horizontal scroll, and the yellow money-term highlight marker.
+// ============================================================================
+.job-description__prose {
+  color: $text;
+  font-size: $fs-base;
+  line-height: $lh-relaxed;
+  overflow-wrap: anywhere;
+
+  // Reset the browser's own paragraph/list margins ONCE, here, at zero
+  // specificity beyond this class. They used to be written as
+  // `p { margin: 0 }` and `ul, ol { margin: 0 }`, which score (0,1,1) —
+  // one point ABOVE the sibling rule below (0,1,0). Specificity outranks
+  // source order, so those two resets won every cascade and the rhythm
+  // rule never applied: all 37 blocks in the Infosys description rendered
+  // with exactly 0px between them, a 2317px wall of unseparated text.
+  :where(p, ul, ol, pre, blockquote) {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  // Equal specificity to the reset above, so it must follow it — source
+  // order is what lets this win for every child except the first.
+  > * + * {
+    margin-top: $space-4; // paragraph rhythm
+  }
+
+  // ----- Headings (Plus Jakarta via the global rules) -----
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin-top: $space-6;
+    color: $ink;
+    line-height: $lh-snug;
+    letter-spacing: $tracking-tight;
+    text-wrap: pretty; // no heading stranded alone on the last line
+
+    + * {
+      margin-top: $space-2;
+    }
+  }
+
+  > h1:first-child,
+  > h2:first-child,
+  > h3:first-child,
+  > h4:first-child {
+    margin-top: 0;
+  }
+
+  h1 {
+    font-size: $fs-xl;
+  }
+  h2 {
+    font-size: $fs-lg;
+  }
+  h3 {
+    font-size: $fs-md;
+  }
+  h4,
+  h5,
+  h6 {
+    font-size: $fs-base;
+  }
+
+  // ----- Lists: fixed marker column + hanging indent -----
+  // Wrapped items line up under their own text, never under the marker, and
+  // the marker lives in an absolutely positioned column so it cannot clip.
+  // Margin is deliberately NOT reset here: at (0,1,1) a `margin: 0` beats
+  // the sibling rhythm above and fuses the list to the paragraph before it.
+  // The :where() reset owns vertical margin instead.
+  ul,
+  ol {
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: $space-1-5;
+  }
+
+  li {
+    position: relative;
+    margin: 0;
+    padding-left: 20px;
+    color: $text-secondary;
+    overflow-wrap: anywhere;
+  }
+
+  li::before {
+    content: '\2022';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 14px;
+    color: $primary;
+    font-weight: $fw-semibold;
+    line-height: inherit;
+    text-align: left;
+  }
+
+  ol {
+    counter-reset: prose-item;
+  }
+
+  ol > li {
+    counter-increment: prose-item;
+    padding-left: 26px;
+  }
+
+  ol > li::before {
+    content: counter(prose-item) '.';
+    width: 22px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // ----- Emphasis / links -----
+  strong,
+  b {
+    color: $ink;
+    font-weight: $fw-semibold;
+  }
+
+  a {
+    color: $primary;
+    font-weight: $fw-medium;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, var(--blue) 40%, transparent);
+    transition: color $transition-fast, text-decoration-color $transition-fast;
+
+    &:hover {
+      color: $primary-hover;
+      text-decoration-color: currentColor;
+    }
+  }
+
+  // ----- Money-term highlight (spec: yellow marker) -----
+  mark {
+    padding: 1px $space-1;
+    background: $highlight;
+    color: $ink;
+    border-radius: $radius-sm; // jobs scale is 6-10px; this was 4
+    font-weight: $fw-semibold;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid $border;
+    border-radius: $radius-compact; // was $radius-md (12px) — outside the scale
+  }
+
+  blockquote {
+    padding: $space-3 $space-4;
+    border-left: 3px solid $primary;
+    background: $primary-soft;
+    border-radius: 0 $radius-compact $radius-compact 0;
+    color: $text-secondary;
+    font-style: normal;
+  }
+
+  // ----- Tables: card-like, striped, hover rows, horizontal scroll -----
+  table {
+    display: block;
+    width: 100%;
+    border: 1px solid $border;
+    border-collapse: collapse;
+    border-radius: $radius-compact;
+    font-size: $fs-sm;
+    overflow-x: auto;
+  }
+
+  thead {
+    background: $surface-muted;
+  }
+
+  th,
+  td {
+    padding: $space-2-5 $space-3;
+    border-bottom: 1px solid $border;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    color: $ink;
+    font-size: $fs-2xs;
+    font-weight: $fw-bold;
+    text-transform: uppercase;
+    letter-spacing: $tracking-caps;
+    white-space: nowrap;
+  }
+
+  td {
+    color: $text-secondary;
+  }
+
+  tbody {
+    tr:nth-child(even) {
+      background: $surface-subtle;
+    }
+
+    tr {
+      transition: background $transition-fast;
+
+      &:hover {
+        background: $primary-soft;
+      }
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+  }
+
+  hr {
+    border: 0;
+    border-top: 1px solid $border;
+    margin: $space-5 0;
+  }
+
+  code {
+    padding: 1px 5px;
+    background: $surface-muted;
+    border-radius: $radius-sm;
+  }
+
+  pre {
+    padding: $space-3 $space-4;
+    background: $surface-muted;
+    border-radius: $radius-compact;
+    overflow-x: auto;
+
+    code {
+      padding: 0;
+      background: none;
+    }
+  }
+}

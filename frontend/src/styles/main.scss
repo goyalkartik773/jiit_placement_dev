@@ -1,0 +1,11 @@
+// ============================================================================
+// Global entry stylesheet — imported once from main.tsx.
+// Component styles live next to their components (Component.scss).
+// ============================================================================
+@use 'reset';
+@use 'tokens';
+@use 'ui';
+@use 'chips';
+@use 'typography';
+@use 'utilities';
+@use 'animations';

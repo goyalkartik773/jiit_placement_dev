@@ -1,0 +1,95 @@
+// ============================================================================
+// Shared utilities (kept deliberately small)
+// ============================================================================
+@use 'mixins' as *;
+@use 'variables' as *;
+
+.sr-only {
+  @include visually-hidden;
+
+  // NOTE: never put `.sr-only` on a `<table>` itself. Table layout refuses to
+  // go below the min-content width, so `width: 1px` and `contain: size` are
+  // both ignored and the "hidden" table still reserves ~440px — dragging the
+  // document into horizontal scroll. Wrap the table in a `<div className=
+  // "sr-only">` instead (see `DonutChart`): the wrapper shrinks to 1px and its
+  // `overflow: hidden` keeps the table out of the page's scroll area, while
+  // the table keeps `display: table` and its semantics for assistive tech.
+}
+
+// Skip-to-content link, visible only on keyboard focus
+.skip-link {
+  position: absolute;
+  top: $space-2;
+  left: $space-2;
+  z-index: $z-toast;
+  padding: $space-2 $space-4;
+  border-radius: $radius-sm;
+  background: $ink;
+  color: $surface;
+  font-size: $fs-sm;
+  font-weight: $fw-semibold;
+  transform: translateY(-200%);
+  transition: transform $transition-fast;
+
+  &:focus {
+    transform: translateY(0);
+    color: $surface;
+  }
+}
+
+// Muted helper line used across detail sections
+.muted-note {
+  font-size: $fs-sm;
+  color: $text-muted;
+}
+
+// ---------------------------------------------------------------------------
+// Page scroll lock — the mobile nav drawer.
+//
+// Deliberately a CLASS rather than an inline `document.body.style.overflow`:
+// `useDialogFocus` already writes that inline value and restores whatever it
+// captured. If the drawer wrote it too, whichever unlocked second would
+// restore the other's lock (or clear it while it was still needed). A class
+// and an inline declaration compose: both present = locked, and removing
+// either one leaves the other's lock exactly where it was.
+// ---------------------------------------------------------------------------
+body.is-nav-locked {
+  overflow: hidden;
+}
+
+// Shared page heading — eyebrow + title + supporting count line
+// (used by the jobs list and the admin console)
+.page-head {
+  &__text {
+    @include stack($space-1);
+  }
+
+  &__eyebrow {
+    font-size: $fs-2xs;
+    font-weight: $fw-bold;
+    text-transform: uppercase;
+    letter-spacing: $tracking-caps;
+    color: $primary;
+  }
+
+  &__title {
+    font-size: $fs-3xl;
+    line-height: $lh-tight;
+  }
+
+  &__count {
+    font-size: $fs-sm;
+    color: $text-secondary;
+  }
+
+  &__refreshing {
+    font-weight: $fw-semibold;
+    color: $primary;
+  }
+}
+
+@include down('sm') {
+  .page-head__title {
+    font-size: $fs-2xl;
+  }
+}

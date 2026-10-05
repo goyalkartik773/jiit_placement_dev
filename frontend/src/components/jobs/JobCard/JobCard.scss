@@ -1,0 +1,475 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Job card — five blocks in scanning order:
+//   status/deadline line → identity + package → criteria → excerpt → footer
+// The Card component owns the white surface; this file owns the 9px radius
+// override, the 18px padding and the 12px rhythm between those blocks.
+// ============================================================================
+.ui-card.job-card {
+  // The shared surface ships 16px (var(--ui-radius-card)). Jobs tightens to
+  // the 6–9px scale — see the radius note at the foot of Jobs.scss. Scoped
+  // with both classes so it outranks .ui-card regardless of stylesheet order.
+  border-radius: $radius-compact;
+}
+
+.job-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  font-family: var(--ui-font);
+  transition: box-shadow 140ms ease, border-color 140ms ease, transform 140ms ease;
+
+  &:hover {
+    border-color: #d3d7de;
+    box-shadow: $shadow-card-hover;
+    transform: translateY(-1px);
+  }
+
+  // ----- 01 · status left · deadline state + attachments right -----
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  &__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+    min-width: 0;
+    color: var(--ui-muted);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &--active {
+      color: var(--ui-green);
+    }
+
+    &--active &-dot {
+      animation: pulse-dot 1.8s ease-in-out infinite;
+    }
+
+    &-dot {
+      width: 7px;
+      height: 7px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: currentColor;
+    }
+  }
+
+  &__top-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+    min-width: 0;
+  }
+
+  // ----- deadline state — OPEN / CLOSING SOON / CLOSED -----
+  // Tint + matching ink, both from the checked --ui-tint-* pairs: the ink is
+  // never the raw --ui-green / --ui-amber / --ui-red, which measure 2.98 /
+  // 3.40 / 3.84 on their own soft backgrounds.
+  &__deadline-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: $radius-sm;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    line-height: 1.6;
+    white-space: nowrap;
+
+    &--open {
+      background: var(--ui-tint-green-bg);
+      color: var(--ui-tint-green-ink);
+    }
+
+    &--closing {
+      background: var(--ui-tint-amber-bg);
+      color: var(--ui-tint-amber-ink);
+    }
+
+    &--closed {
+      background: var(--ui-tint-red-bg);
+      color: var(--ui-tint-red-ink);
+    }
+  }
+
+  &__doc-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    color: var(--ui-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+
+    &-value {
+      line-height: 1;
+    }
+  }
+
+  // ----- 02 · identity left, the package figure right -----
+  &__hero {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  &__hero-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  // Three levels under the avatar: company → role → placement facts.
+  &__company-name {
+    min-width: 0;
+    font-family: var(--ui-font);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+
+    a {
+      color: var(--ui-ink);
+      font-weight: inherit;
+
+      &:hover {
+        color: var(--ui-accent);
+      }
+    }
+  }
+
+  &__role {
+    min-width: 0;
+    color: var(--ui-ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    @include truncate;
+  }
+
+  &__meta {
+    min-width: 0;
+    color: var(--ui-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    @include truncate;
+  }
+
+  // Green still means money — but as the figure itself, not a coloured box
+  // nested inside a card. A tinted strip was the loudest element on the card
+  // while carrying less information than the number beside it.
+  &__package {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 45%;
+    text-align: right;
+  }
+
+  &__package-label {
+    color: var(--ui-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+
+  &__package-value {
+    min-width: 0;
+    max-width: 150px;
+    color: var(--ui-green);
+    font-family: var(--ui-font);
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-align: right;
+    @include truncate;
+
+    // Tier modifiers keep the same green; only an undisclosed value is muted.
+    &--undisclosed {
+      color: var(--ui-muted);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+  }
+
+  // ----- 03 · one accent pill holding every eligibility mark -----
+  &__criteria {
+    display: flex;
+    min-width: 0;
+  }
+
+  &__eligibility {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    max-width: 100%;
+    padding: 5px 11px;
+    border-radius: $radius-sm; // 6px — a tag, not a pill
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.5;
+
+    // Marks become plain inline segments — no per-mark coloured badges
+    .criteria-chip {
+      max-width: none;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .criteria-chip--relaxed,
+    .criteria-chip--moderate,
+    .criteria-chip--strict,
+    .criteria-chip--unknown {
+      border-color: transparent;
+      background: transparent;
+      color: inherit;
+    }
+  }
+
+  &__more {
+    color: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.75;
+    white-space: nowrap;
+  }
+
+  // ----- 04 · description preview — plain text, no box -----
+  // It used to sit in a dashed quiet-background panel: a box inside a box
+  // inside a grid of boxes. As running text it reads as what it is — a
+  // paragraph of the job description — and costs 24px of card height.
+  &__excerpt {
+    min-width: 0;
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.55;
+    @include line-clamp(3);
+    // Fallback where clamp is unsupported (3 lines exactly)
+    max-height: calc(3 * 13px * 1.55);
+    overflow: hidden;
+
+    // --ui-muted, not --ui-faint: this renders real copy ("No description
+    // provided.") at 13px, and faint reaches 2.6:1 on the panel. The ITALIC
+    // is what already sets it apart from a real excerpt, so nothing is lost
+    // by making the words readable — light 4.9:1, dark 6.4:1.
+    &--muted {
+      color: var(--ui-muted);
+      font-style: italic;
+    }
+  }
+
+  // ----- 05 · footer: posted + apply-by dates, and the way in -----
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ui-border-soft);
+    color: var(--ui-muted);
+    font-size: 12.5px;
+
+    .icon-label {
+      min-width: 0;
+      color: var(--ui-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+
+      > svg {
+        width: 14px;
+        height: 14px;
+        color: var(--ui-muted);
+      }
+
+      .icon-label__text {
+        @include truncate;
+      }
+    }
+  }
+
+  &__dates {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    min-width: 0;
+  }
+
+  // The separator between two dates. It carries no information the two
+  // dates do not, but faint put it at 2.6:1 in light and 4.4:1 in dark —
+  // and it costs nothing to give it the same ink as the dates it joins.
+  &__date-sep {
+    color: var(--ui-muted);
+  }
+
+  &__apply-by {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  &__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+    color: var(--ui-accent);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: gap 140ms ease;
+
+    &:hover {
+      gap: 5px;
+      color: var(--ui-accent);
+      text-decoration: underline;
+    }
+  }
+
+  // ==========================================================================
+  // PHONE (≤639px) — the card has to read in about two seconds:
+  //   company + role → package → location + eligibility → deadline → CTA.
+  //
+  // Three things the desktop row cannot do at 360px: the package column (45%
+  // of the card) squeezed the company/role into ~100px and ellipsised both;
+  // the footer's 94×20 "View details" was a mouse target; and two of the
+  // smallest labels on the screen (10px / 10.5px) were carrying real
+  // information. So the figure drops to its own row, the CTA becomes a full
+  // width button, and those labels step up to the 12px floor.
+  // ==========================================================================
+  @include down('md') {
+    gap: 14px;
+    padding: 16px;
+
+    // ----- 01 · deadline state — no text under 12px -----
+    &__deadline-badge {
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+
+    // ----- 02 · identity owns line one, the figure line two -----
+    &__hero {
+      flex-wrap: wrap;
+      row-gap: 12px;
+    }
+
+    // Avatar (42px) + the 12px column gap is exactly 54px of line one, so the
+    // text block's basis keeps them together and the package wraps below.
+    &__hero-text {
+      flex: 1 1 calc(100% - 54px);
+    }
+
+    // Role and placement facts must be READ, not sampled — a location that
+    // ellipsises is a location the reader never saw.
+    &__role,
+    &__meta {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+    }
+
+    &__package-label {
+      font-size: 12px;
+    }
+
+    &__package {
+      flex: 1 1 100%;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      max-width: none;
+      padding-top: 12px;
+      border-top: 1px solid var(--ui-border-soft);
+      text-align: left;
+    }
+
+    // Full width, so a package figure or a quoted packageinfo never has to
+    // ellipsize to fit a 45% column that no longer exists.
+    &__package-value {
+      max-width: none;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    // ----- 04 · body copy at body size -----
+    &__excerpt {
+      font-size: 14px;
+      // the clamp fallback is written against the 13px desktop size
+      max-height: calc(3 * 14px * 1.55);
+    }
+
+    // ----- 05 · dates over one full-width thumb target -----
+    &__footer {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    &__cta {
+      justify-content: center;
+      gap: 6px;
+      min-height: 48px;
+      padding: 12px 16px;
+      border-radius: $radius-tab;
+      background: var(--ui-accent-solid); // white label — measured in BOTH themes
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      transition: background-color 140ms ease, color 140ms ease;
+
+      &:hover {
+        color: #ffffff;
+        text-decoration: none;
+      }
+    }
+  }
+
+  // The company link is a second route into the same detail page, so it is a
+  // control too — padded to the 44px floor, compensated with a negative
+  // margin so the card's rhythm does not move by a pixel.
+  @include down('md') {
+    &__company-name a {
+      display: inline-block;
+      padding: 12px 0;
+      margin: -12px 0;
+    }
+  }
+}

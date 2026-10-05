@@ -1,0 +1,392 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.job-header {
+  @include stack($space-6);
+
+  // ----- Breadcrumb bar: back + badges -----
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3 $space-4;
+  }
+
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-2;
+    color: $text-secondary;
+    font-size: $fs-xs;
+    font-weight: $fw-bold;
+    text-transform: uppercase;
+    letter-spacing: $tracking-caps;
+    text-decoration: none;
+
+    @include down('md') {
+      // 18px of uppercase text is a fine link where a cursor lands and a
+      // poor one where a thumb does. `min-height` is the 44px floor the whole
+      // phone tier settles on; padding rather than line-height so the box —
+      // icon included — is the target, without the label moving.
+      min-height: 44px;
+      padding: 12px 0;
+    }
+
+    svg {
+      color: $text-muted;
+      transition: transform $transition-fast; // 140ms — spec micro-interaction 120-180ms
+    }
+
+    &:hover {
+      color: $primary;
+      text-decoration: none;
+
+      svg {
+        color: $primary;
+        transform: translateX(-2px); // spec group-hover:-translate-x-0.5 (mirrored)
+      }
+    }
+  }
+
+  &__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-2-5; // spec gap-2.5
+  }
+
+  &__posted {
+    font-size: $fs-xs;
+    color: $text-muted;
+    white-space: nowrap;
+  }
+
+  // No colour of its own: it inherits $text-muted from __posted above.
+  // It used to step down to $text-faint, which is 2.58:1 on this white bar
+  // for text that needs 4.5:1 — the same defect the rest of the shell had.
+  &__posted-rel {
+    font-weight: $fw-regular;
+  }
+
+  // ----- Hero surface -----
+  // One surface, one hairline, 9px like every other panel on the page
+  // (it was the last 16px radius left in the jobs screens). The two blurred
+  // gradient orbs that sat behind it — a 384px and a 320px blue blur — were
+  // pure ornament laid over text a student reads to decide whether to apply;
+  // `overflow: hidden` existed only to clip them, and it was clipping focus
+  // rings on the aside's button while it was about it. Padding steps down a
+  // notch too, because at 40px the surface spent more room on margin than the
+  // row above it did on content.
+  &__hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: $space-5;
+    padding: $space-5;
+    background: $surface;
+    border: 1px solid color-mix(in srgb, var(--line) 90%, transparent); // spec border-slate-200/90
+    border-radius: $radius-compact;
+    box-shadow: $shadow-sm;
+
+    @include up('md') {
+      padding: $space-6;
+    }
+
+    @include up('xl') {
+      flex-direction: row;
+      gap: $space-7;
+      padding: $space-7;
+    }
+  }
+
+  &__main {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: $space-5;
+    flex: 1;
+    min-width: 0;
+  }
+
+  // ----- Chips row -----
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-2; // 8px between icon and label
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: $space-1 $space-3; // >=12px horizontal
+    border: 1px solid $border;
+    border-radius: $radius-pill;
+    background: $surface-muted;
+    color: $text-secondary;
+    font-size: $fs-xs;
+    font-weight: $fw-semibold;
+    white-space: nowrap;
+
+    // The icon keeps its full box even when the chip truncates its label -
+    // truncation is the label's problem, never the icon's.
+    svg {
+      flex-shrink: 0;
+      color: $text-muted;
+    }
+
+    &--code {
+      background: $primary-soft;
+      border-color: $primary-border;
+      color: $primary;
+
+      svg {
+        color: $primary;
+      }
+    }
+
+    &--success {
+      background: $success-soft;
+      border-color: $success-border;
+      color: $success;
+    }
+
+    &--neutral {
+      background: $surface-muted;
+      border-color: $border;
+      color: $text-secondary;
+    }
+
+    &--danger {
+      background: $danger-soft;
+      border-color: $danger-border;
+      color: $danger;
+    }
+  }
+
+  // Long category text truncates with a native tooltip
+  &__chip-text {
+    @include truncate;
+  }
+
+  &__chip-dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: $success-strong;
+    animation: pulse-dot 1.8s ease-in-out infinite;
+  }
+
+  // ----- Identity: gradient tile + company + location -----
+  &__identity {
+    display: flex;
+    align-items: center;
+    gap: $space-5; // spec gap-5
+  }
+
+  &__identity-text {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    min-width: 0;
+  }
+
+  &__company {
+    font-size: 26px;
+    font-weight: 650; // spec page title 28-32px / 650 (was 36 / 700)
+    line-height: $lh-tight;
+    color: $primary; // blue company accent — static, no hover shift
+
+    @include up('md') {
+      font-size: 32px;
+    }
+  }
+
+  &__location {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-2-5; // 10px between the pin and the location text
+    min-width: 0;
+    font-size: $fs-xs;
+    font-weight: $fw-medium;
+    color: $text-soft;
+
+    svg {
+      flex-shrink: 0;
+      color: $primary;
+    }
+
+    @include up('md') {
+      font-size: $fs-sm;
+    }
+  }
+
+  // ----- Target role block -----
+  &__role {
+    @include stack($space-2);
+    padding-top: $space-4; // spec pt-4
+    border-top: 1px solid $surface-muted; // spec border-slate-100
+  }
+
+  &__role-label {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    font-family: $font-mono;
+    font-size: $fs-2xs;
+    font-weight: $fw-bold;
+    text-transform: uppercase;
+    letter-spacing: $tracking-caps;
+    color: $text-muted;
+  }
+
+  &__role-sep {
+    color: $border-strong;
+  }
+
+  &__role-type {
+    font-family: $font-sans;
+    font-size: $fs-xs;
+    font-weight: $fw-semibold;
+    text-transform: none;
+    letter-spacing: 0;
+    color: $primary;
+  }
+
+  &__profile {
+    font-size: $fs-lg;
+    font-weight: 650;
+    line-height: $lh-tight;
+
+    @include up('md') {
+      font-size: $fs-xl;
+    }
+  }
+
+  &__summary {
+    max-width: 42rem; // spec max-w-2xl
+    font-size: $fs-xs;
+    line-height: $lh-relaxed;
+    color: $text-soft;
+
+    @include up('md') {
+      font-size: $fs-sm;
+    }
+  }
+
+  // ----- Aside: deadline panel + documents CTA -----
+  &__aside {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    flex-shrink: 0;
+
+    @include up('xl') {
+      align-self: stretch;
+      justify-content: center;
+      width: $sidebar-rail; // spec w-72 column
+      padding-left: $space-6;
+      border-left: 1px solid $surface-muted; // spec lg:border-l slate-100
+    }
+  }
+
+  &__deadline {
+    @include stack($space-1);
+    padding: $space-3-5 $space-4; // spec p-3.5
+    background: $surface-subtle;
+    border: 1px solid $border;
+    border-radius: $radius-compact; // was $radius-md — jobs sit on 6-9px
+
+    &--passed {
+      background: $rose-soft;
+      border-color: $rose-border;
+
+      .job-header__deadline-label {
+        color: $rose-strong;
+      }
+
+      .job-header__deadline-value,
+      .job-header__deadline-sub {
+        color: $rose;
+      }
+    }
+  }
+
+  &__deadline-label {
+    font-size: $fs-2xs;
+    font-weight: $fw-bold;
+    text-transform: uppercase;
+    letter-spacing: $tracking-caps;
+    color: $text-muted;
+  }
+
+  &__deadline-value {
+    font-family: $font-headline;
+    font-size: $fs-lg;
+    font-weight: $fw-bold;
+    color: $ink;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__deadline-sub {
+    font-size: $fs-xs;
+    font-weight: $fw-medium;
+    color: $text-soft;
+  }
+
+  &__docs-btn {
+    width: 100%;
+  }
+}
+
+// ----- Responsive -----
+@include down('sm') {
+  .job-header__hero {
+    padding: $space-5 $space-4;
+  }
+
+  .job-header__posted {
+    display: none; // least-critical badge on narrow screens
+  }
+}
+
+// ============================================================================
+// PHONE (≤639px): BACK → company → role → status → key info → action.
+// The structure above already reads in that order once the bar collapses, so
+// this is type and target only: the two 11px captions step up to the 12px
+// floor, the summary becomes body copy, the status badge stops being 11px,
+// and every thumb target holds 44px.
+// ============================================================================
+@include down('md') {
+  .job-header {
+    gap: $space-5;
+
+    &__role-label,
+    &__deadline-label {
+      font-size: 12px;
+    }
+
+    // A summary is the description's opening paragraph, not a caption.
+    &__summary {
+      font-size: $fs-body-sm;
+    }
+
+    &__deadline {
+      padding: $space-4;
+    }
+
+    // The status badge ships at 11px (Badge's own default) — below the phone
+    // floor on the one label that carries the page's most important state.
+    .badge {
+      font-size: 12px;
+    }
+  }
+}

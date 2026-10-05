@@ -1,0 +1,83 @@
+// ============================================================================
+// Company / branch / role CHIPS — the one place the design system lets a
+// colour carry meaning on a small fill.
+//
+// Why these live here and not as literals in `badgePalette.ts`:
+//   that module returns `{ bg, text }` pairs which are written straight into
+//   an inline `style`, so a literal pair is the SAME pair in both themes. In
+//   dark mode that leaves a #E6F1FB sky-blue pill glowing on a #151920 card —
+//   readable, but a hole punched in the surface — and `NEUTRAL_BADGE` was
+//   worse: a literal #4a4f59 ink on a `--ui-pill` that darkens to #232830
+//   measured 1.6:1, i.e. invisible. Expressing each pair as ONE custom
+//   property pair lets the same key resolve to a deep-fill/light-ink chip
+//   under `data-theme` while `badgePalette.ts` keeps its closed-set lookup
+//   and neutral fallback untouched.
+//
+// Rules for the dark half (identical to the ones in `_ui.scss`):
+//   · deep fill of the SAME hue, never a blackened version of it — the hue is
+//     what identifies the branch, so it has to survive;
+//   · light ink of the same hue, never white — white on a tint reads as a
+//     system dialog, and these are 12px labels that need ≥4.5:1.
+//
+// Keys are LOWERCASE because `badgePalette.badgeColors()` upper-cases its
+// lookup but these are referenced by literal name from TypeScript.
+// ============================================================================
+
+:root {
+  // ----- Branches (light spec, unchanged) ---------------------------------
+  --chip-branch-cse-bg: #e6f1fb;
+  --chip-branch-cse-fg: #042c53;
+  --chip-branch-ece-bg: #eeedfe;
+  --chip-branch-ece-fg: #26215c;
+  --chip-branch-it-bg: #e1f5ee;
+  --chip-branch-it-fg: #04342c;
+  --chip-branch-bt-bg: #eaf3de;
+  --chip-branch-bt-fg: #173404;
+  --chip-branch-mtech-bg: #f2ecfb;
+  --chip-branch-mtech-fg: #331466;
+  --chip-branch-ecact-bg: #e4f1fd;
+  --chip-branch-ecact-fg: #05345f;
+  --chip-branch-eevlsi-bg: #e7f4f3;
+  --chip-branch-eevlsi-fg: #05403c;
+
+  // ----- Role tiers (DSE / SP share a ramp; entry · mid · advanced) -------
+  --chip-role-entry-bg: #faece7;
+  --chip-role-entry-fg: #4a1b0c;
+  --chip-role-mid-bg: #faeeda;
+  --chip-role-mid-fg: #412402;
+  --chip-role-adv-bg: #fbeaf0;
+  --chip-role-adv-fg: #4b1528;
+
+  // Neutral chip ink. A literal (#4a4f59) worked on the light pill and
+  // vanished on the dark one; the label ink the system already measured
+  // across every tint reaches 4.9:1 on the light pill and 8:1 on the dark.
+  --chip-neutral-fg: #4a4f59;
+}
+
+[data-theme='dark'] {
+  // ----- Branches: deep fill, light ink, same hue -------------------------
+  --chip-branch-cse-bg: #10253b;
+  --chip-branch-cse-fg: #7cc4f5;
+  --chip-branch-ece-bg: #1b1a40;
+  --chip-branch-ece-fg: #a8a2ff;
+  --chip-branch-it-bg: #0e2f28;
+  --chip-branch-it-fg: #5fdcb8;
+  --chip-branch-bt-bg: #1c2c10;
+  --chip-branch-bt-fg: #a8d977;
+  --chip-branch-mtech-bg: #241a44;
+  --chip-branch-mtech-fg: #b79aff;
+  --chip-branch-ecact-bg: #0f2b45;
+  --chip-branch-ecact-fg: #7cc8f7;
+  --chip-branch-eevlsi-bg: #10312f;
+  --chip-branch-eevlsi-fg: #68ddd6;
+
+  // ----- Role tiers --------------------------------------------------------
+  --chip-role-entry-bg: #33180f;
+  --chip-role-entry-fg: #ffab85;
+  --chip-role-mid-bg: #33270e;
+  --chip-role-mid-fg: #f5c778;
+  --chip-role-adv-bg: #2e1622;
+  --chip-role-adv-fg: #ff9ec4;
+
+  --chip-neutral-fg: #aab2c2;
+}

@@ -1,0 +1,353 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Client navigation rail.
+//
+//   ≥860px     full rail with labelled groups
+//   640–859px  icon-only (labels collapse to a title tooltip)
+//   <640px     fixed off-canvas drawer, opened by the hamburger in the bar
+//
+// Three labelled groups — Overview / Opportunities / Signals — so six links
+// read as three decisions rather than a flat list. The labels are structural,
+// not decorative: each one owns the nested list beneath it (aria-labelledby),
+// and they drop out with the item labels on the icon rail.
+//
+// Active item = soft accent background + accent text + 3px accent bar on its
+// left edge.  Nothing else in the item changes.
+// ============================================================================
+.client-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 244px;
+  height: 100vh;
+  flex-shrink: 0;
+  padding: 20px 16px;
+  background: var(--ui-panel);
+  border-right: 1px solid var(--ui-border);
+  font-family: var(--ui-font);
+  overflow-y: auto;
+
+  // The container takes programmatic focus when the drawer opens (see
+  // ClientSidebar.tsx). It is a landmark, not a control, so it must not
+  // paint a focus ring of its own — the links inside each carry theirs.
+  &:focus {
+    outline: none;
+  }
+
+  // ----- Product mark -----
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 0 4px;
+  }
+
+  // The mark itself lives in the shared BrandMark component; only the
+  // block around it is scoped here.
+  &__brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  &__brand-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ui-ink);
+    white-space: nowrap;
+  }
+
+  // A tagline, not a nav label. It sits under the product name, so it is
+  // set one step softer in weight (500, not 600) but a touch larger and
+  // darker — `--ui-tint-label` is the already contrast-checked label ink
+  // (5.56:1 on white) and reads exactly one shade below `--ui-muted`.
+  // `nowrap` keeps it on one line on desktop; the ellipsis is the graceful
+  // truncation for narrow drawers, where the brand block is the only thing
+  // that could be pushed past its column.
+  &__brand-sub {
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.015em;
+    color: var(--ui-tint-label);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__close {
+    display: none;
+    margin-left: auto;
+    padding: 6px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ui-muted);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ui-pill);
+      color: var(--ui-ink);
+    }
+  }
+
+  // ----- Groups -----
+  &__groups {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+  }
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  // --ui-muted (4.86:1 on white), not --ui-faint: at 10.5px this is a real
+  // label carrying the group's meaning, and #9aa1b0 only reaches 2.58:1.
+  &__group-label {
+    margin: 0 0 3px;
+    padding: 0 11px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: $tracking-caps;
+    text-transform: uppercase;
+    color: var(--ui-muted);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // ----- Items: Linear-density rows, not card-sized ones -----
+  &__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px; // icon + label: comfortably inside the 8px minimum
+    min-height: 34px;
+    padding: 7px 11px;
+    // 10px, not 8: the active state's soft accent fill reads as a rounded
+    // chip, and at 8px the corner was tighter than the 3px bar that marks it.
+    border-radius: 10px;
+    color: var(--ui-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background $transition-fast, color $transition-fast;
+
+    &:hover {
+      background: var(--ui-border-soft);
+      color: var(--ui-ink);
+      text-decoration: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__icon {
+    flex-shrink: 0; // the icon keeps its full box, even when the label wraps
+  }
+
+  &__label {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // Active: soft accent fill + accent label + accent bar on the left edge.
+  // The fill runs edge-to-edge inside the rail (negative margin) so the item
+  // reads as "selected" from the icon-only rail too, and the label steps to
+  // 700 — weight, not a new colour, is what makes it unmistakable.
+  // `NavLink` writes aria-current="page", so this is never colour alone.
+  &__item.is-active {
+    margin: 0 -6px;
+    padding-left: 17px; // 11px + 6px of negative margin: text never moves
+    padding-right: 17px;
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+    font-weight: 700;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 5px;
+      bottom: 5px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--ui-accent);
+    }
+
+    .client-nav__icon {
+      color: var(--ui-accent);
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--ui-accent-soft) 70%, var(--ui-accent) 8%);
+      color: var(--ui-accent);
+    }
+  }
+
+  // Footer shelf: the appearance control, then the session note. `margin: auto`
+  // is what pins it to the bottom of the rail whatever the nav grows to.
+  &__foot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: auto 0 0;
+    padding: 0 4px;
+  }
+
+  &__session {
+    margin: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ui-muted);
+  }
+
+  // ----- Icon-only rail on small screens -----
+  @include down('lg') {
+    width: 76px;
+    padding: 20px 12px;
+    align-items: stretch;
+
+    &__brand {
+      justify-content: center;
+      padding: 0;
+    }
+
+    // The session note goes, but the SHELF does not: the appearance control
+    // is a setting the reader must always be able to reach, and `display:
+    // none` here would take it away exactly when the rail can no longer hold
+    // a label. ThemeToggle sheds its own wording below this breakpoint and
+    // keeps its three glyphs (see ThemeToggle.scss).
+    &__brand-text,
+    &__group-label,
+    &__session {
+      display: none;
+    }
+
+    &__foot {
+      padding: 0;
+    }
+
+    &__groups {
+      gap: 10px; // groups still separate — two pairs of icons, not four
+    }
+
+    &__group {
+      gap: 2px;
+    }
+
+    &__item {
+      justify-content: center;
+      padding: 9px;
+      gap: 0;
+      // Touch does not stop at the drawer breakpoint: between `md` and `lg`
+      // this rail is icon-only and still the app's whole navigation, and at
+      // 34px (9px padding + a 16px glyph) it was a pointer-sized target on
+      // a tablet. 44px makes each glyph a real thumb target; the 76px rail
+      // has the vertical room and the phone drawer below overrides this row
+      // again with its own labelled sizing.
+      min-height: 44px;
+    }
+
+    &__label {
+      display: none;
+    }
+  }
+
+  // ----- Drawer below the drawer breakpoint -----
+  // This is the whole navigation on a phone, so it is sized like one: it
+  // clears the notch (`viewport-fit=cover` in index.html is what makes
+  // `env(safe-area-inset-top)` resolve), every row is a 44px thumb target,
+  // and its own scroll box is bounded so the appearance shelf at the bottom
+  // stays reachable instead of sitting a screenful below the last link.
+  @include down('md') {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: min(320px, 86vw);
+    height: 100dvh;
+    padding: calc(18px + env(safe-area-inset-top)) 16px
+      calc(18px + env(safe-area-inset-bottom));
+    transform: translateX(-100%);
+    // Hidden drawers must leave the tab order — visibility does that while
+    // the transform still animates (it is transitioned alongside it).
+    visibility: hidden;
+    transition: transform $transition-base, visibility $transition-base;
+    box-shadow: 0 20px 50px rgba(17, 20, 28, 0.22);
+    overscroll-behavior: contain;
+
+    &.is-open {
+      transform: translateX(0);
+      visibility: visible;
+    }
+
+    &__brand {
+      justify-content: flex-start;
+      padding: 0;
+      min-height: 44px; // the close button lives in this row
+    }
+
+    &__brand-text {
+      display: flex;
+    }
+
+    &__close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      margin-right: -8px; // optical: pulls the glyph back to the 16px gutter
+      color: var(--ui-ink);
+
+      &:active {
+        background: var(--ui-pill);
+      }
+    }
+
+    &__group-label {
+      display: block;
+    }
+
+    // 44px rows here (34px on the desktop rail) — the WCAG 2.5.8 target size,
+    // and the width the three big navigation apps all land on.
+    &__item {
+      justify-content: flex-start;
+      min-height: 44px;
+      padding: 10px 11px;
+      gap: 10px;
+      font-size: 15px;
+    }
+
+    &__label {
+      display: inline;
+    }
+
+    &__session {
+      display: block;
+    }
+  }
+}

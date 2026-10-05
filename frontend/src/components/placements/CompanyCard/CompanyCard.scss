@@ -1,0 +1,466 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// One company row — the shared <Card> supplies the surface (white, 1px border,
+// 16px radius); everything here is layout and the calm-screen typography.
+//
+// Header: soft 44px Avatar, company name (17/700) with a plain-sentence meta
+// line (job count · last offer), accent placed count, rotating chevron.
+// Expanded body: --ui-sunken background + top border, one bordered roles list,
+// separate job cards (CTC green, status/date as one sentence, accent-tinted
+// "Placed students" button) and the offer-window footnote.
+// Plus Jakarta Sans only — no monospace anywhere on this screen.
+// ============================================================================
+.company-card {
+  transition: border-color $transition-fast, box-shadow $transition-base;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
+  }
+
+  // ----- Expandable header -----
+  &__heading {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    margin: 0;
+    font-family: var(--ui-font);
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    flex: 1 1 auto;
+    min-width: 0;
+    // 12/16, not 16/20: ninety-two of these stack down the page, so four
+    // pixels off the header is 368px of scroll the reader never does.
+    padding: $space-3 $space-4;
+    border: 0;
+    border-radius: var(--ui-radius-card);
+    background: transparent;
+    font-family: var(--ui-font);
+    text-align: left;
+    cursor: pointer;
+    transition: background $transition-fast;
+
+    &:hover {
+      background: var(--ui-quiet);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  &__identity {
+    @include stack($space-1);
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__name {
+    font-family: var(--ui-font);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--ui-ink);
+    @include truncate;
+  }
+
+  // One readable sentence instead of one chip per fact:
+  // "2 jobs · Last offer 27 Sep 2026" / "2 jobs · No offers recorded"
+  &__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+    font-family: var(--ui-font);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ui-muted);
+  }
+
+  &__jobcount {
+    font-weight: 600;
+  }
+
+  &__meta-dot {
+    color: var(--ui-muted);
+  }
+
+  &__last {
+    color: var(--ui-muted);
+  }
+
+  // ----- Placed total -----
+  &__placed {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  &__placed-value {
+    font-family: var(--ui-font);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    color: var(--ui-accent);
+  }
+
+  &__placed-label {
+    margin-top: 2px;
+    font-family: var(--ui-font);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ui-muted);
+  }
+
+  &__chevron {
+    display: flex;
+    flex-shrink: 0;
+    color: var(--ui-muted);
+    transition: transform $transition-fast;
+  }
+
+  &__head[aria-expanded='true'] &__chevron {
+    transform: rotate(180deg);
+  }
+
+  // ----- Trailing action: the only door into this company's analytics -----
+  &__overview {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+    margin-right: $space-3;
+    padding: 7px 8px;
+    font-size: $fs-xs;
+    font-weight: $fw-bold;
+    color: var(--ui-accent);
+    text-decoration: none;
+    white-space: nowrap;
+    border-radius: $radius-sm;
+    transition: background $transition-fast;
+
+    &:hover {
+      background: var(--ui-accent-soft);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    // Phone: this is the ONLY route from the row into the company's own
+    // analytics screen, so it has to be a real target — 28px tall with a
+    // chevron trailing it is a mouse affordance. Padding grows, the label
+    // and the chevron do not, so the row still reads the same.
+    @include down('md') {
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+  }
+
+  // ----- Disclosure body -----
+  &__body {
+    @include stack($space-5);
+    padding: $space-4 $space-5 $space-5;
+    background: var(--ui-sunken);
+    border-top: 1px solid var(--ui-border);
+    border-radius: 0 0 var(--ui-radius-card) var(--ui-radius-card);
+    font-family: var(--ui-font);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__section {
+    @include stack($space-2-5);
+  }
+
+  // Small uppercase section headers only ("Offered roles", "Job listings")
+  &__section-title {
+    font-family: var(--ui-font);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ui-muted);
+  }
+
+  // ----- Branch / campus split: two bordered lists side by side -----
+  // Reuses the __roles / __role rows below, so it reads as the same widget
+  // as the role list instead of a second styling dialect.
+  &__breakdowns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: $space-3;
+  }
+
+  &__breakdown {
+    @include stack($space-2);
+    min-width: 0;
+  }
+
+  &__breakdown-label {
+    font-family: var(--ui-font);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ui-muted);
+  }
+
+  &__note {
+    font-family: var(--ui-font);
+    font-size: 13px;
+    color: var(--ui-muted);
+  }
+
+  // ----- Offered roles: ONE bordered list, rows divided internally -----
+  &__roles {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-nested);
+    overflow: hidden;
+  }
+
+  &__role {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding: $space-3 $space-4;
+
+    &:not(:last-child) {
+      border-bottom: 1px solid var(--ui-border-soft);
+    }
+  }
+
+  &__role-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--ui-font);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ui-ink);
+    @include truncate;
+  }
+
+  &__role-count {
+    flex-shrink: 0;
+    font-family: var(--ui-font);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ui-accent);
+    white-space: nowrap;
+  }
+
+  &__role-count-suffix {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ui-accent);
+  }
+
+  // Money in the roles list reads as a green-soft pill.
+  // (CtcChip is shared, so it is only re-skinned through this scope.)
+  &__role .ctc-chip {
+    flex-shrink: 0;
+    padding: 4px 11px;
+    background: var(--ui-green-soft);
+    border-color: transparent;
+    color: var(--ui-green);
+    font-family: var(--ui-font);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  // …but an undisclosed package is not money — it stays neutral gray.
+  &__role .ctc-chip--undisclosed {
+    background: var(--ui-pill);
+    border-color: var(--ui-border);
+    color: var(--ui-muted);
+    font-weight: 600;
+    font-style: italic;
+  }
+
+  // ----- Job listings: separate 12px cards, never one merged block -----
+  &__jobs {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__job {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: $space-3;
+    padding: $space-3 $space-4;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-nested);
+    font-family: var(--ui-font);
+  }
+
+  &__job-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--ui-font);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ui-ink);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ui-accent);
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: 2px;
+      border-radius: $radius-xs;
+    }
+  }
+
+  // One plain sentence: "₹3.6 LPA · Active · Closes 22 Sep 2026"
+  // Grows alongside the title so it sits in the middle of the row.
+  &__job-facts {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: $space-2;
+    min-width: 0;
+    font-family: var(--ui-font);
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ui-muted);
+
+    > * + *::before {
+      content: '·';
+      margin-right: $space-2;
+      color: var(--ui-muted);
+    }
+  }
+
+  // The job CTC sits inline in the sentence as bold green text…
+  &__job-facts .ctc-chip {
+    padding: 0;
+    background: none;
+    border-color: transparent;
+    color: var(--ui-green);
+    font-family: var(--ui-font);
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  // …unless there is no amount to color (undisclosed stays muted).
+  &__job-facts .ctc-chip--undisclosed {
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 600;
+    font-style: italic;
+  }
+
+  // Status badge de-boxed into the sentence (Badge is shared → scoped here)
+  &__job-facts .badge {
+    padding: 0;
+    background: none;
+    border-color: transparent;
+    font-family: var(--ui-font);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ui-muted);
+  }
+
+  &__deadline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--ui-font);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ui-muted);
+    white-space: nowrap;
+
+    svg {
+      color: var(--ui-muted);
+    }
+  }
+
+  // Soft accent-tinted "Placed students" toggle (labels unchanged)
+  &__job .btn--soft {
+    flex-shrink: 0;
+    margin-left: auto;
+    background: var(--ui-accent-soft);
+    border-color: transparent;
+    border-radius: 9px;
+    color: var(--ui-accent);
+    font-weight: 700;
+
+    &:hover:not(:disabled) {
+      background: rgba(62, 99, 221, 0.16);
+      border-color: transparent;
+      color: var(--ui-accent);
+    }
+  }
+
+  // ----- Offer window footnote -----
+  &__window {
+    padding-top: $space-3;
+    border-top: 1px solid var(--ui-border-soft);
+    font-family: var(--ui-font);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ui-muted);
+  }
+
+  @include down('sm') {
+    &__head {
+      padding: $space-3 $space-4;
+      gap: $space-2-5;
+    }
+
+    &__name {
+      font-size: 16px;
+    }
+
+    &__placed-value {
+      font-size: 20px;
+    }
+
+    &__body {
+      padding: $space-3 $space-4 $space-4;
+    }
+
+    &__job-title {
+      flex-basis: 100%;
+      margin-right: 0;
+    }
+
+    &__job .btn--soft {
+      margin-left: 0;
+    }
+  }
+}

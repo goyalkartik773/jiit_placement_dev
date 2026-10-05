@@ -1,0 +1,106 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-2;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: $radius-md;
+  font-size: $fs-base;
+  font-weight: $fw-semibold;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background $transition-fast, border-color $transition-fast, color $transition-fast,
+    box-shadow $transition-fast;
+
+  &:hover {
+    text-decoration: none;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+  }
+
+  // ----- Variants -----
+  &--primary {
+    background: $primary-fill;
+    border-color: $primary-fill;
+    color: $on-fill;
+    box-shadow: $shadow-xs;
+
+    &:hover:not(:disabled) {
+      background: $primary-hover;
+      border-color: $primary-hover;
+      color: $on-fill;
+    }
+
+    &:active:not(:disabled) {
+      background: $primary-active;
+    }
+  }
+
+  &--soft {
+    background: $primary-soft;
+    border-color: $primary-border;
+    color: $primary;
+
+    &:hover:not(:disabled) {
+      background: $primary-soft-hover;
+      color: $primary-active;
+    }
+  }
+
+  &--ghost {
+    background: $surface;
+    border-color: $border-strong;
+    color: $text-secondary;
+
+    &:hover:not(:disabled) {
+      background: $surface-muted;
+      color: $ink;
+    }
+  }
+
+  &--danger {
+    background: $danger-fill;
+    border-color: $danger-fill;
+    color: $on-fill;
+
+    &:hover:not(:disabled) {
+      background: $danger-hover;
+      border-color: $danger-hover;
+      color: $on-fill;
+    }
+  }
+
+  // ----- Sizes -----
+  &--md {
+    padding: 9px 16px;
+    font-size: $fs-base;
+  }
+
+  &--sm {
+    padding: 6px 12px;
+    font-size: $fs-sm;
+    border-radius: $radius-sm;
+  }
+
+  // ----- Phone: every button becomes a thumb target -----
+  // On desktop the sizes differ in weight, which is a pointer-precision
+  // decision; on a phone there is no pointer precision to spend, so they all
+  // settle on the 44px floor. The floor is on `.btn` itself rather than on
+  // the `--md` / `--sm` modifiers: plenty of buttons (\"View all activity\",
+  // \"Read more\", inline card actions) carry no size class at all and would
+  // otherwise stay at the ~36px padding-and-line-height they get for free.
+  // A component that genuinely needs a denser row can still out-specify this;
+  // it is left to its own author.
+  @include down('md') {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}

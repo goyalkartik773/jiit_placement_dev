@@ -1,0 +1,861 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Email notice detail — the READING PANE.
+//
+// One scroll context, top to bottom: sticky action bar, address block,
+// attachments, the email itself, then the parsed structure underneath. There
+// is deliberately no `max-height` + `overflow` anywhere in this file — the
+// old panel put the body in a `__body-scroll` box with its own scrollbar, so
+// a half-page email could sit in a three-quarter-empty pane while the wheel
+// did nothing over the text. The body is ordinary content now; the pane owns
+// the only scrollbar, which is what makes it a pane.
+//
+// The seven workspace colours are declared once on `.email-notices-page`
+// (see EmailNotices.scss) and read from here.
+// ============================================================================
+
+.nd {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+  min-width: 0;
+  font-family: var(--ui-font);
+
+  // ----- action bar -------------------------------------------------------
+  // Sticky because the pane is now the scroll container: without it, the one
+  // control that lets you leave would be one scroll away.
+  &__bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: (-$space-4) (-$space-4) (-$space-2);
+    padding: 10px var(--space-4, 16px);
+    background: var(--ews-panel);
+    border-bottom: 1px solid var(--ews-line);
+  }
+
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px 7px 9px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--ews-ink);
+    background: transparent;
+    border: 1px solid var(--ews-line);
+    border-radius: $radius-compact;
+    cursor: pointer;
+    transition: background $transition-fast, border-color $transition-fast;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--ews-ink) 5%, transparent);
+      border-color: color-mix(in srgb, var(--ews-ink) 20%, var(--ews-line));
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  &__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    color: var(--ews-muted);
+    background: transparent;
+    border: 0;
+    border-radius: $radius-tab;
+    cursor: pointer;
+    transition: color $transition-fast, background $transition-fast;
+
+    &:hover {
+      color: var(--ews-ink);
+      background: color-mix(in srgb, var(--ews-ink) 6%, transparent);
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+
+    // Filled, not outlined: a star the user asked for should read as given
+    // at a glance. The path is shared with the outline state — see Icon.tsx.
+    &.is-on {
+      color: var(--ews-accent);
+
+      svg {
+        fill: currentColor;
+      }
+    }
+  }
+
+  &__more {
+    position: relative;
+  }
+
+  &__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    min-width: 218px;
+    padding: 5px;
+    background: var(--ews-panel);
+    border: 1px solid var(--ews-line);
+    border-radius: $radius-md;
+    box-shadow: $shadow-md;
+  }
+
+  &__menu-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    color: var(--ews-ink);
+    background: transparent;
+    border: 0;
+    border-radius: $radius-sm;
+    cursor: pointer;
+    transition: background $transition-fast;
+
+    svg {
+      flex-shrink: 0;
+      color: var(--ews-muted);
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--ews-ink) 6%, transparent);
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+  }
+
+  // ----- compact header (the old key-details grid, collapsed) --------------
+  &__head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  &__eyebrow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+
+  // The classification, subdued on purpose. It is a label, not a shout: the
+  // rail already groups by it and the subject is about to say the rest.
+  &__class {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    font-size: 10.5px;
+    font-weight: 750;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ews-muted);
+    background: color-mix(in srgb, var(--ews-ink) 6%, transparent);
+    border-radius: $radius-pill;
+  }
+
+  &__conf,
+  &__company {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ews-muted);
+  }
+
+  &__company {
+    font-weight: 700;
+    color: var(--ews-ink);
+  }
+
+  &__deadline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ews-muted);
+    background: color-mix(in srgb, var(--ews-ink) 6%, transparent);
+    border-radius: $radius-pill;
+    font-variant-numeric: tabular-nums;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &.is-urgent {
+      // tint-red-ink, not --ui-red: red on red-soft is 3.84:1 and this is
+      // a 12px deadline, so it needs 4.5:1. Same rule as the card.
+      color: var(--ui-tint-red-ink);
+      background: var(--ui-red-soft);
+    }
+  }
+
+  &__subject {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--ews-ink);
+    overflow-wrap: anywhere;
+  }
+
+  // The address block — this is what makes an email read as an email.
+  &__address {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-width: 0;
+  }
+
+  &__who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 7px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__sender {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ews-ink);
+  }
+
+  &__email,
+  &__to {
+    font-size: 12.5px;
+    color: var(--ews-muted);
+    overflow-wrap: anywhere;
+  }
+
+  &__when {
+    flex-shrink: 0;
+    font-size: 12.5px;
+    // --ews-muted, not --ews-faint. The token block declares faint
+    // "chrome only — never text", and a received timestamp is text: faint
+    // measures 2.54:1 on this panel in light and 4.44:1 in dark, so it
+    // failed both themes. Muted is 4.83 / 6.8.
+    color: var(--ews-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__headline {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--ews-muted);
+    overflow-wrap: anywhere;
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ews-muted);
+    background: color-mix(in srgb, var(--ews-ink) 5%, transparent);
+    border-radius: $radius-pill;
+    overflow-wrap: anywhere;
+
+    svg {
+      flex-shrink: 0;
+    }
+  }
+
+  // ----- attachments: metadata tiles, not links ---------------------------
+  &__attachments {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    min-width: 0;
+  }
+
+  &__files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__file {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 132px;
+    padding: 9px 10px;
+    background: color-mix(in srgb, var(--ews-ink) 4%, transparent);
+    border: 1px solid transparent;
+    border-radius: $radius-compact;
+
+    &:hover {
+      border-color: var(--ews-line);
+    }
+  }
+
+  // A thumbnail-shaped tile: the file glyph over a type badge. The API has
+  // no download route, so it is inert by design rather than by omission.
+  &__file-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 9px 0 7px;
+    color: var(--ews-muted);
+  }
+
+  &__file-kind {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    // Same faint-as-text problem as `__when`: this is a label, and it is
+    // read at 9.5px, which needs 4.5:1 more than most.
+    color: var(--ews-muted);
+  }
+
+  &__file--pdf .nd__file-tile {
+    color: #c0392b;
+  }
+
+  &__file--sheet .nd__file-tile {
+    color: #1f7a4d;
+  }
+
+  &__file--doc .nd__file-tile {
+    color: var(--ews-accent);
+  }
+
+  &__file-name {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 11.5px;
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--ews-ink);
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  &__file-size {
+    font-size: 11px;
+    color: var(--ews-muted); // faint was 2.54:1 light — see __file-kind
+    font-variant-numeric: tabular-nums;
+  }
+
+  // ----- shared section chrome --------------------------------------------
+  //
+  // A hairline opens every content block. This pane has no cards inside it —
+  // it is one continuous column of prose — so without a rule the eye has no
+  // way to tell where the attachments stop and the body starts, and air alone
+  // does not separate blocks that far apart. The three classes listed are
+  // exactly the blocks that render; `__head` is deliberately not one, since
+  // the action bar already closes with its own border directly above it.
+  &__attachments,
+  &__body,
+  &__section {
+    padding-top: $space-4;
+    border-top: 1px solid var(--ews-line);
+  }
+
+  &__section {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    min-width: 0;
+  }
+
+  &__section-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  // Was 11.5 / 800 / uppercase / muted — a micro-label, which made the pane
+  // read as instrumentation rather than as a document. The reference sets a
+  // block title at heading weight and keeps the qualifier beneath it in the
+  // smaller muted voice, so the two swap roles: the title is ink at 14.5/700
+  // sentence case, and `__meta` below stays the 12px muted subtitle it has
+  // always been. Nothing else changes — the icon keeps its slot, the pills
+  // and counts still sit in the same head.
+  &__section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ews-ink);
+
+    svg {
+      flex-shrink: 0;
+      color: var(--ews-muted);
+    }
+  }
+
+  &__meta {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ews-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // ----- selection funnel ---------------------------------------------------
+  &__rounds {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__round {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  &__round-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  &__round-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ews-ink);
+  }
+
+  &__round-count {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ews-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__track {
+    height: 8px;
+    background: var(--ui-track);
+    border-radius: $radius-pill;
+    overflow: hidden;
+  }
+
+  &__fill {
+    height: 100%;
+    background: var(--ews-accent);
+    border-radius: $radius-pill;
+    transition: width $transition-fast;
+  }
+
+  &__evidence {
+    display: -webkit-box;
+    margin: 0;
+    font-size: 12px;
+    font-style: italic;
+    line-height: $lh-normal;
+    color: var(--ews-muted);
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  // ----- students ----------------------------------------------------------
+  &__student-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+
+    .search-field {
+      flex: 1 1 210px;
+      max-width: 330px;
+    }
+  }
+
+  &__statuses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__status {
+    padding: 5px 11px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ews-muted);
+    background: var(--ews-panel);
+    border: 1px solid var(--ews-line);
+    border-radius: $radius-pill;
+    cursor: pointer;
+    transition: color $transition-fast, border-color $transition-fast, background $transition-fast;
+
+    &:hover {
+      color: var(--ews-ink);
+      border-color: color-mix(in srgb, var(--ews-ink) 30%, var(--ews-line));
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+
+    &.is-on {
+      color: var(--ews-accent);
+      background: color-mix(in srgb, var(--ews-accent) 8%, var(--ews-panel));
+      border-color: transparent;
+    }
+  }
+
+  &__table-wrap {
+    max-width: 100%;
+    border: 1px solid var(--ews-line);
+    border-radius: $radius-compact;
+    overflow-x: auto;
+  }
+
+  &__table {
+    // FIXED geometry, taken from the header row rather than from whichever
+    // cell happens to hold the longest string. Under `auto` an 8-digit roll
+    // number claimed 288px and "ECE" claimed 225px while "#" got 48px —
+    // columns that no longer describe what they hold, which reads as a table
+    // that has stopped aligning. Only the name column is left unspecified, so
+    // it absorbs every spare pixel no matter which optional columns are shown.
+    //
+    // `width: 100%` + an explicit floor is the pair that makes this survive
+    // a narrow pane: the table takes every pixel on offer, but never drops
+    // below the space its own columns need. The floor is computed from the
+    // columns actually rendered — each optional one declares its own width —
+    // so a four-column roster scrolls sideways rather than squeezing
+    // "Tanishq Vijay" into a 76px column.
+    //
+    // If a browser lacks `:has()`, the optional terms read as 0px: the floor
+    // falls back to the fixed columns plus the name, which is still enough to
+    // keep them intact.
+    --nd-name: 200px;
+    width: 100%;
+    min-width: calc(
+      44px + 124px + 104px + var(--nd-name) +
+      var(--nd-program, 0px) + var(--nd-college, 0px) + var(--nd-status, 0px)
+    );
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    &:has(.nd__program-col) {
+      --nd-program: 128px;
+    }
+
+    &:has(.nd__college-col) {
+      --nd-college: 140px;
+    }
+
+    &:has(.nd__status-col) {
+      --nd-status: 120px;
+    }
+
+    th {
+      padding: 9px 12px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-align: left;
+      text-transform: uppercase;
+      color: var(--ews-muted);
+      background: var(--ews-bg);
+      border-bottom: 1px solid var(--ews-line);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 8px 12px;
+      color: var(--ews-muted);
+      border-bottom: 1px solid color-mix(in srgb, var(--ews-line) 70%, transparent);
+      // `anywhere` broke words at any character and made "Tanishq Vijay"
+      // wrap mid-surname once the name column tightened. `break-word` only
+      // breaks when the word genuinely cannot fit.
+      overflow-wrap: break-word;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    // Zebra + hover keep 1,000-row lists scannable without heavy borders.
+    tbody tr:nth-child(even) {
+      background: var(--ews-bg);
+    }
+
+    tbody tr:hover {
+      background: color-mix(in srgb, var(--ews-accent) 7%, var(--ews-panel));
+    }
+
+    // Cell modifiers: scoped under the table so they outrank `td { color }`
+    // by specificity instead of leaning on !important. The `*-col` classes
+    // carry the geometry (they are on the header cells, which is what
+    // `table-layout: fixed` measures); the plain `__roll` / `__name` classes
+    // carry the type treatment of the cell below.
+    .nd__num-col {
+      width: 44px;
+      color: var(--ews-muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nd__roll-col {
+      width: 124px;
+    }
+
+    .nd__branch-col {
+      width: 104px;
+    }
+
+    .nd__program-col {
+      width: 128px;
+    }
+
+    .nd__college-col {
+      width: 140px;
+    }
+
+    .nd__status-col {
+      width: 120px;
+    }
+
+    .nd__roll {
+      font-weight: 600;
+      color: var(--ews-ink);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nd__name {
+      font-weight: 600;
+      color: var(--ews-ink);
+      white-space: nowrap;
+    }
+
+    .nd__dash {
+      color: var(--ews-muted); // an em dash IS the value of the cell
+    }
+
+    .nd__empty-row {
+      padding: 20px 12px;
+      text-align: center;
+      color: var(--ews-muted);
+    }
+  }
+
+  &__student-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  &__showing {
+    font-size: 12px;
+    color: var(--ews-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // ----- the body ----------------------------------------------------------
+  // No card, no max-height, no overflow: this is the one place the old
+  // markup was wrong twice over.
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    min-width: 0;
+  }
+
+  &__prose {
+    // The reading measure the brief asks for. At the widths this pane
+    // actually gets (729px at 1440) it never binds — it exists for the wide
+    // screen, where an uncapped line would run past comfortable reading.
+    max-width: 820px;
+    font-size: 15.5px;
+    line-height: 1.6;
+    color: var(--ews-ink);
+    overflow-wrap: anywhere;
+  }
+
+  &__empty {
+    margin: 0;
+    font-size: 13.5px;
+    font-style: italic;
+    color: var(--ews-muted);
+  }
+
+  &__provenance {
+    margin: 0;
+    padding-top: $space-3;
+    font-size: 12px;
+    line-height: $lh-normal;
+    color: var(--ews-muted);
+    border-top: 1px solid var(--ews-line);
+    overflow-wrap: anywhere;
+  }
+
+  // ----- phone tier (≤639px) ------------------------------------------------
+  //
+  // Two floors this reading pane has to hold at phone widths:
+  //
+  //   TYPE — the classification tile, the attachment labels and the student
+  //   table's headers all sit at 9.5–11px, which is fine print on a phone.
+  //   They move to the 12px floor. The table's `th` sizes only the header
+  //   row's text: `table-layout: fixed` takes its column widths from the
+  //   `*-col` rules, so a bigger header changes no column.
+  //
+  //   TARGETS — every control in the action bar, the status filter and the
+  //   overflow menu is a thumb target here. The bar fits: Back (~80px) plus
+  //   four 44px buttons is 272px inside the 296px a 320px screen offers.
+  //
+  // Placed before the `down('sm')` block so that block's 40px override still
+  // loses to the 44px floor — both now read 44, so the two never disagree.
+  @include down('md') {
+    &__class {
+      font-size: 12px;
+    }
+
+    &__file-kind {
+      font-size: 12px;
+    }
+
+    &__file-name {
+      font-size: 12px;
+    }
+
+    &__file-size {
+      font-size: 12px;
+    }
+
+    &__table th {
+      font-size: 12px;
+    }
+
+    &__icon-btn {
+      width: 44px;
+      height: 44px;
+    }
+
+    &__back {
+      min-height: 44px;
+    }
+
+    &__status {
+      min-height: 44px;
+      padding: 10px 14px;
+    }
+
+    &__menu-item {
+      min-height: 44px;
+    }
+
+    // The student search lives inside this overlay, so it is retuned here
+    // as well as on the list pages: a 30px clear button next to a 46px
+    // field is a mis-tap waiting to happen.
+    .search-field input {
+      padding-right: 54px;
+    }
+
+    .search-field__clear {
+      width: 44px;
+      height: 44px;
+      right: 4px;
+    }
+  }
+
+  @include down('sm') {
+    gap: $space-4;
+
+    // The bar's negative margin is sized to the desktop gutter; at this
+    // width the pane is nearly full-bleed, so it meets the edges instead.
+    &__bar {
+      margin: (-$space-3) (-$space-3) (-$space-1);
+      padding: 8px $space-3;
+    }
+
+    // 34px is a comfortable target with a pointer and a thin one under a
+    // thumb. `down('sm')` is 480px, so nothing above this width moves.
+    // Restated at 44 so it matches the phone floor in the block above.
+    &__icon-btn {
+      width: 44px;
+      height: 44px;
+    }
+
+    &__back {
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+
+    &__subject {
+      font-size: 18px;
+    }
+
+    // Scoped to outrank the table rule above (same reason as the cells).
+    &__table .nd__name {
+      white-space: normal;
+    }
+
+    &__file {
+      width: calc(50% - 4px);
+    }
+  }
+}

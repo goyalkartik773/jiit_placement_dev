@@ -1,0 +1,131 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Activity — the single merged feed of everything that happened: service runs,
+// admin sign-ins and administrative actions. One row, one status, one time.
+// Deliberately quiet: no timeline rail, no replay affordance, no second copy.
+// ============================================================================
+
+.act {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  &__row {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-3;
+    padding: $space-3 0;
+    border-bottom: 1px solid var(--line);
+
+    &:last-child { border-bottom: 0; }
+  }
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: $radius-compact;
+    background: $surface-muted;
+    color: var(--muted);
+
+    &--success { background: $success-soft; color: $success; }
+    &--warning { background: $warning-soft; color: $warning; }
+    &--danger { background: $danger-soft; color: $danger; }
+    &--neutral { background: $surface-muted; color: var(--muted); }
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    flex-wrap: wrap;
+  }
+
+  &__name {
+    font-size: $fs-body-sm; // 14px
+    font-weight: $fw-semibold;
+    color: var(--ink);
+    letter-spacing: $tracking-title;
+  }
+
+  &__when {
+    margin-left: auto;
+    font-size: $fs-label;
+    color: var(--faint);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__msg {
+    margin-top: 3px;
+    font-size: $fs-body-compact; // 12.5px
+    line-height: 1.55;
+    color: $text-secondary;
+    overflow-wrap: anywhere;
+  }
+
+  &__summary {
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-size: $fs-label;
+    line-height: 1.5;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  &__view {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  &__error {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    margin-bottom: $space-3;
+    font-size: $fs-body-compact;
+    color: $danger;
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: $space-3;
+    padding-top: $space-3;
+    border-top: 1px solid var(--line);
+    margin-top: $space-1;
+  }
+
+  &__count {
+    font-size: $fs-label;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @include down(sm) {
+    &__row {
+      flex-wrap: wrap;
+    }
+
+    &__when {
+      margin-left: 0;
+      width: 100%;
+      order: 3;
+    }
+
+    &__view {
+      margin-left: calc(28px + #{$space-3});
+    }
+  }
+}

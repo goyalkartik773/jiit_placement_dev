@@ -1,0 +1,131 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Selection process timeline (spec): numbered markers on a plain rail, one
+// flat row per stage.
+//
+// It used to nest a bordered, tinted, hoverable CARD inside the panel's own
+// card — box within a box — and print the sequence twice: once in the marker
+// and again as "Stage 1:" prefixing the title. The marker now carries a
+// zero-padded number (01 → 02 → 03) and the title is the bare stage name.
+// The rail was a green → blue → grey gradient used as decoration; a single
+// hairline does the same job of saying "these are ordered", without a colour
+// ramp that means nothing.
+// ============================================================================
+.pipeline {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // Hairline joining the marker centres. top/bottom = step padding (12px)
+  // + half a 30px marker, so the rail starts and ends on a centre rather
+  // than hanging past the first and last step.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 27px;
+    bottom: 27px;
+    left: 15px;
+    width: 1px;
+    background: $border;
+  }
+
+  &__step {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: $space-4;
+    padding: $space-3 0;
+
+    // Hairline between stages: the row separator that replaces the old card
+    & + & {
+      border-top: 1px solid $surface-muted;
+    }
+  }
+
+  // Numbered circle — tone follows the stage's real status
+  &__marker {
+    @include flex-center;
+    position: relative; // makes z-index meaningful against the rail
+    z-index: 1;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    // Step markers are FILLS carrying white numerals: they use the pinned
+    // `*-fill` hues so the same white number keeps its contrast when the
+    // theme flips (the themeable `$primary` / `$warning` / `$info` are the
+    // text-coloured versions of these hues).
+    background: $primary-fill;
+    color: $on-fill;
+    font-family: $font-mono;
+    font-size: 11px;
+    font-weight: $fw-bold;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+
+    // Phone: the step number is the navigation for this section — 11px mono
+    // inside a 30px disc does not read at arm's length, and the disc grows
+    // with it so the numeral stays centred.
+    @include down('md') {
+      width: 34px;
+      height: 34px;
+      font-size: 12.5px;
+    }
+
+    &--success {
+      background: $success-strong;
+    }
+
+    &--neutral {
+      background: $surface;
+      border-color: $border-strong;
+      color: $text-secondary;
+    }
+
+    &--warning {
+      background: $warning-fill;
+    }
+
+    &--danger {
+      background: $danger-strong;
+    }
+
+    &--info {
+      background: $info-fill;
+    }
+  }
+
+  // Name and status share one line, wrapping only when the name needs the room
+  &__body {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2 $space-3;
+    min-width: 0;
+  }
+
+  &__name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: $ink;
+    overflow-wrap: anywhere;
+  }
+
+  &__more {
+    margin-top: $space-4;
+
+    &.is-open svg {
+      transform: rotate(180deg);
+    }
+
+    svg {
+      transition: transform $transition-fast; // 140ms — spec micro-interaction 120-180ms
+    }
+  }
+}

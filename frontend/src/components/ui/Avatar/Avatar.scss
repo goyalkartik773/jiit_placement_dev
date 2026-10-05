@@ -1,0 +1,67 @@
+// Soft-tinted rounded square with company initials — shared by both screens.
+// The tint is picked from the name (t0…t4) and stays soft/muted: this is the
+// only place the design system allows more than one colour.
+.ui-avatar {
+  // t0 and t2 already ride `--ui-*` tokens (which carry a dark set); t1, t3
+  // and t4 were literal light pastels, which on a dark card read as holes
+  // punched in the surface. Declared as custom properties so the SAME three
+  // pairs can be restated under `data-theme` below, deep fill / light ink —
+  // a tint is an identity, not a status, so only its luminance moves.
+  //
+  // The two ink values that are not `--ui-*` tokens were darkened from the
+  // spec's #c4437a / #b9750c: on their own soft fills those reached 4.2:1 and
+  // 3.4:1 for 15px bold initials, and AA wants 4.5:1.
+  --avatar-t1-bg: #fdeef3;
+  --avatar-t1-fg: #b02e66; // 5.5:1 on t1-bg
+  --avatar-t3-bg: #f3eefd;
+  --avatar-t3-fg: #7c4fe0; // 4.6:1 on t3-bg
+  --avatar-t4-bg: #fdf3e2;
+  --avatar-t4-fg: #8a5608; // 5.6:1 on t4-bg
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--ui-font);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  user-select: none;
+
+  &--t0 {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+  }
+
+  &--t1 {
+    background: var(--avatar-t1-bg);
+    color: var(--avatar-t1-fg);
+  }
+
+  &--t2 {
+    background: var(--ui-green-soft);
+    // --ui-tint-green-ink rather than --ui-green: on the soft green fill the
+    // lighter green only reaches 2.98:1 for the initials — AA wants 4.5:1.
+    color: var(--ui-tint-green-ink);
+  }
+
+  &--t3 {
+    background: var(--avatar-t3-bg);
+    color: var(--avatar-t3-fg);
+  }
+
+  &--t4 {
+    background: var(--avatar-t4-bg);
+    color: var(--avatar-t4-fg);
+  }
+}
+
+[data-theme='dark'] .ui-avatar {
+  --avatar-t1-bg: #2e1622;
+  --avatar-t1-fg: #ff9ec4; // 8.7:1 on the dark t1 fill
+  --avatar-t3-bg: #221a41;
+  --avatar-t3-fg: #b79aff;
+  --avatar-t4-bg: #2e2313;
+  --avatar-t4-fg: #f0b45a;
+}

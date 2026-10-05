@@ -1,0 +1,166 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.jobs-page {
+  @include stack($space-6);
+
+  // Calm design system typography — scoped here because _typography.scss
+  // forces $font-headline (IBM Plex) on headings for the other screens, and
+  // the reset leaves body text on the legacy ink (#12151C instead of #1B1E27).
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--ui-font);
+    color: var(--ui-ink);
+  }
+
+  strong,
+  b {
+    color: var(--ui-ink);
+  }
+
+  // ----- Page head (eyebrow / title / count line) -----
+  .page-head__eyebrow {
+    color: var(--ui-accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  // Spec: 28–32px / 650. The legacy rule was 26px/800 — oversized and over-
+  // weighted for a title that sits above a dense grid, and 650 lets the
+  // letterforms keep their shape at -0.015em tracking without shouting.
+  .page-head__title {
+    font-size: 30px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+
+  .page-head__count {
+    font-size: 13px;
+    color: var(--ui-muted);
+  }
+
+  .page-head__refreshing {
+    color: var(--ui-accent);
+  }
+
+  // Shared pagination is styled with the legacy tokens ($primary / $border)
+  // because Superset and Email Notices use it too — retint it here only.
+  .pagination__btn {
+    border-color: var(--ui-border);
+    color: var(--ui-muted);
+
+    &:hover:not(:disabled):not(.is-active) {
+      color: var(--ui-ink);
+    }
+
+    &.is-active {
+      background: var(--ui-accent);
+      border-color: var(--ui-accent);
+      color: var(--ui-panel);
+    }
+  }
+}
+
+// ============================================================================
+// Filter panel: ONE toolbar row → legend → hint. The panel owns the surface
+// (9px radius — the jobs screen's whole radius scale is 6–9px, see the note
+// at the bottom of this file); JobsToolbar and TierLegend own their rows.
+// ============================================================================
+.jobs-filter-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: $radius-compact;
+  font-family: var(--ui-font);
+}
+
+.jobs-filter-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--ui-border-soft);
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+
+  > svg {
+    flex-shrink: 0;
+  }
+}
+
+// ----- Inline refresh-failure banner (page-head lives in styles/_utilities.scss) -----
+.jobs-page__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3;
+  padding: $space-3 $space-4;
+  background: var(--ui-red-soft);
+  border: 1px solid rgba(213, 72, 75, 0.35);
+  border-radius: $radius-compact;
+  color: var(--ui-red);
+  font-size: $fs-sm;
+  font-weight: 600;
+
+  > span {
+    flex: 1;
+    min-width: 240px;
+  }
+
+  // The dimmed list sits below the banner with its own gap
+  .job-list {
+    flex-basis: 100%;
+    margin-top: $space-3;
+  }
+}
+
+// ----- Phone: the refine hint is still a caption, so it holds the 12px floor
+// and lines its padding up with the toolbar's 14px phone gutter. -----
+@include down('md') {
+  .jobs-filter-hint {
+    padding: 10px 14px 12px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+}
+
+// ============================================================================
+// Radius system — 6 to 9px everywhere on this screen.
+// `--ui-radius-card` (16px) / `--ui-radius-panel` (14px) are the shared calm-
+// system defaults and still govern Placements, Analytics and Email Notices;
+// the jobs screens tighten to a 6–9px scale so a grid of nine cards reads as
+// one surface rather than a stack of pillows. Scoped to `.jobs-page` rather
+// than changed globally, so this is a jobs decision and not a silent edit to
+// every other screen.
+//   9px  cards, panel, banner   ($radius-compact)
+//   8px  fields, inner blocks   ($radius-tab)
+//   6px  chips, badges          ($radius-sm)
+//   pill dots, pills            (unchanged — a pill is not a radius choice)
+// ============================================================================
+.jobs-page {
+  .pagination {
+    border-radius: $radius-compact;
+  }
+
+  // Micro-interactions: everything that reacts does it in 140ms. The shared
+  // $transition-base is 200ms, which reads as lag on a hover that only moves
+  // 2px — 120–180ms is the window where the response feels simultaneous with
+  // the pointer without being abrupt.
+  .job-card,
+  .job-list,
+  .jobs-toolbar select,
+  .jobs-toolbar input {
+    transition-duration: 140ms;
+  }
+}

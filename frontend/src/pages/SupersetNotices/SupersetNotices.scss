@@ -1,0 +1,148 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.superset-notices-page {
+  @include stack($space-5);
+
+  &__intro {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 0;
+    padding: 10px 14px;
+    font-family: var(--ui-font);
+    font-size: 13px;
+    line-height: $lh-normal;
+    color: var(--ui-muted);
+    background: var(--ui-quiet);
+    border: 1px solid var(--ui-border-soft);
+    border-radius: var(--ui-radius-nested);
+  }
+
+  &__intro-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: $fw-bold;
+    color: var(--ui-accent);
+    text-decoration: none;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+  }
+
+  // ----- Search row: rounded, bordered, no shadow -----
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding: $space-3 $space-4;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-card);
+  }
+
+  // ----- Inline refresh-failure banner -----
+  &__banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-3;
+    padding: $space-3 $space-4;
+    background: $warning-soft;
+    border: 1px solid $warning-border;
+    border-radius: $radius-md;
+    font-size: $fs-sm;
+    color: $warning;
+
+    > span {
+      flex: 1;
+      min-width: 240px;
+    }
+  }
+
+  // ----- Result list -----
+  &__list {
+    @include stack($space-4);
+    transition: opacity $transition-base;
+
+    &.is-refreshing {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+  }
+
+  @include down('md') {
+    &__toolbar {
+      padding: $space-3 $space-4;
+    }
+
+    &__toolbar .search-field {
+      flex-basis: 100%;
+    }
+
+    &__banner > span {
+      flex-basis: 100%;
+      min-width: 0;
+    }
+  }
+}
+
+// ============================================================================
+// Phone tier (≤639px).
+//
+// The screen itself is already a single column at this width; what is left
+// is the small print and the small targets: the shared page eyebrow is 11px
+// (fine print on a phone), the intro's destination link is a 20px strip of
+// text rather than something a thumb can hit, and the shared Pagination and
+// SearchField ship 34px / 30px controls tuned for a pointer. Both shared
+// components are restyled HERE, scoped to this page, because they belong to
+// screens this pass does not own.
+// ============================================================================
+@include down('md') {
+  .superset-notices-page {
+    // Scoped so the other screens sharing `.page-head` keep their own size.
+    .page-head__eyebrow {
+      font-size: 12px;
+    }
+
+    // A real destination, not a word in a sentence: 16px of padding bought
+    // back with an equal negative margin grows the hit area past 44px while
+    // leaving the line the sentence sits on exactly where it was — for a
+    // baseline-aligned flex item the two cancel, which is the same trick the
+    // notice card uses on its READ MORE.
+    &__intro-link {
+      padding: 16px 8px;
+      margin: -16px -8px;
+    }
+
+    .pagination__btn {
+      min-width: 44px;
+      height: 44px;
+    }
+
+    .pagination__size select {
+      min-height: 44px;
+    }
+
+    .search-field input {
+      padding-right: 54px;
+    }
+
+    .search-field__clear {
+      width: 44px;
+      height: 44px;
+      right: 4px;
+    }
+  }
+}
