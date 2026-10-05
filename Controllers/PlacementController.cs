@@ -9,6 +9,7 @@ namespace JIITPlacement.Controllers
     /// Public, read-only dashboard APIs (same { status, Message, Data } envelope
     /// as the job APIs):
     ///   GET /api/placements/company-wise?page&amp;pageSize&amp;search
+    ///   GET /api/placements/students?page&amp;pageSize&amp;search
     ///   GET /api/placements/branch-stats
     ///   GET /api/placements/jobs/{jobId}/placed-students
     ///
@@ -63,6 +64,51 @@ namespace JIITPlacement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to load company-wise placements");
+                response.status = false;
+                response.Message = "Error: " + ex.Message;
+                return StatusCode(500, response);
+            }
+        }
+
+        /// <summary>
+        /// GET /api/placements/students - the student directory. One row per
+        /// STUDENT (their offers ride along as an array) so a name / roll /
+        /// email search can never split one person across two pages.
+        /// </summary>
+        [HttpGet("placements/students")]
+        public ActionResult SearchStudents(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string search = "")
+        {
+            var response = new Common.ReturnResponse();
+            try
+            {
+                page = Math.Max(page, 1);
+                pageSize = Math.Min(Math.Max(pageSize, 1), 100);
+                search = (search ?? string.Empty).Trim();
+
+                DataTable dt = _dataEntity.ExecuteDataTableFN(
+                    "fn_api_select_student_search_v1", page, pageSize, search);
+
+                if (dt.Rows.Count > 0)
+                {
+                    string json = dt.Rows[0][0].ToString();
+                    var result = Common.ParseJson(json);
+                    response.status = true;
+                    response.Message = "Students fetched successfully";
+                    response.Data = result;
+                    return Ok(response);
+                }
+
+                response.status = true;
+                response.Message = "No students found";
+                response.Data = null;
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to search students");
                 response.status = false;
                 response.Message = "Error: " + ex.Message;
                 return StatusCode(500, response);
