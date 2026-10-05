@@ -29,21 +29,13 @@ import './Analytics.scss';
  * No colour literal is declared on this page.
  */
 
-type TabId = 'branches' | 'companies' | 'distribution' | 'timeline' | 'on-campus';
+type TabId = 'branches' | 'companies' | 'distribution' | 'timeline';
 
 const TABS: TabDescriptor[] = [
   { id: 'branches', label: 'Branches', icon: 'layers' },
   { id: 'companies', label: 'Companies', icon: 'building' },
   { id: 'distribution', label: 'Distribution', icon: 'chart' },
   { id: 'timeline', label: 'Timeline', icon: 'calendar' },
-  {
-    id: 'on-campus',
-    label: 'On campus',
-    icon: 'pin',
-    disabled: true,
-    badge: 'soon',
-    title: 'On-campus placements are not separated in the feed yet.',
-  },
 ];
 
 export function Analytics() {
@@ -184,12 +176,6 @@ export function Analytics() {
         return <DistributionTab data={data} />;
       case 'timeline':
         return <TimelineTab data={data} />;
-      case 'on-campus':
-        return (
-          <p className="analytics-empty-note">
-            On-campus placements are not separated in the feed yet — this view is coming soon.
-          </p>
-        );
       case 'branches':
       default:
         return <BranchesTab data={data} />;
