@@ -1,0 +1,36 @@
+# Build context for `backend/Dockerfile` (context = repository root, because the
+# image needs backend/ *and* services/placement_pipeline/).
+
+# --- VCS / tooling -----------------------------------------------------------
+.git
+**/.git
+**/node_modules
+**/dist
+**/bin
+**/obj
+**/.vs
+**/.vscode
+**/.idea
+**/*.user
+
+# --- secrets: never bake a local env file or the local appsettings into image
+**/.env
+**/.env.*
+!**/.env.example
+backend/appsettings.json
+services/placement_pipeline/.env
+
+# --- generated / runtime data (documents are a volume, never copied) ---------
+docs/
+frontend/
+**/logs/
+**/reports/
+**/data/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/
+**/.imap_watcher.lock
+**/.imap_watcher_status.json
+**/.imap_watcher.stop
+**/.imap_watcher.reconcile
