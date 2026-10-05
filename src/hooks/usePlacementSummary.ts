@@ -195,7 +195,16 @@ export function summarize(rows: CompanyRow[], companiesTotal: number): Placement
     .sort((a, b) => disclosedPackage(b) - disclosedPackage(a));
   const byRecent = [...unique]
     .filter((row) => row.lastplacedat && row.placedstudents > 0)
-    .sort((a, b) => Date.parse(b.lastplacedat!) - Date.parse(a.lastplacedat!));
+    // `lastplacedat` is the arrival of the newest congratulation mail, so a
+    // batch of companies confirmed by the SAME message legitimately ties. Sort
+    // the tie deterministically (headcount, then name) instead of leaving the
+    // order to whatever order the paged feed happened to return.
+    .sort(
+      (a, b) =>
+        Date.parse(b.lastplacedat!) - Date.parse(a.lastplacedat!) ||
+        (Number(b.placedstudents) || 0) - (Number(a.placedstudents) || 0) ||
+        a.company.localeCompare(b.company),
+    );
 
   return {
     companiesTotal,
