@@ -67,6 +67,15 @@
     letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
 
+    // Phone: the step number is the navigation for this section — 11px mono
+    // inside a 30px disc does not read at arm's length, and the disc grows
+    // with it so the numeral stays centred.
+    @include down('md') {
+      width: 34px;
+      height: 34px;
+      font-size: 12.5px;
+    }
+
     &--success {
       background: $success-strong;
     }

@@ -125,3 +125,12 @@
     font-size: 26px;
   }
 }
+
+// Phone: the eyebrow is a `$fs-2xs` (11px) caps label, which is a desktop
+// size — 12px is the floor for this tier and the tracking already separates
+// the letters, so nothing else about it changes.
+@include down('md') {
+  .page-header__eyebrow {
+    font-size: $fs-xs;
+  }
+}

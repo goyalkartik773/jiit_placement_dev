@@ -189,3 +189,15 @@
     color: var(--ews-muted);
   }
 }
+
+// Phone tier (≤639px): the row's meta line is set at 9.5–11px, which is
+// fine print on a phone — the classification, the deadline and the relative
+// time all move to the 12px floor the rest of the notice screens hold.
+@include down('md') {
+  .nrow__class,
+  .nrow__deadline,
+  .nrow__when,
+  .nrow__revised {
+    font-size: 12px;
+  }
+}

@@ -24,15 +24,22 @@
   // page prints its own <h1>, so a desktop bar had nothing left to say except
   // repeat it. Below 640px the rail is a closed drawer, so the bar takes over
   // the two things it hides: the menu button and the mark.
+  //
+  // It is the ONLY chrome on a phone, so it is sized like one: 56px of content
+  // (the 56–64 band a mobile app header sits in), pinned with `position:
+  // sticky`, and pushed clear of the notch / Dynamic Island by
+  // `env(safe-area-inset-top)` — which only resolves to a non-zero value
+  // because `index.html` asks for `viewport-fit=cover`. The translucent panel
+  // + blur keeps page content readable as it scrolls underneath.
   &__bar {
     position: sticky;
     top: 0;
     z-index: 30;
     display: none;
     align-items: center;
-    gap: 12px;
-    min-height: 54px;
-    padding: 0 $space-4;
+    gap: 10px;
+    min-height: calc(56px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) $space-4 0;
     background: color-mix(in srgb, var(--ui-panel) 92%, transparent);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--ui-border);
@@ -64,16 +71,18 @@
   }
 
   // The bar only renders below the drawer breakpoint, so the button needs no
-  // visibility rule of its own — it inherits the bar's.
+  // visibility rule of its own — it inherits the bar's. 44×44 is the smallest
+  // comfortable thumb target, and the bar is tall enough to hold one without
+  // growing: a 36px control is a mouse target, not a touch one.
   &__menu {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     flex-shrink: 0;
     border: 1px solid var(--ui-border);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--ui-panel);
     color: var(--ui-ink);
     cursor: pointer;
@@ -86,9 +95,21 @@
       outline: 2px solid var(--ui-accent);
       outline-offset: 2px;
     }
+
+    // No `:active` transform on the touch path — a control that shrinks under
+    // the thumb reads as a mis-tap. The background step is the feedback.
+    @include down('md') {
+      &:active {
+        background: var(--ui-accent-soft);
+        color: var(--ui-accent);
+      }
+    }
   }
 
   // ----- Scrim behind the open drawer -----
+  // `overscroll-behavior: contain` stops a drag that starts on the scrim from
+  // scrolling the page underneath it — on a phone the uncovered strip beside
+  // the drawer is the easiest place to brush by accident.
   &__scrim {
     position: fixed;
     inset: 0;
@@ -97,6 +118,7 @@
     padding: 0;
     background: rgba(17, 20, 28, 0.42);
     cursor: pointer;
+    overscroll-behavior: contain;
     animation: client-scrim-in 160ms ease;
   }
 }
@@ -108,8 +130,12 @@
   margin: 0 auto;
   padding: $space-7 $space-6 $space-10;
 
+  // Phone gutters are 16px either side (the one number the mobile spec
+  // fixes), and the last screenful has to clear the home indicator —
+  // `env(safe-area-inset-bottom)` is 0 on every device without one, so this
+  // is a no-op on desktop and tablets.
   @include down('md') {
-    padding: $space-5 $space-4 $space-8;
+    padding: $space-5 $space-4 calc(#{$space-8} + env(safe-area-inset-bottom));
   }
 }
 

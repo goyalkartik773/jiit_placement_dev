@@ -72,7 +72,15 @@
   .toast-region {
     right: $space-3;
     left: $space-3;
-    bottom: $space-3;
+    // Above the home indicator: a toast parked under it is a toast nobody
+    // can dismiss. `env()` is 0 without one, so desktop is untouched.
+    bottom: calc(#{$space-3} + env(safe-area-inset-bottom));
     max-width: none;
+  }
+
+  .toast__close {
+    width: 44px;
+    height: 44px;
+    margin: -6px -6px -6px 0; // keeps the toast's visual padding intact
   }
 }

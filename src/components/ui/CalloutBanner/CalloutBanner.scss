@@ -134,4 +134,13 @@
       padding-left: calc(42px + #{$space-4}); // badge + gap, so it aligns
     }
   }
+
+  // Phone: the eyebrow is 11.5px caps — a desktop size. 12px is the floor for
+  // this tier, and the statement and figure beside it are far larger, so the
+  // step does not disturb the strip's hierarchy.
+  @include down('md') {
+    &__eyebrow {
+      font-size: $fs-xs;
+    }
+  }
 }

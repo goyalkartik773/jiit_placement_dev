@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { BrandMark } from '../../common/BrandMark/BrandMark';
 import { Icon } from '../../common/Icon/Icon';
@@ -28,6 +28,33 @@ import './MainLayout.scss';
 export function MainLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const menuRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+
+  // Focus goes back where it came from. The drawer moves focus into itself
+  // (ClientSidebar), so without this a closed drawer strands the reader on
+  // <body> at the top of the document and the next Tab starts over.
+  useEffect(() => {
+    if (drawerOpen) {
+      wasOpen.current = true;
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    menuRef.current?.focus();
+  }, [drawerOpen]);
+
+  // The drawer is fixed over the page but only covers part of it, so a drag
+  // on the visible strip would scroll the content underneath — the classic
+  // "my menu closed itself while I was reading it" accident. Locking the
+  // document while it is open costs one class and is undone on close; see
+  // `body.is-nav-locked` in _utilities.scss for why it is not an inline
+  // style (a dialog's `useDialogFocus` owns that value and restores it).
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    document.body.classList.add('is-nav-locked');
+    return () => document.body.classList.remove('is-nav-locked');
+  }, [drawerOpen]);
 
   return (
     <div className="client-shell">
@@ -43,6 +70,7 @@ export function MainLayout() {
       <div className="client-shell__body">
         <div className="client-shell__bar">
           <button
+            ref={menuRef}
             type="button"
             className="client-shell__menu"
             aria-label="Open navigation"

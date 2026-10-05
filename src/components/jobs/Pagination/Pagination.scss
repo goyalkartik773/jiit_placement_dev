@@ -113,9 +113,41 @@
     flex-direction: column;
     align-items: stretch;
     text-align: center;
+    // Inside the 16px page gutter the block is already narrow; 16px of its own
+    // padding keeps the summary line off the border without stealing a column
+    // from the page buttons.
+    gap: $space-3;
+    padding: $space-3;
 
     &__controls {
       justify-content: center;
+      gap: $space-3 $space-4;
+    }
+
+    // 44px floor for every page / prev / next target. `wrap` is what keeps the
+    // window (up to five numbers + two ellipses + prev + next) inside a 328px
+    // line instead of pushing the document sideways.
+    &__pages {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    &__slot {
+      flex-shrink: 0;
+    }
+
+    &__btn {
+      min-width: 44px;
+      height: 44px;
+    }
+
+    &__size {
+      justify-content: center;
+
+      select {
+        min-height: 44px;
+        padding: 8px 30px 8px 10px;
+      }
     }
   }
 }

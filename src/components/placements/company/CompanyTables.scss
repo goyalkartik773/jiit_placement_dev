@@ -75,6 +75,15 @@
     border-bottom: 1px solid var(--ui-border);
   }
 
+  // Phone: the column header is how a horizontally-scrolled table stays
+  // legible — 11px uppercase did not survive the scroll. Declared after the
+  // base rule on purpose: same specificity, so source order decides.
+  @include down('md') {
+    thead th {
+      font-size: 12px;
+    }
+  }
+
   tbody {
     th,
     td {
@@ -208,6 +217,14 @@
 
     &:focus-visible {
       @include focus-ring;
+    }
+
+    // Phone: "View all activity" is the only door to the full roster from
+    // this panel and it sits at the foot of the card — 35px tall is a mouse
+    // affordance. Padding grows; the label and its weight do not.
+    @include down('md') {
+      min-height: 44px;
+      padding: 12px 14px;
     }
   }
 

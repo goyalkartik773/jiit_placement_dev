@@ -556,3 +556,76 @@
     display: none;
   }
 }
+
+// ============================================================================
+// PHONE — the ≤639px tier (360–430px portrait is the target).
+//
+// Presentation only; every figure, label and chart stays exactly what it is at
+// ≥640px. Three jobs, in the order a reader meets them:
+//
+//   1. TYPE FLOOR — no string under 12px, section titles up to the 18px rung,
+//      and the scope banner's paragraph up to a proper 14px reading size.
+//   2. TAP FLOOR — the chips, segmented toggles, the year select and the
+//      "Open Company-Wise Placement" link all take a 44px hit box.
+//   3. CHART LEGIBILITY — the axis labels are SVG text, so they take the same
+//      12px floor; the unit captions move with them (see below).
+//
+// The tab strip is not touched: `.ui-tabbar__tab` already carries a 44px
+// minimum height for this tier, globally.
+// ============================================================================
+@include down('md') {
+  // ----- 1. Type floor -----
+  .analytics-controls__label,
+  .branch-card__figure dt,
+  .branch-card__visual-note {
+    font-size: $fs-xs;
+  }
+
+  // Section title: 16px is a desktop size; at phone width it reads as body
+  // copy beside a 12.5px caption.
+  .analytics-chart__title {
+    font-size: $fs-lg;
+  }
+
+  .analytics-multiple__title {
+    font-size: $fs-body-sm;
+  }
+
+  // The one real paragraph on the screen.
+  .analytics-banner p {
+    font-size: $fs-body-sm;
+    line-height: 1.55;
+  }
+
+  // The chart's tick and unit captions live in SVG text, which has no
+  // breakpoint of its own — this is the only place they can be raised.
+  .analytics-chart__axis,
+  .analytics-chart__axis--x {
+    font-size: $fs-xs;
+  }
+
+  // Both charts put this caption at the Y axis with `text-anchor: end`, so a
+  // 12px uppercase "students / offers" would start left of the SVG's edge and
+  // be cut off by the viewport (at 10.5px it was already tight). Starting it
+  // at its own x keeps it inside the chart's top margin band — that band is
+  // empty at every width, above the plot, so nothing is covered either. The
+  // right-hand "LPA" caption is already `start`-anchored, so it is unaffected.
+  .analytics-chart__axis-unit {
+    font-size: $fs-xs;
+    letter-spacing: 0.04em;
+    text-anchor: start;
+  }
+
+  // ----- 2. Tap floor -----
+  // The chip is `inline-flex` and the segmented toggles are buttons, so a
+  // min-height centres their labels rather than pushing them off the pill.
+  .analytics-chip,
+  .analytics-seg,
+  .analytics-select {
+    min-height: 44px;
+  }
+
+  .analytics-chart__more {
+    min-height: 44px;
+  }
+}

@@ -131,6 +131,17 @@
     --co-gap: 8px;
     --co-gutter: 26px;
   }
+
+  // Phone: the axis tick, the printed value and the category label are the
+  // chart's entire content — at 11px they stopped being readable long before
+  // the chart stopped being useful. 12px keeps the 3-line clamp working.
+  @include down('md') {
+    &__tick,
+    &__value,
+    &__label {
+      font-size: 12px;
+    }
+  }
 }
 
 // ---------------------------------------------------------------- horiz bars
@@ -196,6 +207,14 @@
   @include down('sm') {
     grid-template-columns: minmax(60px, 40%) minmax(0, 1fr) auto;
     gap: $space-2;
+  }
+
+  // Phone: the share percentage is data, not chrome — 11px is too small to
+  // read one-handed, and it sits next to a 14px value which already reads.
+  @include down('md') {
+    &__share {
+      font-size: 12px;
+    }
   }
 }
 

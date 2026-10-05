@@ -143,6 +143,23 @@
     gap: 14px;
   }
 
+  // ----- phone tier (≤639px): the way out has to be a thumb-sized thing,
+  // and the label above the subject has to be readable, not fine print -----
+  @include down('md') {
+    &__eyebrow {
+      font-size: 12px;
+    }
+
+    // 34px is a comfortable pointer target and a thin one under a thumb;
+    // this is the control that gets a reader back to the list, so it takes
+    // the full 44px floor across the whole phone tier (≤639), not just the
+    // bottom-sheet width below.
+    &__close {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
   @include down('sm') {
     &__panel {
       top: auto;
@@ -153,6 +170,12 @@
       max-width: none;
       max-height: 92vh;
       border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
+      // The sheet sits ON the bottom edge, so its scroll box would put the
+      // last line of a notice under the home indicator. The inset is the
+      // sheet's own padding — panel-coloured, inside the border — which
+      // means the closing line clears the indicator without ever adding a
+      // second scroll context. 0 on every device that has no indicator.
+      padding-bottom: env(safe-area-inset-bottom);
     }
 
     // Matches the `-$space-3` bleed `EmailNoticeDetail` gives its action
@@ -163,11 +186,6 @@
 
     &__head {
       padding: 8px $space-3;
-    }
-
-    &__close {
-      width: 40px;
-      height: 40px;
     }
   }
 }

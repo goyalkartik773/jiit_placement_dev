@@ -24,12 +24,13 @@
     letter-spacing: $tracking-caps;
     text-decoration: none;
 
-    @include down('sm') {
+    @include down('md') {
       // 18px of uppercase text is a fine link where a cursor lands and a
-      // poor one where a thumb does. Same 40px floor the jobs toolbar
-      // steps up to at this width; padding rather than min-height so the
-      // whole inline-flex box — icon included — is the target.
-      padding: 11px 0;
+      // poor one where a thumb does. `min-height` is the 44px floor the whole
+      // phone tier settles on; padding rather than line-height so the box —
+      // icon included — is the target, without the label moving.
+      min-height: 44px;
+      padding: 12px 0;
     }
 
     svg {
@@ -354,5 +355,38 @@
 
   .job-header__posted {
     display: none; // least-critical badge on narrow screens
+  }
+}
+
+// ============================================================================
+// PHONE (≤639px): BACK → company → role → status → key info → action.
+// The structure above already reads in that order once the bar collapses, so
+// this is type and target only: the two 11px captions step up to the 12px
+// floor, the summary becomes body copy, the status badge stops being 11px,
+// and every thumb target holds 44px.
+// ============================================================================
+@include down('md') {
+  .job-header {
+    gap: $space-5;
+
+    &__role-label,
+    &__deadline-label {
+      font-size: 12px;
+    }
+
+    // A summary is the description's opening paragraph, not a caption.
+    &__summary {
+      font-size: $fs-body-sm;
+    }
+
+    &__deadline {
+      padding: $space-4;
+    }
+
+    // The status badge ships at 11px (Badge's own default) — below the phone
+    // floor on the one label that carries the page's most important state.
+    .badge {
+      font-size: 12px;
+    }
   }
 }

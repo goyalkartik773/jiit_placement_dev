@@ -97,3 +97,52 @@
     }
   }
 }
+
+// ============================================================================
+// Phone tier (≤639px).
+//
+// The screen itself is already a single column at this width; what is left
+// is the small print and the small targets: the shared page eyebrow is 11px
+// (fine print on a phone), the intro's destination link is a 20px strip of
+// text rather than something a thumb can hit, and the shared Pagination and
+// SearchField ship 34px / 30px controls tuned for a pointer. Both shared
+// components are restyled HERE, scoped to this page, because they belong to
+// screens this pass does not own.
+// ============================================================================
+@include down('md') {
+  .superset-notices-page {
+    // Scoped so the other screens sharing `.page-head` keep their own size.
+    .page-head__eyebrow {
+      font-size: 12px;
+    }
+
+    // A real destination, not a word in a sentence: 16px of padding bought
+    // back with an equal negative margin grows the hit area past 44px while
+    // leaving the line the sentence sits on exactly where it was — for a
+    // baseline-aligned flex item the two cancel, which is the same trick the
+    // notice card uses on its READ MORE.
+    &__intro-link {
+      padding: 16px 8px;
+      margin: -16px -8px;
+    }
+
+    .pagination__btn {
+      min-width: 44px;
+      height: 44px;
+    }
+
+    .pagination__size select {
+      min-height: 44px;
+    }
+
+    .search-field input {
+      padding-right: 54px;
+    }
+
+    .search-field__clear {
+      width: 44px;
+      height: 44px;
+      right: 4px;
+    }
+  }
+}

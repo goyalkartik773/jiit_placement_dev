@@ -49,6 +49,19 @@
     }
   }
 
+  // ----- Phone ---------------------------------------------------------------
+  // The breadcrumb is the only "back" affordance on this screen, so it needs
+  // a real target; the vertical padding grows while the horizontal padding and
+  // its negative margin stay matched, which keeps the link flush with the
+  // column beneath it. The eyebrow labels the whole screen and was at 11px.
+  @include down('md') {
+    &__crumb-link {
+      min-height: 44px;
+      padding: 12px 6px;
+      margin: -4px -6px;
+    }
+  }
+
   &__crumb-sep {
     display: inline-flex;
     color: var(--ui-faint);
@@ -94,6 +107,13 @@
     letter-spacing: $tracking-caps;
     // --ui-muted (4.9:1), not --ui-faint (2.6:1): this labels the whole screen.
     color: var(--ui-muted);
+
+    // Phone: the eyebrow names the screen the reader has landed on, and 11px
+    // uppercase did not carry that at arm's length. Declared after the base
+    // rule on purpose — same specificity, so source order decides.
+    @include down('md') {
+      font-size: 12px;
+    }
   }
 
   &__name {

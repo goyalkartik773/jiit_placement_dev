@@ -223,6 +223,49 @@
     }
   }
 
+  // ----- phone tier (≤639px) ------------------------------------------------
+  //
+  // Two things read as fine print at this width: the 10.5px classification
+  // tile and the 11.5px READ MORE. The tile goes to the 12px floor, and the
+  // control — the card's only one — goes past the 44px thumb floor the same
+  // way the desktop rule grows its hit area: padding bought back with an
+  // equal negative margin, so the meta line does not move by a pixel. 14px
+  // of it keeps the taller button inside the card's own 16px padding at
+  // ≤479.
+  //
+  // `margin-left: auto` is stated HERE as well as in the base rule so the
+  // control still ends the meta line at 480–639; the `down('sm')` block
+  // below still pins it left under 480, where the line is too narrow to
+  // spare the gap.
+  @include down('md') {
+    &__class {
+      // Never let a long classification claim a whole line it cannot fit.
+      flex-shrink: 1;
+      font-size: 12px;
+    }
+
+    &__revised {
+      font-size: 12px;
+    }
+
+    // A sender is content, not chrome: ellipsising it hides exactly the
+    // thing a reader checks before opening a notice. `anywhere` keeps a
+    // long address inside the card now that the box no longer clips it.
+    &__sender {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+    }
+
+    &__read {
+      margin: -14px -8px -14px auto;
+      padding: 14px 8px;
+      min-height: 44px;
+      font-size: 12px;
+    }
+  }
+
   @include down('sm') {
     padding: $space-4;
     gap: $space-2-5;

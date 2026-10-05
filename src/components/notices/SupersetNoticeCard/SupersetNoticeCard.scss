@@ -169,6 +169,38 @@
     overflow-wrap: anywhere;
   }
 
+  // ----- phone tier (≤639px) ------------------------------------------------
+  //
+  // The tag is 11.5px fine print above this width, and "Read more" is this
+  // card's ONLY control — at 23px tall it is a mouse target, not a thumb
+  // one. Padding bought back with an equal negative margin (the same idea
+  // as the desktop rule, at 3px) takes it past 44px without moving the meta
+  // line, because for a baseline-aligned flex item the padding and the
+  // negative margin cancel exactly.
+  //
+  // `margin-left: auto` is restated here so the control still ends the meta
+  // line at 480–639; the `down('sm')` block below pins it left under 480.
+  @include down('md') {
+    &__tag {
+      font-size: 12px;
+    }
+
+    // Content, not chrome: a long author name wraps instead of being cut.
+    &__author {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+    }
+
+    &__hint {
+      margin: -14px -8px -14px auto;
+      padding: 14px 8px;
+      min-height: 44px;
+      font-size: 12px;
+    }
+  }
+
   @include down('sm') {
     padding: $space-4;
 

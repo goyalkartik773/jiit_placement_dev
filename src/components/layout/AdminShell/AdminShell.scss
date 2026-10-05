@@ -109,6 +109,18 @@
       outline: 2px solid $term-cmd;
       outline-offset: 1px;
     }
+
+    // Phone: these are the console's primary navigation and they were 33px
+    // tall with an 11.5px label — well under a thumb. Padding grows (the
+    // link already had `white-space: nowrap`, so the label keeps its size
+    // and the row just gets tappable).
+    @include down('md') {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 10px 14px;
+      font-size: 12px;
+    }
   }
 
   // ----- Live API readout -----

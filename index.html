@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      `viewport-fit=cover` lets the layout extend under the notch /
+      Dynamic Island and the home-indicator area so the CSS below can pad
+      for it with `env(safe-area-inset-*)`. Without it the browser insets
+      the whole page itself and every fixed bar sits below the safe area
+      anyway. No `maximum-scale` / `user-scalable=no`: blocking zoom is an
+      accessibility failure, and iOS only auto-zooms inputs that are under
+      16px — those are sized in the mobile breakpoints instead.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="JIIT Placement Management System — posted opportunities, eligibility and documents." />
     <title>JIIT Placement · Jobs</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

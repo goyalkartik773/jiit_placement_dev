@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { BrandMark } from '../../common/BrandMark/BrandMark';
 import { Icon, type IconName } from '../../common/Icon/Icon';
@@ -68,9 +68,9 @@ interface ClientSidebarProps {
  * Left navigation rail of the client shell.
  *
  * Layout by viewport:
- *   ≥1024px  full rail — product mark, labelled groups
- *   768–1023 icon-only rail (labels collapse, `title` keeps the meaning)
- *   <768px   off-canvas drawer opened by the hamburger in the bar
+ *   ≥860px     full rail — product mark, labelled groups
+ *   640–859px  icon-only rail (labels collapse, `title` keeps the meaning)
+ *   <640px     off-canvas drawer opened by the hamburger in the bar
  *
  * Active state is the accent treatment: soft accent background, accent text
  * and a 3px accent bar on the item's left edge. `NavLink` also writes
@@ -78,14 +78,72 @@ interface ClientSidebarProps {
  */
 export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
   const { pathname } = useLocation();
+  const navRef = useRef<HTMLElement>(null);
 
   // A drawer must never outlive the navigation that opened it.
   useEffect(() => onClose(), [pathname, onClose]);
 
+  // Focus follows the drawer, not the button behind the scrim. Leaving focus
+  // on the trigger means a screen reader keeps announcing "Open navigation,
+  // expanded" while the reader is looking at the links, and Tab walks the
+  // page that is supposed to be modal. The container takes the focus (it is
+  // `tabIndex={-1}`, so it is announced as a region and is not itself a stop)
+  // rather than the first link, which would be mistaken for "the current
+  // page" on every single open.
+  //
+  // Two frames, not one: the drawer's closed state is `visibility: hidden`
+  // and the open class only *starts* the transition that reveals it, so a
+  // focus() issued in the same tick as the commit lands on an element the
+  // browser still considers hidden — and a hidden element silently refuses
+  // focus, with no error to say so. Two frames is ~32ms; a focus that never
+  // arrives is the thing worth waiting for.
+  useEffect(() => {
+    if (!open) return undefined;
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => navRef.current?.focus());
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, [open]);
+
+  // Modal means modal: the scrim already blocks the pointer, so Tab is the
+  // only way a reader gets behind it. This keeps the cycle inside the drawer
+  // (shift+Tab from the first stop wraps to the last) and pulls focus back if
+  // something outside stole it, without making the drawer's own container a
+  // tab stop.
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const root = navRef.current;
+      if (!root) return;
+      const stops = Array.from(
+        root.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+      ).filter((el) => el.getClientRects().length > 0);
+      if (stops.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inside = !!active && root.contains(active);
+      if (event.shiftKey) {
+        if (!inside || active === first || active === root) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!inside || active === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -93,6 +151,8 @@ export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
 
   return (
     <nav
+      ref={navRef}
+      tabIndex={-1}
       className={['client-nav', open ? 'is-open' : ''].filter(Boolean).join(' ')}
       aria-label="Primary"
     >

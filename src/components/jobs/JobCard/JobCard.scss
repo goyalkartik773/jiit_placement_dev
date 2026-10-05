@@ -359,4 +359,117 @@
       text-decoration: underline;
     }
   }
+
+  // ==========================================================================
+  // PHONE (≤639px) — the card has to read in about two seconds:
+  //   company + role → package → location + eligibility → deadline → CTA.
+  //
+  // Three things the desktop row cannot do at 360px: the package column (45%
+  // of the card) squeezed the company/role into ~100px and ellipsised both;
+  // the footer's 94×20 "View details" was a mouse target; and two of the
+  // smallest labels on the screen (10px / 10.5px) were carrying real
+  // information. So the figure drops to its own row, the CTA becomes a full
+  // width button, and those labels step up to the 12px floor.
+  // ==========================================================================
+  @include down('md') {
+    gap: 14px;
+    padding: 16px;
+
+    // ----- 01 · deadline state — no text under 12px -----
+    &__deadline-badge {
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+
+    // ----- 02 · identity owns line one, the figure line two -----
+    &__hero {
+      flex-wrap: wrap;
+      row-gap: 12px;
+    }
+
+    // Avatar (42px) + the 12px column gap is exactly 54px of line one, so the
+    // text block's basis keeps them together and the package wraps below.
+    &__hero-text {
+      flex: 1 1 calc(100% - 54px);
+    }
+
+    // Role and placement facts must be READ, not sampled — a location that
+    // ellipsises is a location the reader never saw.
+    &__role,
+    &__meta {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+    }
+
+    &__package-label {
+      font-size: 12px;
+    }
+
+    &__package {
+      flex: 1 1 100%;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      max-width: none;
+      padding-top: 12px;
+      border-top: 1px solid var(--ui-border-soft);
+      text-align: left;
+    }
+
+    // Full width, so a package figure or a quoted packageinfo never has to
+    // ellipsize to fit a 45% column that no longer exists.
+    &__package-value {
+      max-width: none;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    // ----- 04 · body copy at body size -----
+    &__excerpt {
+      font-size: 14px;
+      // the clamp fallback is written against the 13px desktop size
+      max-height: calc(3 * 14px * 1.55);
+    }
+
+    // ----- 05 · dates over one full-width thumb target -----
+    &__footer {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    &__cta {
+      justify-content: center;
+      gap: 6px;
+      min-height: 48px;
+      padding: 12px 16px;
+      border-radius: $radius-tab;
+      background: var(--ui-accent-solid); // white label — measured in BOTH themes
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      transition: background-color 140ms ease, color 140ms ease;
+
+      &:hover {
+        color: #ffffff;
+        text-decoration: none;
+      }
+    }
+  }
+
+  // The company link is a second route into the same detail page, so it is a
+  // control too — padded to the 44px floor, compensated with a negative
+  // margin so the card's rhythm does not move by a pixel.
+  @include down('md') {
+    &__company-name a {
+      display: inline-block;
+      padding: 12px 0;
+      margin: -12px 0;
+    }
+  }
 }

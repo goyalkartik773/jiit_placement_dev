@@ -290,6 +290,13 @@
       cursor: pointer;
       transition: border-color $transition-fast, box-shadow $transition-fast;
 
+      // Phone: this is the branch filter — the one control that changes every
+      // number below it — and 34px is a pointer-precision control. It becomes
+      // a 44px row; the label text is set by the global 16px form floor.
+      @include down('md') {
+        height: 44px;
+      }
+
       &:hover {
         border-color: var(--ui-faint);
       }
@@ -391,12 +398,19 @@
     }
 
     &__bar-students {
-      font-size: 11.5px;
+      font-size: 12px;
     }
 
+    // The old phone sizes pushed the chart labels down to 10px. They carry
+    // the offer count and the month — the two things this block exists to
+    // show — so they come up to 12px and the axis grows with them.
     &__bar-offers,
     &__bar-label {
-      font-size: 10px;
+      font-size: 12px;
+    }
+
+    &__n {
+      font-size: 12px;
     }
   }
 

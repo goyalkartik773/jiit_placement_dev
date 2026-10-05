@@ -79,3 +79,11 @@
     }
   }
 }
+
+// ----- Phone: the course count sits beside a caption title, so it holds the
+// 12px floor (it ships at $fs-2xs / 11px). -----
+@include down('md') {
+  .req-block__count {
+    font-size: 12px;
+  }
+}

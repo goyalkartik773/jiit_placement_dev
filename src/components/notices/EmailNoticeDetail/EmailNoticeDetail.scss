@@ -753,6 +753,75 @@
     overflow-wrap: anywhere;
   }
 
+  // ----- phone tier (≤639px) ------------------------------------------------
+  //
+  // Two floors this reading pane has to hold at phone widths:
+  //
+  //   TYPE — the classification tile, the attachment labels and the student
+  //   table's headers all sit at 9.5–11px, which is fine print on a phone.
+  //   They move to the 12px floor. The table's `th` sizes only the header
+  //   row's text: `table-layout: fixed` takes its column widths from the
+  //   `*-col` rules, so a bigger header changes no column.
+  //
+  //   TARGETS — every control in the action bar, the status filter and the
+  //   overflow menu is a thumb target here. The bar fits: Back (~80px) plus
+  //   four 44px buttons is 272px inside the 296px a 320px screen offers.
+  //
+  // Placed before the `down('sm')` block so that block's 40px override still
+  // loses to the 44px floor — both now read 44, so the two never disagree.
+  @include down('md') {
+    &__class {
+      font-size: 12px;
+    }
+
+    &__file-kind {
+      font-size: 12px;
+    }
+
+    &__file-name {
+      font-size: 12px;
+    }
+
+    &__file-size {
+      font-size: 12px;
+    }
+
+    &__table th {
+      font-size: 12px;
+    }
+
+    &__icon-btn {
+      width: 44px;
+      height: 44px;
+    }
+
+    &__back {
+      min-height: 44px;
+    }
+
+    &__status {
+      min-height: 44px;
+      padding: 10px 14px;
+    }
+
+    &__menu-item {
+      min-height: 44px;
+    }
+
+    // The student search lives inside this overlay, so it is retuned here
+    // as well as on the list pages: a 30px clear button next to a 46px
+    // field is a mis-tap waiting to happen.
+    .search-field input {
+      padding-right: 54px;
+    }
+
+    .search-field__clear {
+      width: 44px;
+      height: 44px;
+      right: 4px;
+    }
+  }
+
   @include down('sm') {
     gap: $space-4;
 
@@ -765,9 +834,10 @@
 
     // 34px is a comfortable target with a pointer and a thin one under a
     // thumb. `down('sm')` is 480px, so nothing above this width moves.
+    // Restated at 44 so it matches the phone floor in the block above.
     &__icon-btn {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
     }
 
     &__back {

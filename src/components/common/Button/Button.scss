@@ -1,4 +1,5 @@
 @use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
 
 .btn {
   display: inline-flex;
@@ -86,5 +87,20 @@
     padding: 6px 12px;
     font-size: $fs-sm;
     border-radius: $radius-sm;
+  }
+
+  // ----- Phone: every button becomes a thumb target -----
+  // On desktop the sizes differ in weight, which is a pointer-precision
+  // decision; on a phone there is no pointer precision to spend, so they all
+  // settle on the 44px floor. The floor is on `.btn` itself rather than on
+  // the `--md` / `--sm` modifiers: plenty of buttons (\"View all activity\",
+  // \"Read more\", inline card actions) carry no size class at all and would
+  // otherwise stay at the ~36px padding-and-line-height they get for free.
+  // A component that genuinely needs a denser row can still out-specify this;
+  // it is left to its own author.
+  @include down('md') {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
   }
 }

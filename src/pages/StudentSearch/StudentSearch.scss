@@ -259,6 +259,33 @@
 
     .search-field input {
       font-size: 16px; // iOS will not zoom a sub-16px field
+      // The clear button becomes a 44px target below, so the text has to end
+      // clear of it rather than underneath it.
+      padding-right: 52px;
+    }
+
+    // 30px is a mouse size; the button is the only way out of a typed query
+    // without backspacing it, so it gets a thumb-sized box on a phone.
+    .search-field__clear {
+      right: 4px;
+      width: 44px;
+      height: 44px;
+    }
+
+    // Example chips are buttons, not tags — 44px tall so a thumb lands on
+    // them. The label and value inside stay at their own sizes; only the
+    // box grows, and the row's `align-items: center` keeps "Try" level.
+    &__example {
+      min-height: 44px;
+      padding: $space-0-5 $space-3-5;
+    }
+
+    // Type floor for this tier: the two chip captions and the page eyebrow
+    // are all 10.5–11px labels at desktop widths.
+    &__examples-label,
+    &__example-key,
+    .page-head__eyebrow {
+      font-size: $fs-xs;
     }
   }
 
@@ -607,12 +634,24 @@
       display: block;
       margin-bottom: 6px;
       content: attr(data-label);
-      font-size: 10.5px;
+      font-size: $fs-xs;
       font-weight: 700;
       letter-spacing: 0.09em;
       text-transform: uppercase;
-      color: var(--ui-faint);
+      // --ui-tint-label, not --ui-faint: below this breakpoint this pseudo
+      // stops being chrome and becomes the only thing naming the row, and
+      // faint measures 2.59:1 on the white panel it sits on. tint-label is
+      // 5.56:1 light / 4.92 on the pill — the same reason the column header
+      // itself is off faint in the rule above.
+      color: var(--ui-tint-label);
     }
+  }
+
+  // The header row is clipped to 1px rather than removed, so its computed
+  // size still travels with the card view — 11px is a desktop size for a
+  // label no longer on screen.
+  .stu-table__th {
+    font-size: $fs-xs;
   }
 
   // The identity cell needs no label: an avatar and a name are self-evident,
@@ -644,5 +683,87 @@
       grid-column: 2;
       justify-content: flex-start;
     }
+  }
+}
+
+// ============================================================================
+// PHONE — the ≤639px tier (360–430px portrait is the target).
+//
+// Presentation only: the same rows, the same figures, the same order of
+// information. Two jobs —
+//
+//   1. TYPE FLOOR — no string under 12px. The card view leans on small caps
+//      labels more than the table does (they replace the column headers), so
+//      this is where the floor matters most.
+//   2. TAP FLOOR — every link and button on the screen to 44px. The stacked
+//      card view is a touch layout from here down, and a 26px envelope icon
+//      or a 19px email line is a desktop affordance.
+//
+// The shared Pagination is retargeted through `.stu-page` rather than in
+// components/jobs — three screens render it, and this is the one asking for
+// the change.
+// ============================================================================
+@include down('md') {
+  // ----- 1. Type floor -----
+  .stu-table .stu__chip,
+  .stu-table .stu__count,
+  .stu-table .stu-offer__kind {
+    font-size: $fs-xs;
+  }
+
+  // ----- 2. Tap floor -----
+  // The enrolment number sits directly above this line, so the tap box has
+  // to reach past it: 12px of padding lands the border box on 44px and the
+  // -8px margin gives most of that height back to the identity stack, which
+  // costs ~9px per row instead of ~25. The leftover 5px reaches into the
+  // 3px gap — the roll is not a target, so nothing is shadowed.
+  .stu-table .stu__mail {
+    min-height: 44px;
+    padding: 12px 0;
+    margin: -8px 0;
+  }
+
+  // The offer's email shortcut — an envelope that was a 26px icon in a 26px
+  // box. It sits on its own grid row below 'sm', so it grows the offer card
+  // by ~18px and reads as a button instead of a stray glyph.
+  .stu-table .stu-offer__mail {
+    width: 44px;
+    height: 44px;
+    border-radius: $radius-md;
+  }
+
+  // The company name is the offer's own link. Giving the line 44px and
+  // centring the name in it makes the whole header row the target, and the
+  // -4px margins keep that inside the offer card's 10px padding and 4px
+  // internal gap, so the card grows ~17px rather than ~26px. A company with
+  // no job id renders as plain text here and simply keeps the line's own
+  // height — the card below it is unchanged.
+  .stu-table .stu-offer__company a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -4px;
+  }
+
+  // ----- Pagination (rendered inside this page) -----
+  // `height: 34px` in components/jobs is a desktop size; `min-height` wins
+  // over it without editing that file, and 44px min-width keeps the numbered
+  // buttons square.
+  .stu-page .pagination__btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .stu-page .pagination__size select {
+    min-height: 44px;
+  }
+
+  // The page list is one non-wrapping inline-flex, so at a 44px floor its
+  // nine worst-case buttons would run past a 320px viewport. Let it wrap and
+  // centre it — `.pagination` is already a stretched, centred column at this
+  // width, so the buttons stay on the middle line.
+  .stu-page .pagination__pages {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }

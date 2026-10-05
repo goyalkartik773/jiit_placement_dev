@@ -121,3 +121,18 @@
     overflow-wrap: anywhere;
   }
 }
+
+// ----- Phone: the strip carries the page's key info, so both of its caption
+// lines hold the 12px floor (they were 10.5px and 11.5px). -----
+@include down('md') {
+  .metrics {
+    &__label {
+      font-size: 12px;
+    }
+
+    &__sub {
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  }
+}

@@ -125,6 +125,16 @@
   }
 }
 
+// ----- Phone: the refine hint is still a caption, so it holds the 12px floor
+// and lines its padding up with the toolbar's 14px phone gutter. -----
+@include down('md') {
+  .jobs-filter-hint {
+    padding: 10px 14px 12px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+}
+
 // ============================================================================
 // Radius system — 6 to 9px everywhere on this screen.
 // `--ui-radius-card` (16px) / `--ui-radius-panel` (14px) are the shared calm-

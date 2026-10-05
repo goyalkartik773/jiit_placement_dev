@@ -43,6 +43,20 @@
   color: $text-muted;
 }
 
+// ---------------------------------------------------------------------------
+// Page scroll lock — the mobile nav drawer.
+//
+// Deliberately a CLASS rather than an inline `document.body.style.overflow`:
+// `useDialogFocus` already writes that inline value and restores whatever it
+// captured. If the drawer wrote it too, whichever unlocked second would
+// restore the other's lock (or clear it while it was still needed). A class
+// and an inline declaration compose: both present = locked, and removing
+// either one leaves the other's lock exactly where it was.
+// ---------------------------------------------------------------------------
+body.is-nav-locked {
+  overflow: hidden;
+}
+
 // Shared page heading — eyebrow + title + supporting count line
 // (used by the jobs list and the admin console)
 .page-head {

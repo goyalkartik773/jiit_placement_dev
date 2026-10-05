@@ -32,4 +32,13 @@
       text-align: left;
     }
   }
+
+  // The footer is the last thing on the page, so it is the element that has
+  // to clear the home indicator. `env(safe-area-inset-bottom)` is 0 without
+  // one, so this changes nothing above the phone tier.
+  @include down('md') {
+    .app-footer__inner {
+      padding: $space-5 $space-4 calc(#{$space-4} + env(safe-area-inset-bottom));
+    }
+  }
 }

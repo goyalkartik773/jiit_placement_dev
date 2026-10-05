@@ -392,6 +392,96 @@
       min-width: 0;
       flex-basis: 100%;
     }
+
+    // --- Phone-only pass (360–430px): 44px targets, ≥12px text, no clipping.
+    // Presentation only; every value above still applies at ≥640px. ---
+
+    // 11.5/11px micro-text raised to the 12px floor.
+    .page-head__eyebrow,
+    &__stat-hint {
+      font-size: 12px;
+    }
+
+    // Search: taller field (44px+ hit area), 16px text so iOS does not zoom,
+    // and the clear button becomes a full 44×44 target (its right padding is
+    // widened so typed text never runs underneath it).
+    .search-field {
+      input {
+        padding: 13px 48px 13px 42px;
+        font-size: 16px;
+      }
+
+      &__clear {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        right: 0;
+      }
+    }
+
+    // Segmented control stretches to the toolbar width with 44px segments.
+    &__segmented {
+      display: flex;
+      width: 100%;
+      height: auto;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    &__segment {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 44px;
+      justify-content: center;
+      padding: 0 10px;
+
+      // Long label must wrap rather than overflow its segment.
+      white-space: normal;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    // Sort control: 44px tall, full-width select (no 190px cap to clip on).
+    &__select {
+      width: 100%;
+      max-width: none;
+      height: 44px;
+      margin-left: 0;
+
+      select {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+        width: 100%;
+        min-height: 44px;
+        font-size: 16px;
+      }
+    }
+
+    // Shared pagination already floors its targets at 44px under down('md');
+    // this only re-asserts it for this page (its own retint block sits above)
+    // and stops the per-page select from zooming iOS when focused.
+    .pagination {
+      gap: 10px;
+      flex-wrap: wrap;
+
+      &__btn {
+        min-width: 44px;
+        min-height: 44px;
+      }
+
+      &__size {
+        gap: 6px;
+        font-size: 12px;
+
+        select {
+          min-height: 44px;
+          padding: 8px 30px 8px 10px;
+          font-size: 16px;
+        }
+      }
+    }
   }
 
   @include down('sm') {

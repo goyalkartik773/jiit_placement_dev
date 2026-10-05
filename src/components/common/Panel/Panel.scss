@@ -82,4 +82,20 @@
   &__body {
     @include stack($space-4);
   }
+
+  // ----- Phone -----
+  // The meta chip and the count are the panel's own labels, and both were
+  // sitting at the bottom of the scale (9.5px / 11px) — unreadable one-handed.
+  // The count circle grows with its numeral so the digit still centres.
+  @include down('md') {
+    &__meta {
+      font-size: 12px;
+    }
+
+    &__count {
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+    }
+  }
 }

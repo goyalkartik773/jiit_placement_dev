@@ -48,6 +48,16 @@
     letter-spacing: $tracking-caps;
     color: var(--ui-tint-label);
   }
+
+  // Phone: the panel title is the only thing saying what this chart is —
+  // 11px uppercase did not carry that at arm's length.
+  @include down('md') {
+    padding: $space-4;
+
+    &__title {
+      font-size: 12px;
+    }
+  }
 }
 
 // Compact empty state inside a panel — the page-level StateShell is far too

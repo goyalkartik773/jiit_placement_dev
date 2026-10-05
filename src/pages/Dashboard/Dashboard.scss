@@ -204,6 +204,14 @@
       position: static;
       align-self: flex-end;
     }
+
+    // The eyebrow reserves the pinned status indicator's column above 'lg'.
+    // Once the status drops back into flow there is nothing left to clear, and
+    // the reservation was shrinking this to a ~70px column on a phone whose
+    // longest word then ran into the banner's `overflow: hidden`.
+    &__eyebrow {
+      max-width: 100%;
+    }
   }
 
   @include down('md') {
@@ -636,5 +644,95 @@
   a {
     color: var(--ui-accent);
     font-weight: 600;
+  }
+}
+
+// ============================================================================
+// PHONE — the ≤639px tier (360–430px portrait is the target).
+//
+// Presentation only: no figure, label or figure-to-figure relationship changes
+// down here, and nothing above this comment applies at ≥640px. Three jobs:
+//
+//   1. TYPE FLOOR — no string under 12px, and section titles step up to the
+//      18px rung so a phone still reads headline → section → body.
+//   2. TAP FLOOR — the two links the bar charts are built on take a 44px hit
+//      box without the rows underneath them growing to match.
+//   3. SCROLL LENGTH — the hero stays one full-width figure (`.dash-hero`
+//      stacks at 'lg') while the four secondary KPIs pair up again below 460px,
+//      so the first screen is banner → anchor → two-up tiles instead of a
+//      single-column column of boxes.
+// ============================================================================
+@include down('md') {
+  // ----- 1. Type floor -----
+  .dash-banner__eyebrow,
+  .dash-banner__live-label {
+    font-size: $fs-xs;
+  }
+
+  .dash-announce {
+    font-size: $fs-body-sm;
+  }
+
+  // Section titles: 17px is a desktop size where the panel has room to spare;
+  // at phone width it reads as body copy beside a 14px sub.
+  .dash-panel__title,
+  .dash-highlight__title {
+    font-size: $fs-lg;
+  }
+
+  // ----- 2. Tap floor -----
+  // "See every company" closes the Top 5 panel. It is an inline-flex row, so
+  // the height lands on the hit box directly; `margin-bottom` hands most of
+  // the extra height back to the panel so the link still closes the card on
+  // the panel's own rhythm instead of floating above its padding.
+  .dash-panel__more {
+    min-height: 44px;
+    padding-top: 0;
+    align-items: center;
+    margin-bottom: -10px;
+  }
+
+  // The company name is the ONLY link in a ranked bar row, so it has to carry
+  // the tap. 12px of padding takes its border box to 44px and the matching
+  // -12px margin puts that height straight back: the row's height is still
+  // set by the 30px avatar, so five bars keep the desktop chart's compact
+  // rhythm (38px rows) instead of becoming five 52px slabs. Centered in that
+  // row the box reaches 7px past the content edge on either side, against the
+  // 4px row padding plus the 10px list gap between two rows — so neighbouring
+  // targets clear each other by 4px and nothing is shadowed. `min-height`
+  // holds the box at 44px even if the line box measures short, and keeping it
+  // a block box keeps the ellipsis long company names need.
+  .dash-bars__link {
+    min-height: 44px;
+    padding: 12px 0;
+    margin: -12px 0;
+  }
+}
+
+// ----- 3. Two-up secondary KPIs on a phone -----
+// `StatCard.scss` takes `[data-cells='2']` down to one column below 460px,
+// which is honest for a standalone tile but turns this page into four stacked
+// boxes underneath a hero that is ALREADY full width at this width. Scoped to
+// `.dashboard` so the other screens using the shared row keep the behaviour
+// their own layouts were written against, and it only fires where that shared
+// rule collapses — the tiles themselves compact in step (12px padding, a
+// smaller figure) so two of them read as a pair rather than as two squeezed
+// desktop cards.
+@media (max-width: 459px) {
+  .dashboard .ui-stat-card-row[data-cells='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-3;
+
+    .ui-stat-card {
+      padding: 12px;
+    }
+
+    .ui-stat-card__value {
+      font-size: 24px;
+    }
+
+    .ui-stat-card--lg .ui-stat-card__value {
+      font-size: 26px;
+    }
   }
 }

@@ -34,6 +34,19 @@
     color: $text-muted;
   }
 
+  // Phone: the eyebrow is the brand line above the sign-in title — at 11px
+  // it read as a smudge. The card also pulls its padding in so the form
+  // keeps the full width it needs at 360px.
+  @include down('md') {
+    &__eyebrow {
+      font-size: 12px;
+    }
+
+    &__card {
+      padding: $space-5;
+    }
+  }
+
   &__title {
     margin-top: $space-1;
     font-size: $fs-2xl;

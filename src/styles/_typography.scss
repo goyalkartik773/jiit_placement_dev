@@ -69,3 +69,28 @@ small {
   @include focus-ring;
   border-radius: $radius-sm;
 }
+
+// ---------------------------------------------------------------------------
+// Phone floor for form controls.
+//
+// iOS Safari auto-zooms the viewport to any focused field whose font-size is
+// under 16px. That zoom is not reversible by pinching back reliably and it is
+// what makes a page "jump" the moment someone taps search — by far the most
+// common way a web app stops feeling designed for a phone. Element-level
+// specificity is deliberate: component rules that already declare 16px still
+// win, and the rule only picks up the ones that never set a size at all.
+// ---------------------------------------------------------------------------
+// The bound is `lg`, not `md`: iPadOS lands in the `md`–`lg` band, and a
+// 13px select on a tablet zooms the same way it does on a handset.
+@include down('lg') {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  // Two `:not([attr])` on the select deliberately lifts it above a bare
+  // element selector: component rules such as `.jobs-toolbar select` declare
+  // 13px with class specificity, and only a rule that outranks them can hold
+  // the 16px floor on every screen at once. `[size]` / `[multiple]` are the
+  // multi-row selects the floor was never meant for.
+  select:not([size]):not([multiple]),
+  textarea {
+    font-size: 16px;
+  }
+}

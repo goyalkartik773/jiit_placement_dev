@@ -336,7 +336,7 @@ function StudentRow({ row }: { row: StudentSearchRow }) {
                       title="Open the offer email"
                       aria-label={`Open the offer email for ${company}`}
                     >
-                      <Icon name="mail" size={14} />
+                      <Icon name="mail" size={16} />
                     </Link>
                   ) : null}
                 </div>

@@ -1,4 +1,5 @@
 @use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
 
 .ctc-chip {
   display: inline-flex;
@@ -26,6 +27,16 @@
     text-transform: uppercase;
     letter-spacing: $tracking-caps;
     opacity: 0.85;
+  }
+
+  // Phone: the tier word is the chip's meaning (ENTRY / ADVANCED / PREMIUM)
+  // and 11px uppercase did not read one-handed. The chip grows a little in
+  // height; the amount beside it, which is the part people act on, is
+  // already at $fs-base and stays there.
+  @include down('md') {
+    &__tier {
+      font-size: 12px;
+    }
   }
 
   // ----- Sizes -----

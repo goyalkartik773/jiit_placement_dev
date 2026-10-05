@@ -284,7 +284,10 @@ $skeleton-base: var(--skeleton-base);
 $skeleton-highlight: var(--skeleton-highlight);
 
 // ---------- Breakpoints ----------
+// xs is the narrow-phone tier (360 / 375 / 390 design widths fall under it);
+// everything above is unchanged, so adding it cannot move an existing rule.
 $breakpoints: (
+  'xs': 400px,
   'sm': 480px,
   'md': 640px,
   'lg': 860px,

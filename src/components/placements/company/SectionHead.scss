@@ -29,6 +29,14 @@
   color: var(--ui-muted);
 }
 
+// Section eyebrows name what the block below is; at 11px uppercase they were
+// the first thing to stop reading on a phone. Desktop keeps $fs-2xs.
+@include down('md') {
+  .co-head__eyebrow {
+    font-size: 12px;
+  }
+}
+
 .co-head__title {
   margin: 0;
   font-family: var(--ui-font);

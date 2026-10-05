@@ -28,6 +28,14 @@
     cursor: pointer;
     transition: background $transition-fast, color $transition-fast, box-shadow $transition-fast;
 
+    // Phone: the pill track is the tablist, and on a touch screen the tabs
+    // ARE the navigation for that panel — 44px rows, same as the drawer.
+    @include down('md') {
+      min-height: 44px;
+      padding: 0 16px;
+      font-size: 14px;
+    }
+
     &:hover:not([aria-disabled='true']) {
       background: var(--ui-panel);
       color: var(--ui-ink);

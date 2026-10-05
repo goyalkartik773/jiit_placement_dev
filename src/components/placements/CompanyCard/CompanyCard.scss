@@ -158,6 +158,16 @@
     &:focus-visible {
       @include focus-ring;
     }
+
+    // Phone: this is the ONLY route from the row into the company's own
+    // analytics screen, so it has to be a real target — 28px tall with a
+    // chevron trailing it is a mouse affordance. Padding grows, the label
+    // and the chevron do not, so the row still reads the same.
+    @include down('md') {
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
   }
 
   // ----- Disclosure body -----

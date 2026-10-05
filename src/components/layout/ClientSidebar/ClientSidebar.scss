@@ -4,9 +4,9 @@
 // ============================================================================
 // Client navigation rail.
 //
-//   ≥1024px  full rail with labelled groups
-//   768–1023 icon-only (labels collapse to a title tooltip)
-//   <768px   fixed off-canvas drawer, opened by the hamburger in the bar
+//   ≥860px     full rail with labelled groups
+//   640–859px  icon-only (labels collapse to a title tooltip)
+//   <640px     fixed off-canvas drawer, opened by the hamburger in the bar
 //
 // Three labelled groups — Overview / Opportunities / Signals — so six links
 // read as three decisions rather than a flat list. The labels are structural,
@@ -31,6 +31,13 @@
   border-right: 1px solid var(--ui-border);
   font-family: var(--ui-font);
   overflow-y: auto;
+
+  // The container takes programmatic focus when the drawer opens (see
+  // ClientSidebar.tsx). It is a landmark, not a control, so it must not
+  // paint a focus ring of its own — the links inside each carry theirs.
+  &:focus {
+    outline: none;
+  }
 
   // ----- Product mark -----
   &__brand {
@@ -256,6 +263,13 @@
       justify-content: center;
       padding: 9px;
       gap: 0;
+      // Touch does not stop at the drawer breakpoint: between `md` and `lg`
+      // this rail is icon-only and still the app's whole navigation, and at
+      // 34px (9px padding + a 16px glyph) it was a pointer-sized target on
+      // a tablet. 44px makes each glyph a real thumb target; the 76px rail
+      // has the vertical room and the phone drawer below overrides this row
+      // again with its own labelled sizing.
+      min-height: 44px;
     }
 
     &__label {
@@ -264,19 +278,26 @@
   }
 
   // ----- Drawer below the drawer breakpoint -----
+  // This is the whole navigation on a phone, so it is sized like one: it
+  // clears the notch (`viewport-fit=cover` in index.html is what makes
+  // `env(safe-area-inset-top)` resolve), every row is a 44px thumb target,
+  // and its own scroll box is bounded so the appearance shelf at the bottom
+  // stays reachable instead of sitting a screenful below the last link.
   @include down('md') {
     position: fixed;
     top: 0;
     left: 0;
-    width: min(300px, 84vw);
+    width: min(320px, 86vw);
     height: 100dvh;
-    padding: 18px 16px;
+    padding: calc(18px + env(safe-area-inset-top)) 16px
+      calc(18px + env(safe-area-inset-bottom));
     transform: translateX(-100%);
     // Hidden drawers must leave the tab order — visibility does that while
     // the transform still animates (it is transitioned alongside it).
     visibility: hidden;
     transition: transform $transition-base, visibility $transition-base;
     box-shadow: 0 20px 50px rgba(17, 20, 28, 0.22);
+    overscroll-behavior: contain;
 
     &.is-open {
       transform: translateX(0);
@@ -286,6 +307,7 @@
     &__brand {
       justify-content: flex-start;
       padding: 0;
+      min-height: 44px; // the close button lives in this row
     }
 
     &__brand-text {
@@ -294,16 +316,30 @@
 
     &__close {
       display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      margin-right: -8px; // optical: pulls the glyph back to the 16px gutter
+      color: var(--ui-ink);
+
+      &:active {
+        background: var(--ui-pill);
+      }
     }
 
     &__group-label {
       display: block;
     }
 
+    // 44px rows here (34px on the desktop rail) — the WCAG 2.5.8 target size,
+    // and the width the three big navigation apps all land on.
     &__item {
       justify-content: flex-start;
-      padding: 9px 11px;
+      min-height: 44px;
+      padding: 10px 11px;
       gap: 10px;
+      font-size: 15px;
     }
 
     &__label {

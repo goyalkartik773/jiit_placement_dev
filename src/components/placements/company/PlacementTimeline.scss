@@ -52,6 +52,20 @@
     right: 8px;
     pointer-events: none;
   }
+
+  // Phone: 34px was a pointer-precision control. It becomes a 44px row and
+  // the pill grows with it — the option text is the actual content here.
+  @include down('md') {
+    height: 44px;
+    padding: 0 10px 0 12px;
+
+    // The <select> is a flex child that was only as tall as its own line
+    // box, so the pill could be 44px while the tappable control inside it
+    // stayed 24px. Stretch it so the whole pill is the target.
+    select {
+      align-self: stretch;
+    }
+  }
 }
 
 .co-timeline {
@@ -76,6 +90,17 @@
       font-size: 10px;
       font-weight: $fw-semibold;
       color: var(--ui-muted);
+    }
+
+    // Phone: the month bucket and its count are the timeline's whole
+    // content; 10px stopped being readable long before the bars got thin.
+    // The 2-line clamp stays, so the axis does not grow taller than the
+    // 190px plot below it.
+    @include down('md') {
+      .co-colchart__label,
+      .co-colchart__value {
+        font-size: 12px;
+      }
     }
   }
 

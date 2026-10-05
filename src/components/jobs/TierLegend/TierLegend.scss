@@ -94,3 +94,24 @@
     }
   }
 }
+
+// ----- Phone: the key is reference copy, so it holds the 12px floor -----
+@include down('md') {
+  .tier-legend {
+    gap: 8px 12px;
+    padding: 10px 14px;
+
+    &:last-child {
+      padding-bottom: 12px;
+    }
+
+    &__label {
+      font-size: 12px;
+    }
+
+    &__chip {
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+  }
+}

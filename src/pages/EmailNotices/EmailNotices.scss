@@ -272,3 +272,112 @@
     min-width: 0;
   }
 }
+
+// ============================================================================
+// Phone tier (≤639px).
+//
+// Three things the desktop list does not have to think about:
+//
+//   1. TWELVE FACET CHIPS. Wrapping them at the 44px a thumb needs turns the
+//      top of the screen into a wall that pushes the first notice below the
+//      fold, so at this width the strip becomes ONE edge-to-edge row that
+//      scrolls sideways with snap points. Same buttons, same `aria-pressed`,
+//      same counts — nothing is hidden behind a disclosure, and the bleed
+//      through the page's 16px gutter to the screen edge is what tells you
+//      there is more to the right. Padding at both ends keeps the first AND
+//      the last facet reachable; the trailing spacer is laid out INSIDE the
+//      flex container, so it stays in the scrollable area even where a
+//      browser drops a scroll container's end padding.
+//   2. TARGETS. The chips, the note's destination link and the shared
+//      pagination / search controls all clear 44px here.
+//   3. TYPE. Nothing under 12px: the shared page eyebrow is 11px and the
+//      chip counts 11.5px above this width, which is fine print on a phone.
+//
+// Everything else on this screen — the search, the cards, the overlay —
+// already scales; only these three are retuned.
+// ============================================================================
+@include down('md') {
+  .email-notices-page {
+    // Scoped so the other screens sharing `.page-head` keep their own size.
+    .page-head__eyebrow {
+      font-size: 12px;
+    }
+
+    // A real destination, not a word inside a sentence: 16px of padding
+    // bought back with an equal negative margin grows the hit area past 44px
+    // without moving the line the sentence sits on (the same trick the two
+    // notice cards use for their READ MORE control).
+    &__intro-link {
+      padding: 16px 8px;
+      margin: -16px -8px;
+    }
+
+    // The shared Pagination and SearchField ship 34px / 30px controls —
+    // correct on a desktop list, short of the phone floor. Retuned HERE
+    // only: both components belong to screens this pass does not own, and
+    // a page-scoped rule cannot change how they look anywhere else.
+    .pagination__btn {
+      min-width: 44px;
+      height: 44px;
+    }
+
+    .pagination__size select {
+      min-height: 44px;
+    }
+
+    .search-field input {
+      padding-right: 54px;
+    }
+
+    .search-field__clear {
+      width: 44px;
+      height: 44px;
+      right: 4px;
+    }
+  }
+
+  // ----- the facet strip: one swipeable row, not a wall --------------------
+  .ews__filters {
+    flex-wrap: nowrap;
+    gap: 8px;
+    // Bleeds through the page gutter to the screen edge so a chip cut by the
+    // edge reads as "there is more", not as a layout bug. The 6px of
+    // vertical padding is not decoration: making this box scroll it in BOTH
+    // axes (an axis set to `visible` becomes `auto` next to an `auto` one),
+    // so without room of its own it would clip the focus ring off the chip
+    // it just gave keyboard focus to.
+    margin-inline: -$space-4;
+    padding: 6px $space-4;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: $space-4;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    // Zero-height flex item: never drawn, never measured as content, but it
+    // IS layout — so the last chip can always scroll to the start line.
+    &::after {
+      content: '';
+      flex: 0 0 $space-4;
+    }
+  }
+
+  .ews__chip {
+    flex: 0 0 auto;
+    // The row scrolls now, so a chip is never squeezed to fit the viewport.
+    max-width: none;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .ews__chip-count {
+    font-size: 12px;
+  }
+}

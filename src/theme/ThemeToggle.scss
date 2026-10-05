@@ -98,6 +98,24 @@
   }
 }
 
+// Phone: below `md` the rail is a DRAWER with room for words again, and the
+// appearance shelf there is a real setting rather than rail chrome — so its
+// three segments take the 44px thumb floor instead of the 28px that is right
+// for a pointer-precision control pinned under a 76px icon rail.
+@include down('md') {
+  .theme-toggle {
+    &__option {
+      height: 44px;
+      font-size: 13px;
+    }
+
+    &__label {
+      font-size: 11.5px;
+      margin-bottom: 8px;
+    }
+  }
+}
+
 // The rail collapses to icons between the drawer breakpoint and `lg`. The
 // appearance control is the last thing in the footer and has nowhere to go,
 // so it sheds its LABELS (keeping them as visually-hidden content, so the
