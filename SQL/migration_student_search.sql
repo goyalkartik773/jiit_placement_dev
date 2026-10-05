@@ -95,12 +95,19 @@ BEGIN
         -- job_placed_students.company_name, because /placements/:company is
         -- keyed on the job's own spelling and a link built from the sync's
         -- copy would not always resolve.
+        --
+        -- `placedat` is the ARRIVAL of the congratulation mail
+        -- (emails.received_at). `job_placed_students.placed_at` is a sync
+        -- stamp: all 420 rows were backfilled with one of two timestamps on
+        -- 2026-09-30, so reading it printed "Placed 30 September 2026" for
+        -- everybody and made the newest-first offer ordering meaningless.
+        -- The stamp survives only as a fallback when the mail link is gone.
         SELECT trim(jps.student_roll_no) AS rollkey,
                trim(jps.student_roll_no) AS rollno,
                COALESCE(fn_norm_company_v1(j.company), 'unknown') AS ckey,
                NULLIF(btrim(j.company), '') AS company,
                NULLIF(btrim(jps.student_name), '') AS placedname,
-               jps.placed_at AS placedat,
+               COALESCE(em.received_at, jps.placed_at) AS placedat,
                jps.job_id AS jobid,
                NULLIF(btrim(j.jobprofile), '') AS jobprofile,
                jps.offer_email_id AS offeremailid,
@@ -116,6 +123,7 @@ BEGIN
                j.packageinfo AS packageinfo
         FROM job_placed_students jps
         JOIN jobs j ON j.id = jps.job_id
+        LEFT JOIN emails em ON em.id = jps.offer_email_id
         WHERE jps.student_roll_no IS NOT NULL
           AND btrim(jps.student_roll_no) <> ''
     ),

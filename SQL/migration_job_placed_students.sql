@@ -818,7 +818,10 @@ BEGIN
                        jps.student_roll_no AS rollno,
                        jps.student_name AS studentname,
                        jps.company_name AS companyname,
-                       jps.placed_at AS placedat,
+                       -- When the offer mail landed, not when the sync wrote
+                       -- the row (`placed_at` is one bulk backfill stamp).
+                       -- `em` is joined further down in this same FROM.
+                       COALESCE(em.received_at, jps.placed_at) AS placedat,
                        jps.offer_email_id AS offeremailid,
                        off.branch,
                        off.program,
@@ -942,12 +945,27 @@ BEGIN
         GROUP BY ckey
     ),
     company_placed AS (
+        -- THE DATE IS THE MAIL'S ARRIVAL, NOT THE SYNC STAMP.
+        --
+        -- `job_placed_students.placed_at` defaults to NOW() and was backfilled
+        -- in bulk: all 420 rows carry one of two timestamps, both on
+        -- 2026-09-30. Reading MIN/MAX of it therefore printed
+        -- "Last offer 30 September 2026" for every single company and left
+        -- "Recently placed / Newest offers first" ordering on an arbitrary
+        -- tie — the list looked live but said nothing.
+        --
+        -- `emails.received_at` is when the congratulation mail actually landed
+        -- (77 distinct dates from 2025-08-02 to 2026-09-29 across the same 420
+        -- rows), which is the honest answer to "when was this student placed".
+        -- The sync stamp is only kept as a defensive fallback for a row whose
+        -- mail link is missing — zero rows take it in the live corpus.
         SELECT jc.ckey,
                COUNT(DISTINCT jps.student_roll_no) AS placedstudents,
-               MIN(jps.placed_at) AS firstplacedat,
-               MAX(jps.placed_at) AS lastplacedat
+               MIN(COALESCE(em.received_at, jps.placed_at)) AS firstplacedat,
+               MAX(COALESCE(em.received_at, jps.placed_at)) AS lastplacedat
         FROM job_company jc
         JOIN job_placed_students jps ON jps.job_id = jc.id
+        LEFT JOIN emails em ON em.id = jps.offer_email_id
         GROUP BY jc.ckey
     ),
     company_role_counts AS (
