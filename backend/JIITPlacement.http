@@ -1,0 +1,115 @@
+@JIITPlacement_HostAddress = http://localhost:5104
+@admin_token = paste_token_from_login_response_here
+
+### Public job APIs (consumed by the frontend)
+GET {{JIITPlacement_HostAddress}}/api/jobs?page=1&pageSize=20
+Accept: application/json
+
+###
+GET {{JIITPlacement_HostAddress}}/api/jobs
+Accept: application/json
+
+### Admin login (password comes from Admin:Password config/env — never committed)
+POST {{JIITPlacement_HostAddress}}/api/admin/login
+Content-Type: application/json
+
+{
+  "username": "admin@jiit",
+  "password": "your_admin_password"
+}
+
+### Job count (authenticated)
+GET {{JIITPlacement_HostAddress}}/api/admin/jobs/count
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Start the job <-> student sync as a console script (authenticated; 409 when another script runs)
+POST {{JIITPlacement_HostAddress}}/api/admin/jobs/sync-offer-students
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Job <-> student sync status: console output, stats, delta, integrity (authenticated)
+GET {{JIITPlacement_HostAddress}}/api/admin/jobs/sync-offer-students/status
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Students placed against one job (authenticated)
+GET {{JIITPlacement_HostAddress}}/api/admin/jobs/{job_id}/placed-students
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Company-wise placement rollup (public - dashboard Link 2)
+GET {{JIITPlacement_HostAddress}}/api/placements/company-wise?page=1&pageSize=20&search=
+Accept: application/json
+
+### Placed students for one job (public - dashboard Link 2 detail)
+GET {{JIITPlacement_HostAddress}}/api/placements/jobs/{job_id}/placed-students
+Accept: application/json
+
+### Gmail notices - excludes congratulation / final-offer data (public - dashboard Link 3)
+GET {{JIITPlacement_HostAddress}}/api/notices/email?page=1&pageSize=20&search=&type=
+Accept: application/json
+
+### Superset notices (public - dashboard Link 4)
+GET {{JIITPlacement_HostAddress}}/api/notices?page=1&pageSize=20&search=
+Accept: application/json
+
+### Start sync (authenticated; 409 when a sync is already running)
+POST {{JIITPlacement_HostAddress}}/api/admin/jobs/sync
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Sync status / final result (authenticated)
+GET {{JIITPlacement_HostAddress}}/api/admin/jobs/sync/status
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Delete every job + its stored documents (authenticated; 409 while another script runs)
+DELETE {{JIITPlacement_HostAddress}}/api/admin/jobs
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Start the mailbox sync as a console script (authenticated; 409 when another script runs)
+POST {{JIITPlacement_HostAddress}}/api/admin/gmail/sync
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "maxResults": 500
+}
+
+### Mailbox sync status: console output + before/after counters (authenticated)
+GET {{JIITPlacement_HostAddress}}/api/admin/gmail/sync/status
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Wipe the synced mailbox only - messages, attachments, extractions (authenticated; 409 while another script runs)
+DELETE {{JIITPlacement_HostAddress}}/api/admin/gmail
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Wipe every job <-> student mapping (authenticated; rebuildable via sync-offer-students)
+DELETE {{JIITPlacement_HostAddress}}/api/admin/jobs/placed-students
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Activity history / timeline of every admin action (authenticated)
+GET {{JIITPlacement_HostAddress}}/api/admin/activity?page=1&pageSize=12&script=
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Overview: live counts, accuracy ratios, integrity, session, last runs (authenticated)
+GET {{JIITPlacement_HostAddress}}/api/admin/overview
+Authorization: Bearer {{admin_token}}
+Accept: application/json
+
+### Logout — revokes the token's jti immediately (authenticated)
+POST {{JIITPlacement_HostAddress}}/api/admin/logout
+Authorization: Bearer {{admin_token}}
+
+### Unauthorized check — must return {"success":false,"message":"Unauthorized"}
+GET {{JIITPlacement_HostAddress}}/api/admin/jobs/count
+Accept: application/json
+
+###
