@@ -207,12 +207,31 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-// Configure CORS for React frontend (later)
+// CORS origins come from configuration (`Cors:AllowedOrigins`, comma-separated
+// or indexed). Nothing configured means a local development run, where the
+// Vite (5173) and CRA (3000) dev servers are the only callers — production must
+// set the section explicitly so a deployed origin is never silently rejected.
+var corsOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .GetChildren()
+    .Select(section => section.Value ?? string.Empty)
+    .Where(value => value.Length > 0)
+    .ToList();
+var corsCsv = builder.Configuration["Cors:AllowedOrigins"];
+if (corsOrigins.Count == 0 && !string.IsNullOrWhiteSpace(corsCsv))
+{
+    corsOrigins.AddRange(corsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+}
+if (corsOrigins.Count == 0)
+{
+    corsOrigins.AddRange(new[] { "http://localhost:3000", "http://localhost:5173" });
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp", policy =>
     {
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173")
+        policy.WithOrigins(corsOrigins.ToArray())
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
