@@ -7,8 +7,14 @@ namespace JIITPlacement.Services
 {
     public class FileStorageService : IFileStorageService
     {
+        /// <summary>Used only when configuration leaves <c>FileStorage:RootPath</c> unset.</summary>
+        private static readonly string FallbackRoot =
+            Path.Combine(AppContext.BaseDirectory, "App_Data", "documents");
+
+        private static int _fallbackWarned;
+
         private readonly IHttpClientFactory _httpClientFactory;
-        private readonly FileStorageOptions _options;
+        private readonly string _rootPath;
         private readonly ILogger<FileStorageService> _logger;
         private readonly FileExtensionContentTypeProvider _contentTypeProvider = new();
 
@@ -18,16 +24,43 @@ namespace JIITPlacement.Services
             ILogger<FileStorageService> logger)
         {
             _httpClientFactory = httpClientFactory;
-            _options = options.Value;
             _logger = logger;
+            _rootPath = ResolveRootPath(options.Value.RootPath);
+        }
+
+        /// <summary>
+        /// Where downloaded documents are rooted. Configuration always wins
+        /// (<c>FileStorage:RootPath</c>, or the <c>FileStorage__RootPath</c>
+        /// environment variable a host sets at deploy time).
+        ///
+        /// When it is unset the root falls back to a folder beside the binary —
+        /// deliberately NOT to <c>Path.GetFullPath("")</c>, which resolves to the
+        /// process working directory. An unconfigured sync would otherwise write
+        /// documents into whatever directory the server happened to be started
+        /// from, i.e. straight into the source tree.
+        /// </summary>
+        private string ResolveRootPath(string? configured)
+        {
+            if (!string.IsNullOrWhiteSpace(configured))
+                return Path.GetFullPath(configured);
+
+            if (Interlocked.Exchange(ref _fallbackWarned, 1) == 0)
+            {
+                _logger.LogWarning(
+                    "FileStorage:RootPath is not set; documents will be stored under {Fallback}. " +
+                    "Set FileStorage:RootPath (or the FileStorage__RootPath environment variable) before syncing.",
+                    FallbackRoot);
+            }
+
+            return FallbackRoot;
         }
 
         public void EnsureRootDirectory()
         {
-            if (!string.IsNullOrEmpty(_options.RootPath) && !Directory.Exists(_options.RootPath))
+            if (!Directory.Exists(_rootPath))
             {
-                Directory.CreateDirectory(_options.RootPath);
-                _logger.LogInformation("Created root storage directory: {RootPath}", _options.RootPath);
+                Directory.CreateDirectory(_rootPath);
+                _logger.LogInformation("Created root storage directory: {RootPath}", _rootPath);
             }
         }
 
@@ -46,8 +79,8 @@ namespace JIITPlacement.Services
             // Normalize separators
             var normalizedRelative = relativePath.Replace('/', '\\').TrimStart('\\');
 
-            // Resolve root
-            var rootFull = Path.GetFullPath(_options.RootPath);
+            // Resolve root (already rooted and normalized by ResolveRootPath)
+            var rootFull = _rootPath;
 
             // Combine and resolve
             var combined = Path.Combine(rootFull, normalizedRelative);

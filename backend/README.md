@@ -5,7 +5,14 @@ ASP.NET Core (.NET 10) + PostgreSQL service for the JIIT placement job-sync syst
 - **Public job API** — consumed by the React frontend (`GET /api/jobs`, `GET /api/jobs/{id}`, `GET /api/jobs/{jobId}/documents/{documentId}`).
 - **Admin API** — JWT login + the sync and delete-all workflows (see below).
 - **Sync source** — SuperSet (`SuperSet` config section). Documents are downloaded to
-  `FileStorage:RootPath` (`D:\JIITPlacementFiles`) during sync — unchanged behavior.
+  `FileStorage:RootPath` (your git-ignored `appsettings.json` has `D:\JIITPlacementFiles`) during sync — unchanged behavior.
+- **Document storage** — job documents are runtime data, never source. Only the relative
+  `Jobs/{jobUuid}/Documents/{filename}` is stored in the database, so `FileStorage:RootPath`
+  can move between machines without a single row change. When the setting is empty the root
+  falls back to `<binary>/App_Data/documents` — deliberately not `Path.GetFullPath("")`,
+  which is the process working directory and would scatter documents into the source tree —
+  and a warning is logged. Point it at a writable, persistent volume in production; these
+  files are not committed anywhere.
 - **Gmail subsystem** — separate ingestion pipeline; admin endpoints now require a valid admin JWT,
   only the two OAuth browser endpoints stay anonymous.
 

@@ -48,7 +48,8 @@ npm install && npm run dev            # :5173
 
 # backend
 cd backend && cp appsettings.example.json appsettings.json
-cp .env.example .env
+#   .env.example documents the `Section__Key` names only: the API reads process
+#   environment variables, not a .env file. Set them in your launcher/shell.
 dotnet run                           # :5104
 
 # pipeline
