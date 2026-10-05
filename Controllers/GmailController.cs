@@ -47,10 +47,11 @@ namespace JIITPlacement.Controllers
                 var authUrl = _gmailService.GetAuthorizationUrl();
                 return Redirect(authUrl);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                _logger.LogError(ex, "Failed to generate auth URL");
-                return BadRequest(new { error = ex.Message });
+                // Anonymous endpoint: log the detail, never echo it back.
+                _logger.LogError("Failed to generate the Gmail authorization URL");
+                return BadRequest(new { error = "Could not start authorization. Check the Gmail OAuth configuration and try again." });
             }
         }
 
@@ -66,10 +67,11 @@ namespace JIITPlacement.Controllers
         {
             if (!string.IsNullOrEmpty(error))
             {
+                // `error` is attacker-controlled query string rendered into HTML.
                 return Content($@"
                     <html><body style='font-family:Arial,sans-serif;text-align:center;padding:50px'>
                     <h2 style='color:red'>Authorization Failed</h2>
-                    <p>Error: {error}</p>
+                    <p>Error: {System.Net.WebUtility.HtmlEncode(error)}</p>
                     <p><a href='/api/gmail/auth'>Try Again</a></p>
                     </body></html>", "text/html");
             }
@@ -96,11 +98,13 @@ namespace JIITPlacement.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to exchange OAuth code");
-                return Content($@"
+                // Exception text can carry paths and connection strings; the
+                // page gets a fixed sentence, the detail goes to the log.
+                _logger.LogError(ex, "Failed to exchange the OAuth code");
+                return Content(@"
                     <html><body style='font-family:Arial,sans-serif;text-align:center;padding:50px'>
                     <h2 style='color:red'>Token Exchange Failed</h2>
-                    <p>{ex.Message}</p>
+                    <p>The authorization code could not be exchanged. It may have already been used — request a new one.</p>
                     <p><a href='/api/gmail/auth'>Try Again</a></p>
                     </body></html>", "text/html");
             }
