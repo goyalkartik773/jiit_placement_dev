@@ -421,9 +421,11 @@ Open `https://jiitplacements.duckdns.org` and walk all of it:
 | DuckDNS updater now | `bash $HOME/duckdns/update.sh && tail -2 ~/duckdns/updater.log` (expected answer: `ok`) |
 | Is the name still pointing here? | `dig +short jiitplacements.duckdns.org` — must print the instance's public IPv4 |
 
-There is no CI/CD. On a box with enough RAM the flow is `git pull && docker
-compose up -d --build`; this instance (2 GB RAM) is shipped the images built
-locally instead — see §7.0.
+Production is deployed by GitHub Actions: push the `production` branch and the
+workflow validates, builds the images, publishes them to GHCR and redeploys
+this box — see **§12**. On a box with enough RAM the flow would be `git pull &&
+docker compose up -d --build`; this instance (2 GB RAM) never builds, the
+images are built on the runner — see §7.0 for the manual equivalent.
 
 ### An email that never showed up (IMAP)
 
@@ -569,3 +571,229 @@ only exists on the server that already failed is not a backup.
    credentials for. Until it is checked, treat the address as dynamic and rely
    on the 5-minute DuckDNS updater in §1 — if the address ever changes, the
    name follows it and no certificate has to be re-issued.
+
+---
+
+## 12. Production deployment with GitHub Actions
+
+### 12.1 What fires a deploy
+
+| Trigger | Workflow | Deploys? |
+|---|---|---|
+| `git push origin production` | `.github/workflows/production-deploy.yml` | **yes** |
+| Manual run (Actions → *Run workflow*) | same file, `workflow_dispatch` | **yes** |
+| Pull request, any branch | `.github/workflows/validate.yml` | never — build/test only |
+| Push to `main` | `.github/workflows/validate.yml` | never — build/test only |
+| `develop`, `feature/*` | — | nothing runs |
+
+`main` stays the working branch. Publishing is
+`git push origin main:production` — that push is the deploy signal.
+
+Both workflows run with `permissions: contents: read` (the deploy workflow adds
+`packages: write` so it can publish images). Nothing else is granted.
+
+### 12.2 The pipeline
+
+```
+git push origin production
+        |
+        v
+  1. validate   docker compose config --quiet · docker build --check (both
+                Dockerfiles) · npm ci && npm run build (tsc --noEmit is the
+                lint) · dotnet build -c Release · pytest against a throw-away
+                PostgreSQL 18 service (backend/SQL/schema.sql +
+                migration_job_placed_students.sql loaded first;
+                test_golden_dataset.py excluded, it needs the production
+                corpus in public.emails)
+                -> any failure stops everything, nothing is deployed
+        |
+        v
+  2. build      docker compose build frontend backend   (the repo's own
+                compose file, so VITE_API_BASE_URL="" and every build arg
+                live in exactly one place)
+                tag + push to GHCR:
+                  ghcr.io/<owner>/<repo>/jiit-placement-backend:production-<git sha>
+                  ghcr.io/<owner>/<repo>/jiit-placement-backend:production-latest
+                  (frontend likewise)
+        |
+        v
+  3. deploy     SSH -> bash deploy/deploy-remote.sh
+                fetch the exact commit, pull the exact images,
+                `docker compose up -d --no-build backend frontend proxy`,
+                health-check, roll back on failure
+        |
+        v
+  LIVE PRODUCTION
+```
+
+The EC2 box **never builds** — it only pulls (2 GB RAM, §7.0).
+
+### 12.3 GitHub secrets
+
+Settings → Secrets and variables → Actions. Names only are documented here;
+never commit a value.
+
+| Secret | Required | Used for |
+|---|---|---|
+| `EC2_HOST` | yes | the box's public IPv4 / DNS name |
+| `EC2_USER` | yes | SSH user (`ubuntu`) |
+| `EC2_SSH_PRIVATE_KEY` | yes | private key content, `-----BEGIN ... OPENSSH PRIVATE KEY-----` through `-----END ...-----`, pasted as-is |
+| `GHCR_USERNAME` | only if the packages are private | `docker login ghcr.io` on the box |
+| `GHCR_TOKEN` | only if the packages are private | a PAT with `read:packages` |
+
+Set them from a shell that has the `gh` CLI authenticated as a repository
+administrator:
+
+```bash
+gh secret set EC2_HOST            -R <owner>/<repo> --body '203.0.113.10'
+gh secret set EC2_USER            -R <owner>/<repo> --body 'ubuntu'
+gh secret set EC2_SSH_PRIVATE_KEY -R <owner>/<repo> < ~/downloads/jiit_placements.pem
+# Optional, only for a private GHCR package:
+gh secret set GHCR_USERNAME       -R <owner>/<repo> --body '<github user>'
+gh secret set GHCR_TOKEN          -R <owner>/<repo> < ~/ghcr-token.txt
+```
+
+If the three `EC2_*` secrets are missing the deploy job fails immediately with
+a `Missing GitHub Actions secrets: ...` annotation and **the box is never
+contacted**.
+
+The runner receives **no application secrets**: `.env` stays on the box, the
+job environment carries only the image references, the commit SHA and the SSH
+transport credentials. Workflow logs never print `.env` or the SSH key.
+
+### 12.4 EC2 prerequisites
+
+* Port **22** open in the security group (for GitHub's runner IPs, or
+  `0.0.0.0/0` as it is today), key auth only, password auth disabled.
+* The key pair behind `EC2_SSH_PRIVATE_KEY` is in
+  `~ubuntu/.ssh/authorized_keys`.
+* Docker Engine + the compose plugin (already installed; compose v5.x).
+* The application directory with a filled-in `.env`
+  (`/home/ubuntu/jiit_placement_alerts`, §4).
+* Outbound **443** to `github.com` (source fetch) and `ghcr.io` (image pull).
+* The repository is readable anonymously over HTTPS — the deploy script does
+  `git fetch https://github.com/<owner>/<repo>.git <sha>`; no GitHub
+  credentials are stored on the box.
+
+### 12.5 GHCR
+
+* Images are pushed with the workflow's own `GITHUB_TOKEN`
+  (`permissions: packages: write`) — no PAT is needed to *publish*.
+* Tags: `production-<full git sha>` (immutable, what production runs) and
+  `production-latest` (convenience). Production never runs `latest` alone.
+* A package created for a **private** repository starts private → EC2 then
+  needs `GHCR_TOKEN`, or make the package public (Package settings →
+  Change visibility). The repo itself is public and the images contain no
+  secrets: `.env` is never copied into an image.
+* The deploy script fails with an explicit message if the pull is refused —
+  the running containers are untouched in that case.
+
+### 12.6 What the remote script does (and refuses to do)
+
+`deploy/deploy-remote.sh`, run over SSH, in order:
+
+1. `git fetch` + `git reset --hard <sha>` so `docker-compose.yml` and
+   `Caddyfile` on the box are exactly that commit.
+2. `docker pull` the two `production-<sha>` images — **it never runs a build**.
+3. Records the currently live commit (`.deployed-sha`) for rollback, plus a
+   `emails` row count and the volume list as safety baselines.
+4. Points `.env` at those images (`BACKEND_IMAGE` / `FRONTEND_IMAGE`, two
+   non-secret lines, updated in place).
+5. `docker compose config --quiet` — invalid configuration aborts **before**
+   anything is restarted.
+6. `docker compose up -d --no-build backend frontend proxy` — `db` is never in
+   the list; no volume is created, removed or modified; no SQL is run.
+7. Health checks, then the data-safety assertions, then the markers.
+
+It **never** runs `docker compose down`, `down -v`, a migration, a `DROP`, or
+any command against the database other than `select count(*) from emails`.
+
+### 12.7 Health checks
+
+Retried for up to ~2 minutes, all through the real public path
+(`curl --resolve jiitplacements.duckdns.org:443:127.0.0.1`):
+
+| Check | Expect |
+|---|---|
+| `GET /` | 200 (Caddy → nginx SPA) |
+| `GET /api/jobs` | 200 (Caddy → .NET API → PostgreSQL) |
+| `docker compose ps --status running` | `backend frontend proxy db` all present |
+| volume set before vs after | identical |
+| `emails` row count before vs after | not decreased |
+
+On failure the script prints `docker compose ps`, the last 120 log lines of
+each application container and the image refs in use, rolls back if a previous
+commit is known, and exits non-zero so the GitHub Actions job is reported
+**FAILED**.
+
+### 12.8 Version visibility
+
+* Workflow log: commit SHA, image references and their digests.
+* On the box, next to the checkout (git-ignored): `.deployed-sha`,
+  `.deployed-at` (UTC), `.deployed-images`.
+
+```bash
+cat /home/ubuntu/jiit_placement_alerts/.deployed-sha
+docker compose images        # what is actually running
+```
+
+The application has no `/version` endpoint, so the commit is exposed through
+these files and the image digest rather than by changing API code.
+
+### 12.9 Rollback
+
+**Automatic** — if the health checks fail after a deploy, the script rewrites
+the two image keys to the previous `production-<sha>`, runs
+`docker compose up -d --no-build` again, re-checks health and still fails the
+workflow run so the failure is visible.
+
+**Manual** — any known-good SHA:
+
+```bash
+ssh ubuntu@<EC2_HOST>
+cd /home/ubuntu/jiit_placement_alerts
+git fetch https://github.com/<owner>/<repo>.git <good-sha> && git reset --hard <good-sha>
+# put the previous refs back, e.g.:
+#   BACKEND_IMAGE=ghcr.io/<owner>/<repo>/jiit-placement-backend:production-<good-sha>
+#   FRONTEND_IMAGE=ghcr.io/<owner>/<repo>/jiit-placement-frontend:production-<good-sha>
+docker compose config --quiet
+docker compose up -d --no-build backend frontend proxy
+curl -fsS --resolve jiitplacements.duckdns.org:443:127.0.0.1 https://jiitplacements.duckdns.org/api/jobs >/dev/null && echo OK
+```
+
+### 12.10 Manual deploy (GitHub Actions unavailable)
+
+The remote half is a plain script, so the same deploy can be driven by hand
+once the images exist:
+
+```bash
+# runner-side equivalent, from the repo root
+docker compose build frontend backend
+docker save jiit-placement-backend jiit-placement-frontend |
+  ssh -i <key> ubuntu@<EC2_HOST> docker load      # §7.0 — no registry needed
+```
+
+then, on the box (the script pulls from GHCR first; with the images already
+loaded, tag them to the reference you pass):
+
+```bash
+cd /home/ubuntu/jiit_placement_alerts
+bash deploy/deploy-remote.sh \
+  ghcr.io/<owner>/<repo>/jiit-placement-backend:production-<sha> \
+  ghcr.io/<owner>/<repo>/jiit-placement-frontend:production-<sha> \
+  <sha> <owner>/<repo>
+```
+
+If neither Actions nor GHCR is reachable, fall back to §7.0 (ship the built
+images) plus `docker compose up -d` — that is how every deploy before §12 was
+done.
+
+### 12.11 Never through a deploy
+
+* Dropping, recreating or migrating the database — migrations are a separate,
+  explicitly reviewed step (§5).
+* Deleting a volume (`down -v`), the `documents` volume included.
+* Publishing any port other than 80/443 (22 for SSH): PostgreSQL 5432, the API
+  5104, the pipeline 8000 and the Caddy admin 2019 stay internal.
+* Giving the workflow application secrets (`Jwt__Secret`, `Admin__Password`,
+  `IMAP_APP_PASSWORD`, `Gemini__ApiKey`, …).
