@@ -19,9 +19,12 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
-      # Host port is overridable for a local rehearsal (XAMPP/nginx on :80);
-      # production keeps the default and publishes 80 only.
+      # Host ports are overridable for a local rehearsal (XAMPP/nginx own
+      # :80 and possibly :443); production keeps the defaults and publishes
+      # 80 + 443 — those are the only two ports the security group allows
+      # for application traffic.
       - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

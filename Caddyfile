@@ -1,19 +1,34 @@
 # JIIT Placement — single public entry point.
 #
-#   http://<host>/        -> static SPA (frontend container)
-#   http://<host>/api/*   -> .NET API (backend container), path preserved
+#   https://jiitplacements.duckdns.org/        -> static SPA (frontend container)
+#   https://jiitplacements.duckdns.org/api/*   -> .NET API (backend container)
+#   http://<anything>:80/                      -> the same app over plain HTTP,
+#                                                 so the raw EC2 IP keeps working
+#
+# Certificate: automatic (Let's Encrypt / ZeroSSL as Caddy decides), stored in
+# the caddy_data volume and renewed by Caddy itself. No manual certificates,
+# no self-signed certificates, no TLS verification disabled anywhere.
 #
 # The browser only ever talks to this one origin, which is why the production
 # build ships with VITE_API_BASE_URL="" : no CORS, no absolute URL, no backend
 # address anywhere in the JavaScript.
 #
 # The admin API is left off (2019) — it has no business being reachable.
-
 {
 	admin off
+
+	# STAGE 1 — port 443 is not open in the AWS security group yet, so the
+	# HTTP -> HTTPS redirect is held off: otherwise http://jiitplacements...
+	# would 308 to an unreachable port and the name would look broken.
+	# Certificates are still obtained normally on port 80 (HTTP-01).
+	#
+	# STAGE 2 (after 443 is open): delete this line. Caddy then redirects the
+	# DuckDNS name from HTTP to HTTPS by itself, permanently.
+	auto_https disable_redirects
 }
 
-:80 {
+# Canonical site: the DuckDNS name, on 80 and 443, certificate automatic.
+jiitplacements.duckdns.org {
 	encode gzip
 
 	# /api/* first: Caddy picks the matching `handle` block, the fallthrough
@@ -22,6 +37,22 @@
 		reverse_proxy backend:5104 {
 			# -1 = flush every write immediately. The admin worker log stream is
 			# text/event-stream and would otherwise sit in the proxy buffer.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy frontend:80
+	}
+}
+
+# Plain HTTP for every other host — the raw EC2 IP above all. Identical
+# routing, so the currently working URL does not change during the switch.
+:80 {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:5104 {
 			flush_interval -1
 		}
 	}
