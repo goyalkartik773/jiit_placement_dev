@@ -425,6 +425,42 @@ There is no CI/CD. On a box with enough RAM the flow is `git pull && docker
 compose up -d --build`; this instance (2 GB RAM) is shipped the images built
 locally instead — see §7.0.
 
+### An email that never showed up (IMAP)
+
+The watcher's normal cycle is deliberately **UNSEEN-only**
+(`UID SEARCH UNSEEN X-GM-RAW "list:<group>"`, one cycle per ~60 s). A group mail
+that some other client marks read *before* the next cycle — or that a long-lived
+IMAP session stops reporting — is skipped: the cycle keeps logging `found=0`
+while a fresh connection does find it. Nothing is lost from the mailbox, the row
+just never gets written.
+
+```bash
+# both scripts live in services/placement_pipeline/scripts/; on an already-built
+# box copy them into the running container first:
+docker compose cp services/placement_pipeline/scripts/missing_mail.py backend:/opt/pipeline/scripts/
+
+docker compose exec backend sh -c 'cd /opt/pipeline && python scripts/missing_mail.py 06-Oct-2026'          # report  (DD-Mon-YYYY)
+docker compose exec backend sh -c 'cd /opt/pipeline && python scripts/missing_mail.py 06-Oct-2026 --fix'      # clear \Seen on the skipped uids
+docker compose exec backend sh -c 'cd /opt/pipeline && python scripts/discover_probe.py'                      # what the watcher's own discovery path sees
+```
+
+If `--fix` is still not picked up (stale session), restart **only** the watcher
+— the supervisor relaunches it in ~5 s and the startup `reconcile()` sweep
+re-reads the newest 500 group messages per list *regardless* of `\Seen`:
+
+```bash
+docker compose exec backend python -c "import json;print(json.load(open('/opt/pipeline/.imap_watcher_status.json'))['pid'])"
+docker compose exec backend kill -TERM <pid>
+```
+
+Confirm in `admin_worker_logs`: `watcher.started` → `reconcile` (new_messages ≥ 1)
+→ `process.email`, and the row in `emails` reads `processing_status = PROCESSED`.
+Verified end-to-end on 2026-10-06 (mail ingested in 10 s, `offers` /
+`offer_students` / `job_placed_students` written, visible in
+`/api/placements/company-wise`). Known gap: a fix that would remove the need for
+this manual step (a periodic reconcile sweep instead of UNSEEN-only polling) is
+a watcher behaviour change and is deliberately not applied.
+
 ---
 
 ## 10. Backup
