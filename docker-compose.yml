@@ -34,6 +34,10 @@ services:
       - backend
 
   frontend:
+    # `image:` is interpolated so the CI build can point production at an
+    # immutable ghcr.io tag (production-<git sha>); the default keeps the
+    # exact name `docker compose build` has always produced locally.
+    image: ${FRONTEND_IMAGE:-jiit-placement-frontend}
     build:
       context: ./frontend
       args:
@@ -45,7 +49,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    image: jiit-placement-backend
+    image: ${BACKEND_IMAGE:-jiit-placement-backend}
     restart: unless-stopped
     env_file:
       - .env
@@ -67,7 +71,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    image: jiit-placement-backend
+    image: ${BACKEND_IMAGE:-jiit-placement-backend}
     restart: unless-stopped
     working_dir: /opt/pipeline
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

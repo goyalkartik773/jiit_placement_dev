@@ -1,0 +1,180 @@
+# =============================================================================
+# JIIT Placement — production deployment.
+#
+#   git push origin production
+#           |
+#           v
+#   Validate (same checks as a PR)
+#           |
+#           v
+#   Build images on the runner with the repo's own docker-compose.yml
+#           |    (the EC2 box has 2 GB RAM — it never builds)
+#           v
+#   Push to GHCR as ghcr.io/<owner>/<repo>/jiit-placement-<name>:production-<git sha>
+#           |
+#           v
+#   SSH to EC2 -> deploy/deploy-remote.sh
+#           |    fetch the exact commit, pull the exact images,
+#           |    `docker compose up -d --no-build` app containers only,
+#           |    health-check, auto-rollback on failure
+#           v
+#   LIVE PRODUCTION
+#
+# Triggers: ONLY a push to `production` (plus a manual workflow_dispatch).
+# `main`, `develop`, `feature/*` and every pull request can never reach the
+# deploy job — they run .github/workflows/validate.yml, which has no deploy.
+#
+# Secrets (Settings -> Secrets and variables -> Actions), names only here:
+#   EC2_HOST, EC2_USER, EC2_SSH_PRIVATE_KEY   required — SSH transport
+#   GHCR_USERNAME, GHCR_TOKEN                 optional — only if the GHCR
+#                                             packages are private
+# The runner never receives application secrets: .env stays on the box.
+# =============================================================================
+name: Production deploy
+
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+
+# Least privilege: read the code, publish container packages, nothing else.
+permissions:
+  contents: read
+  packages: write
+
+# One production deploy at a time; never cancel a deploy that is half-way.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  # ---------------------------------------------------------------- validate -
+  validate:
+    name: Validate
+    uses: ./.github/workflows/validate.yml
+
+  # -------------------------------------------------------------------- build -
+  build:
+    name: Build and publish images
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      backend_ref: ${{ steps.refs.outputs.backend_ref }}
+      frontend_ref: ${{ steps.refs.outputs.frontend_ref }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Immutable reference: production-<full git sha>. Never `latest` alone.
+      - name: Compute image references
+        id: refs
+        run: |
+          set -euo pipefail
+          owner_repo="$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          backend_repo="ghcr.io/${owner_repo}/jiit-placement-backend"
+          frontend_repo="ghcr.io/${owner_repo}/jiit-placement-frontend"
+          {
+            echo "backend_repo=${backend_repo}"
+            echo "frontend_repo=${frontend_repo}"
+            echo "backend_ref=${backend_repo}:production-${GITHUB_SHA}"
+            echo "frontend_ref=${frontend_repo}:production-${GITHUB_SHA}"
+          } >> "$GITHUB_OUTPUT"
+          echo "backend  = ${backend_repo}:production-${GITHUB_SHA}"
+          echo "frontend = ${frontend_repo}:production-${GITHUB_SHA}"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Build via the repository's own compose file so build args, context and
+      # Dockerfiles stay in exactly one place (VITE_API_BASE_URL="" etc.).
+      # The .env written here holds dummy values only and never leaves the runner.
+      - name: Build images (docker compose build)
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          docker compose build frontend backend
+          docker image ls --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | grep jiit-placement || true
+
+      - name: Tag and push production-<sha> and production-latest
+        run: |
+          set -euo pipefail
+          backend_repo="${{ steps.refs.outputs.backend_repo }}"
+          frontend_repo="${{ steps.refs.outputs.frontend_repo }}"
+          for local in jiit-placement-backend jiit-placement-frontend; do
+            case "$local" in
+              jiit-placement-backend)  repo="$backend_repo" ;;
+              jiit-placement-frontend) repo="$frontend_repo" ;;
+            esac
+            docker tag "$local" "${repo}:production-${GITHUB_SHA}"
+            docker tag "$local" "${repo}:production-latest"
+            docker push "${repo}:production-${GITHUB_SHA}"
+            docker push "${repo}:production-latest"
+          done
+          echo "--- pushed images (digest = what production will run) ---"
+          docker inspect --format '{{.RepoTags}} {{join .RepoDigests " "}}' \
+            "${backend_repo}:production-${GITHUB_SHA}" \
+            "${frontend_repo}:production-${GITHUB_SHA}"
+
+  # ------------------------------------------------------------------ deploy -
+  deploy:
+    name: Deploy to EC2
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      EC2_HOST: ${{ secrets.EC2_HOST }}
+      EC2_USER: ${{ secrets.EC2_USER }}
+      EC2_SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+      GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+      GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+      BACKEND_REF: ${{ needs.build.outputs.backend_ref }}
+      FRONTEND_REF: ${{ needs.build.outputs.frontend_ref }}
+    steps:
+      - name: Checkout (for deploy/deploy-remote.sh)
+        uses: actions/checkout@v4
+
+      # Fails fast, loudly and BEFORE touching the box if the secrets are absent.
+      - name: Required secrets present?
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "$EC2_HOST" ]           || missing="$missing EC2_HOST"
+          [ -n "$EC2_USER" ]           || missing="$missing EC2_USER"
+          [ -n "$EC2_SSH_PRIVATE_KEY" ] || missing="$missing EC2_SSH_PRIVATE_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub Actions secrets:$missing. Add them under Settings -> Secrets and variables -> Actions (docs/DEPLOYMENT.md §12). Production was NOT touched."
+            exit 1
+          fi
+
+      - name: Deploy over SSH
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$EC2_SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$EC2_HOST" 2>/dev/null >> ~/.ssh/known_hosts || true
+
+          # The remote half is the committed script, sent on stdin so that the
+          # box does not need the repository checked out at a matching commit.
+          # GHCR credentials (if any) are passed as shell assignments inside
+          # the encrypted SSH channel and are never echoed.
+          remote_env="$(mktemp)"
+          printf 'GHCR_USER=%q\nGHCR_TOKEN=%q\n' "$GHCR_USERNAME" "$GHCR_TOKEN" > "$remote_env"
+          chmod 600 "$remote_env"
+
+          cat "$remote_env" deploy/deploy-remote.sh | ssh \
+            -i ~/.ssh/deploy_key \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=25 \
+            "$EC2_USER@$EC2_HOST" \
+            "bash -s -- $(printf '%q' "$BACKEND_REF") $(printf '%q' "$FRONTEND_REF") $(printf '%q' "$GITHUB_SHA") $(printf '%q' "$GITHUB_REPOSITORY")"
+
+          rm -f "$remote_env"

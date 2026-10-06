@@ -16,6 +16,12 @@
 .env.*
 !.env.example
 
+# Written on the EC2 box by deploy/deploy-remote.sh — records which commit is
+# live. Local-only, never committed, never read by the workflow.
+.deployed-sha
+.deployed-at
+.deployed-images
+
 # OS / editor noise
 .DS_Store
 Thumbs.db
