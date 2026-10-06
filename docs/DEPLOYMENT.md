@@ -1,8 +1,9 @@
-# Production deployment — EC2 public IP
+# Production deployment — DuckDNS + HTTPS on EC2
 
-This runbook takes the stack live at `http://<EC2_PUBLIC_IP>` with **no domain,
-no Cloudflare, no Kubernetes/RDS/CI-CD**. Everything runs under one
-`docker compose` project on a single Ubuntu box.
+This runbook takes the stack live at **`https://jiitplacements.duckdns.org`**
+with **no purchased domain, no Cloudflare, no Kubernetes/RDS/CI-CD**.
+Everything runs under one `docker compose` project on a single Ubuntu box, and
+Caddy is the only process the internet can reach.
 
 ---
 
@@ -10,7 +11,7 @@ no Cloudflare, no Kubernetes/RDS/CI-CD**. Everything runs under one
 
 | Service    | Image / build                        | Inside the network | Published |
 |------------|--------------------------------------|--------------------|-----------|
-| `proxy`    | `caddy:2-alpine`                     | —                  | **80**    |
+| `proxy`    | `caddy:2-alpine`                     | —                  | **80, 443** |
 | `frontend` | `frontend/Dockerfile` (node → nginx) | 80                 | —         |
 | `backend`  | `backend/Dockerfile` (.NET + Python) | 5104               | —         |
 | `pipeline` | same image as `backend` (`ops` profile) | 8000           | —         |
@@ -18,6 +19,29 @@ no Cloudflare, no Kubernetes/RDS/CI-CD**. Everything runs under one
 
 Only the proxy is reachable from the internet. 5432, 8000 and 5104 never get a
 host port, so exposing them is impossible rather than merely discouraged.
+
+### DNS, HTTPS and ports
+
+| Layer | How it is set up |
+|---|---|
+| **DNS** | DuckDNS A record `jiitplacements` → the instance's public IPv4. Free, no domain purchase. The DuckDNS token lives **only** in `~/duckdns/token` (`chmod 600`, outside the repository) — it is never committed, never in `.env`, never in a log line in this file. |
+| **Certificate** | Caddy orders it itself (Let's Encrypt, HTTP-01 on port 80, ZeroSSL as fallback), keeps it in the `caddy_data` volume and renews it. No manual certificate, no self-signed certificate, no "skip TLS verify" anywhere. Re-issuance was proven by deleting the live certificate and letting Caddy obtain a new one with the redirect already active. |
+| **HTTP** | Port 80 serves no content: it answers `308` for `jiitplacements.duckdns.org` and `301` for anything else (the raw IP included) — both to `https://jiitplacements.duckdns.org`, path and query preserved. |
+| **Browser origin** | Exactly one origin. The SPA calls `/api/...` relative because production builds with `VITE_API_BASE_URL=""`, so there is no CORS and no backend address in the JavaScript bundle. |
+| **Public ports** | `22` (SSH), `80`, `443`. Everything else times out. |
+
+**Dynamic IP.** The public address is refreshed against DuckDNS every five
+minutes by cron, so a change in the address cannot silently point the name at
+the wrong box:
+
+```cron
+*/5 * * * * bash $HOME/duckdns/update.sh     # token in ~/duckdns/token, log in ~/duckdns/updater.log
+```
+
+If the instance is later given an **Elastic IP**, keep the job — it costs
+nothing and simply re-asserts the same address. Changing the address at all
+means re-pointing the A record before anything else; certificates follow the
+name, not the IP, so they survive the change.
 
 **Why Python lives inside the backend image:** the API supervises the watcher
 and starts it as a child process
@@ -42,8 +66,9 @@ docker compose --profile ops run --rm pipeline python scripts/email_extraction_r
 * **AMI:** Ubuntu 24.04 LTS or newer, `t3.small` or bigger, ≥ 20 GB gp3.
   (The box this runbook was executed against runs **Ubuntu 26.04** on a
   `t3.small`: 2 GB RAM, 8 GB volume grown to 20 GB.)
-* **Security group — inbound:** `22` (your IP), `80` (0.0.0.0/0).
-  `443` only when a domain is added later. **Never** open `5432`, `8000`, `5104`.
+* **Security group — inbound:** `22` (your IP), `80` and `443` (0.0.0.0/0).
+  `80` must stay open — Caddy renews the certificate through it. **Never**
+  open `5432`, `8000`, `5104`.
 * **Security group — outbound:** all (Docker pulls and API calls need it).
 * **Memory:** 2 GB is enough to *run* the stack but not enough to *build* it.
   On a 2 GB instance add swap first, or build the images elsewhere (§7):
@@ -286,7 +311,7 @@ The IMAP watcher does not need this at all — it uses an app password.
 
 ## 8. Verification checklist
 
-Open `http://<EC2_PUBLIC_IP>` and walk all of it:
+Open `https://jiitplacements.duckdns.org` and walk all of it:
 
 - [x] login works, and a wrong password is rejected
 - [x] dashboard loads
@@ -305,9 +330,17 @@ Open `http://<EC2_PUBLIC_IP>` and walk all of it:
       the rendered UI
 - [x] `docker compose ps` → only `proxy` publishes a port
 - [x] `ss -tlnp | grep -E ':(5432|8000|5104)'` → nothing listening publicly
-      (host listens on `22`, `80` and the local resolver only)
+      (host listens on `22`, `80`, `443` and the local resolver only)
+- [x] `http://jiitplacements.duckdns.org/...` → `308`/`301` with `Location:
+      https://jiitplacements.duckdns.org/...` and path + query preserved
+- [x] `https://jiitplacements.duckdns.org` → certificate chain trusted
+      (ISRG Root X2), TLS 1.3, no browser warning
+- [x] port scan from outside: `22`, `80`, `443` open; `2019`, `5104`, `5432`,
+      `8000`, `5173`, `8443` filtered
 
-> **Status: executed against `http://<EC2_PUBLIC_IP>` on 2026-10-06.**
+> **Status: executed against `http://<EC2_PUBLIC_IP>` on 2026-10-06, and the
+> whole checklist re-run against `https://jiitplacements.duckdns.org` later the
+> same day after the switch to DuckDNS + HTTPS.**
 >
 > *An 11-check script passed on the public origin* — SPA load, deep-route
 > refresh, hashed asset with no dev API origin, `/api/jobs`, `/api/notices`,
@@ -348,6 +381,21 @@ Open `http://<EC2_PUBLIC_IP>` and walk all of it:
 > because `/robots.txt` was missing — `frontend/public/robots.txt` was added,
 > the frontend image rebuilt and shipped, and the file now served correctly).
 >
+> *The HTTPS run* passed the same 11-check script on the secure origin — SPA,
+> deep-route refresh, bundle, `/api/jobs`, `/api/notices`, admin JWT, the three
+> workers `RUNNING`, a real PDF download, only the proxy publishing, `/admin`
+> refresh, clean `index.html`. Browser walk-through over TLS: dashboard (424
+> placed / 47 companies), jobs (110, filters populated), job detail
+> (`Pod.ai · ₹9.08 LPA` with its Documents panel and **Download**), company
+> detail `/placements/Pod.ai`, placements, students, email notices, superset
+> notices, analytics, `/admin` sign-in — all rendered with no error state.
+> Redirects were checked from the outside: `http://` on the name → `308`, on
+> the raw IP → `301`, both landing on `https://…` with the path and query intact
+> (`/admin` → `200`, `/api/jobs` → `200`). The certificate was then **re-issued
+> on purpose** — the live certificate was deleted from the `caddy_data` volume
+> and Caddy obtained a fresh one in under a second with the redirect already
+> active, which is the only real proof that automatic renewal will hold.
+>
 > Still unverified: **mobile width** (no device emulation available) and the
 > admin *Run now* / log-stream buttons.
 
@@ -368,8 +416,14 @@ Open `http://<EC2_PUBLIC_IP>` and walk all of it:
 | Stop everything **and** delete data | `docker compose down -v` ← destructive |
 | Container health | `docker compose ps` (status + healthcheck), `docker inspect -f '{{.State.Health.Status}}' <container>` |
 | Disk left | `df -h`; Docker space: `docker system df` |
+| Certificate status | `docker compose logs --since 24h proxy \| grep -i certificate` |
+| Reload the proxy after a `Caddyfile` change | `docker compose restart proxy` (the admin API is off, so `caddy reload` is not available) |
+| DuckDNS updater now | `bash $HOME/duckdns/update.sh && tail -2 ~/duckdns/updater.log` (expected answer: `ok`) |
+| Is the name still pointing here? | `dig +short jiitplacements.duckdns.org` — must print the instance's public IPv4 |
 
-There is no CI/CD: images are built on the server by `docker compose build`.
+There is no CI/CD. On a box with enough RAM the flow is `git pull && docker
+compose up -d --build`; this instance (2 GB RAM) is shipped the images built
+locally instead — see §7.0.
 
 ---
 
@@ -443,10 +497,11 @@ only exists on the server that already failed is not a backup.
 
 ## 11. Known limitations (deliberate, this phase)
 
-1. **HTTP only.** With no domain there is no certificate, so the admin password
-   and every API response cross the internet in clear text. This is the single
-   biggest open risk — add a domain + `https://` in Caddy as the very next
-   phase. Until then, treat the admin password as disclosed.
+1. **HTTPS is live** — `https://jiitplacements.duckdns.org` with a Let's
+   Encrypt certificate Caddy obtained and renews by itself, and port 80 only
+   redirects. *(Closed on 2026-10-06; this was previously the biggest open
+   risk.)* One follow-up: the stack ran plain-HTTP for a while, so **rotate the
+   admin password** before treating any pre-HTTPS traffic as private.
 2. **No CI/CD.** On a box that can build: `git pull && docker compose up -d
    --build`. On this instance (2 GB RAM, 20 GB disk) use the ship-images path
    in §7.0 instead — that is how the first deployment and the `robots.txt`
@@ -456,8 +511,10 @@ only exists on the server that already failed is not a backup.
    dump lands at 02:15 UTC — check `~/backups/` in the morning before
    trusting it. Copying backups off the box is still manual (§10).
 4. **Gmail OAuth is local-only** (§7.3). IMAP is unaffected.
-5. **CORS is unused** in production (same origin). `Cors__AllowedOrigins`
-   stays empty; only fill it if the SPA is ever served from a second origin.
+5. **CORS is unused** in production (same origin). `Cors__AllowedOrigins` is
+   set to `https://jiitplacements.duckdns.org` so the API never falls back to
+   the localhost dev origins in `Program.cs`; only change it if the SPA is ever
+   served from a second origin.
 6. **Mobile width was not verified.** No device emulation was available during
    testing; only the `viewport` meta tag and responsive CSS were confirmed.
    Check it on a phone before announcing the URL.
@@ -471,3 +528,8 @@ only exists on the server that already failed is not a backup.
    `Software Developer(Fresher-2027 Batch)-12 Months.pdf`, so each sync logs
    `87 downloaded, 1 failed`. That is a portal-side problem; the other 87
    documents download and open normally.
+9. **It was not confirmed whether the public IPv4 is an Elastic IP.** That
+   needs the AWS console (EC2 → Elastic IPs), which this deployment has no
+   credentials for. Until it is checked, treat the address as dynamic and rely
+   on the 5-minute DuckDNS updater in §1 — if the address ever changes, the
+   name follows it and no certificate has to be re-issued.
