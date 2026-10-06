@@ -1,0 +1,138 @@
+# =============================================================================
+# JIIT Placement — validation only.
+#
+# Runs on every pull request and on every push to `main`. It builds and tests,
+# it NEVER deploys: the deploy job lives in production-deploy.yml and only
+# fires on a push to `production` (or a manual workflow_dispatch).
+#
+# production-deploy.yml also calls this file as its first job (workflow_call),
+# so a production deploy can never start from unvalidated code.
+#
+# The runner gets no production secrets: this file only needs `contents: read`.
+# =============================================================================
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Compose, Dockerfiles, frontend, backend, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The pipeline suite is only partly hermetic: app/tests builds its own
+    # `app_test` schema, but it also asserts SQL <-> Python parity against the
+    # `public.fn_*` functions, so a real PostgreSQL 18 (same major as
+    # production) is required. Same major matters: §5 of docs/DEPLOYMENT.md.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: jiit_placement
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jiit_placement"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Interpolation only — POSTGRES_PASSWORD:? in docker-compose.yml has to
+      # resolve. Dummy values, git-ignored, never printed.
+      - name: docker compose configuration is valid
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          docker compose config --quiet
+          echo "docker compose config: OK"
+
+      # Static check of both Dockerfiles (BuildKit's check frontend): broken
+      # syntax, undefined args, base-image and healthcheck problems fail here
+      # instead of halfway through the production image build.
+      - name: Dockerfiles lint clean
+        run: |
+          set -euo pipefail
+          docker build --check -f backend/Dockerfile .
+          docker build --check -f frontend/Dockerfile frontend
+          echo "docker build --check: OK"
+
+      - name: Node setup
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # `npm run build` is `tsc --noEmit && vite build` — the type check IS the
+      # lint step for this frontend (there is no separate linter configured).
+      - name: Frontend — install, type-check, build
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+
+      - name: .NET setup
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Backend — build
+        run: dotnet build backend/JIITPlacement.csproj --configuration Release --nologo
+
+      - name: Python setup
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: services/placement_pipeline/requirements.txt
+
+      # Empty database -> the schema the suite expects: the application schema,
+      # then the read-side SQL functions the tests compare against Python
+      # (test_roll_mapper fails with a pointed message if they are missing).
+      # psql runs from the same image the service already pulled.
+      - name: PostgreSQL — load the schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          for f in schema.sql migration_job_placed_students.sql; do
+            echo "psql -f backend/SQL/$f"
+            docker run --rm --network host -e PGPASSWORD \
+              -v "$GITHUB_WORKSPACE/backend/SQL:/sql:ro" \
+              postgres:18-alpine \
+              psql -h 127.0.0.1 -U postgres -d jiit_placement \
+                   -v ON_ERROR_STOP=1 -q -f "/sql/$f"
+          done
+          echo "schema load: OK"
+
+      - name: Pipeline — tests
+        working-directory: services/placement_pipeline
+        env:
+          # No provider API keys on a runner: run the deterministic fallback.
+          PLACEMENT_HYBRID_LLM: 'false'
+          PLACEMENT_PG_HOST: 127.0.0.1
+          PLACEMENT_PG_PORT: '5432'
+          PLACEMENT_PG_DB: jiit_placement
+          PLACEMENT_PG_USER: postgres
+          PLACEMENT_PG_PASSWORD: postgres
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -e .
+          # app/tests/test_golden_dataset.py seeds 33 real corpus mails out of
+          # `public.emails` (production data) and is deliberately excluded: it
+          # can only run against the real database. Everything else runs.
+          python -m pytest -q --ignore=app/tests/test_golden_dataset.py
