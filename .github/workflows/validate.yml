@@ -46,7 +46,7 @@ jobs:
           --health-retries 12
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Interpolation only — POSTGRES_PASSWORD:? in docker-compose.yml has to
       # resolve. Dummy values, git-ignored, never printed.
@@ -68,7 +68,7 @@ jobs:
           echo "docker build --check: OK"
 
       - name: Node setup
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -84,7 +84,7 @@ jobs:
           npm run build
 
       - name: .NET setup
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -92,7 +92,7 @@ jobs:
         run: dotnet build backend/JIITPlacement.csproj --configuration Release --nologo
 
       - name: Python setup
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
           cache: pip

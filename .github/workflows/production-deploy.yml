@@ -64,7 +64,7 @@ jobs:
       frontend_ref: ${{ steps.refs.outputs.frontend_ref }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Immutable reference: production-<full git sha>. Never `latest` alone.
       - name: Compute image references
@@ -84,7 +84,7 @@ jobs:
           echo "frontend = ${frontend_repo}:production-${GITHUB_SHA}"
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -136,7 +136,7 @@ jobs:
       FRONTEND_REF: ${{ needs.build.outputs.frontend_ref }}
     steps:
       - name: Checkout (for deploy/deploy-remote.sh)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Fails fast, loudly and BEFORE touching the box if the secrets are absent.
       - name: Required secrets present?
