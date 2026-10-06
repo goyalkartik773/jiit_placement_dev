@@ -708,6 +708,12 @@ transport credentials. Workflow logs never print `.env` or the SSH key.
 It **never** runs `docker compose down`, `down -v`, a migration, a `DROP`, or
 any command against the database other than `select count(*) from emails`.
 
+Because the workflow feeds the whole file to `ssh … bash -s` on **stdin**, the
+script starts by re-execing itself from a temp file (removed on every exit
+path). Without that, the first child which reads stdin — `docker compose exec`
+does — silently eats the rest of the source and the deploy stops halfway
+through with exit 0, which is exactly what happened in the first live attempt.
+
 ### 12.7 Health checks
 
 Retried for up to ~2 minutes, all through the real public path
