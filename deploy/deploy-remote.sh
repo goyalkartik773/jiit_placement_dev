@@ -22,10 +22,29 @@
 #   * it rolls the application containers back to the previous SHA if the
 #     health checks fail, then still exits non-zero so the run is reported FAILED
 #   * `.env` is read and edited in place (two image keys only) and never printed
+#   * it survives being piped over stdin (see the re-exec guard below)
 #
 # Also runnable by hand on the box — see docs/DEPLOYMENT.md §12.
 # =============================================================================
 set -euo pipefail
+
+# --- stdin safety ------------------------------------------------------------
+# The invocation above feeds this whole file on stdin (`... | ssh host bash -s`).
+# bash executes it straight from that pipe, so the first child process that
+# reads stdin would swallow the rest of the source. `docker compose exec` does
+# exactly that, which silently truncated the deploy after the first few steps.
+# When we are running from stdin (BASH_SOURCE empty), copy the remaining source
+# to a temp file and re-exec from it: every child then sees EOF on stdin and
+# the script always runs to the end. File runs take the normal path.
+if [ -z "${BASH_SOURCE[0]:-}" ]; then
+  _self="$(mktemp)"
+  cat > "$_self"
+  exec env _JIIT_DEPLOY_SELF="$_self" \
+    GHCR_USER="${GHCR_USER:-}" GHCR_TOKEN="${GHCR_TOKEN:-}" \
+    bash "$_self" "$@"
+fi
+# Remove that temp copy on every exit path, including `die`.
+trap 'if [ -n "${_JIIT_DEPLOY_SELF:-}" ]; then rm -f "$_JIIT_DEPLOY_SELF"; fi' EXIT
 
 BACKEND_REF="${1:?backend image ref (ghcr.io/...:production-<sha>)}"
 FRONTEND_REF="${2:?frontend image ref}"
