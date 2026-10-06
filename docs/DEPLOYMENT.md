@@ -39,10 +39,19 @@ docker compose --profile ops run --rm pipeline python scripts/email_extraction_r
 
 ## 2. Server
 
-* **AMI:** Ubuntu 24.04 LTS, `t3.small` or bigger, ≥ 20 GB gp3.
+* **AMI:** Ubuntu 24.04 LTS or newer, `t3.small` or bigger, ≥ 20 GB gp3.
+  (The box this runbook was executed against runs **Ubuntu 26.04** on a
+  `t3.small`: 2 GB RAM, 8 GB volume grown to 20 GB.)
 * **Security group — inbound:** `22` (your IP), `80` (0.0.0.0/0).
   `443` only when a domain is added later. **Never** open `5432`, `8000`, `5104`.
 * **Security group — outbound:** all (Docker pulls and API calls need it).
+* **Memory:** 2 GB is enough to *run* the stack but not enough to *build* it.
+  On a 2 GB instance add swap first, or build the images elsewhere (§7):
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile
+sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
 
 ```bash
 sudo apt-get update && sudo apt-get install -y ca-certificates curl git
@@ -57,10 +66,35 @@ No Docker Compose plugin step is needed — `get.docker.com` installs it.
 
 ## 3. Get the code
 
+The repository is **private**, so the box needs one of these. Pick one:
+
+**a. Deploy key (recommended, one-time).** On the server
+`ssh-keygen -t ed25519 -N '' -f ~/jiit_deploy`, then add `~/.jiit_deploy.pub`
+on GitHub → repo → *Settings → Deploy keys* (read-only). Then:
+
 ```bash
 git clone --branch production git@github.com:goyalkartik773/jiit_placement_dev.git jiit_placement_alerts
 cd jiit_placement_alerts
 ```
+
+**b. Ship a bundle (no GitHub access needed).** From the machine that has the
+clone — this is what the first deployment used:
+
+```powershell
+# Windows
+git bundle create repo.bundle --all
+scp repo.bundle ubuntu@<EC2_PUBLIC_IP>:/tmp/
+```
+
+```bash
+# server
+cd /home/ubuntu && git clone -b main /tmp/repo.bundle jiit_placement_alerts
+cd jiit_placement_alerts
+git remote set-url origin https://github.com/goyalkartik773/jiit_placement_dev.git
+```
+
+A later update is the same idea: build a fresh bundle, `git fetch origin` from
+it, or add the deploy key and use plain `git pull` (§9).
 
 ---
 
@@ -148,9 +182,12 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d jiit_placement 
   < backend/SQL/schema.sql
 ```
 
-`backend/SQL/schema.sql` is a `pg_dump --schema-only` of the live database
-(40 tables, 60 functions), so an empty start has exactly the schema the
-application expects.
+`backend/SQL/schema.sql` is a `pg_dump --schema-only` of the live database, so
+an empty start has exactly the schema the application expects. It contains 30
+`public` tables (what the app uses), the 10-table legacy `app_test` schema, 60
+functions, and `CREATE EXTENSION pg_trgm` — the extension supplies the other 31
+`public` functions you will see in `pg_proc`, so a count of 60 in the file vs 91
+in a live database is expected, not a gap.
 
 ---
 
@@ -194,6 +231,28 @@ docker compose ps
 Expected: `proxy` running on `0.0.0.0:80->80/tcp`, everything else `running`
 with no published port. `db` reports `healthy` before `backend` starts.
 
+### 7.0 When the box cannot build (what was actually used the first time)
+
+An 8 GB volume and 2 GB of RAM cannot hold a Node + .NET build. Compose only
+builds an image that is missing, so build on your machine and ship the images —
+the two base images (`caddy`, `postgres`) are pulled by the server as usual:
+
+```powershell
+# Windows, from the repo root
+docker compose build frontend backend
+cmd /c "docker save jiit-placement-backend jiit-placement-frontend | ssh -i <key> ubuntu@<EC2_PUBLIC_IP> docker load"
+```
+
+```bash
+# server — no --build, the images already exist
+docker compose up -d
+```
+
+Same flow for an update: rebuild locally, ship the changed image, then
+`docker compose up -d` (compose recreates only the containers whose image
+moved). This was used for the `robots.txt` fix on 2026-10-06: 75 MB shipped,
+frontend container recreated, `/robots.txt` verified on the public IP.
+
 ### 7.1 Watch it come up
 
 ```bash
@@ -229,32 +288,68 @@ The IMAP watcher does not need this at all — it uses an app password.
 
 Open `http://<EC2_PUBLIC_IP>` and walk all of it:
 
-- [ ] login works, and a wrong password is rejected
-- [ ] dashboard loads
-- [ ] jobs list, search, filters, pagination
-- [ ] companies pages
-- [ ] placements (students, company-wise, branch stats)
-- [ ] notices
-- [ ] a document download returns the real file
-- [ ] admin → workers: statuses, run now, logs stream
-- [ ] SuperSet sync completes; job matching completes
-- [ ] page refresh works on a deep route (e.g. hard reload `/placements`)
-- [ ] API error and loading states render (stop `backend` briefly and retry)
-- [ ] mobile width
-- [ ] view source: **no `localhost`, no `http://<ip>:5104`, no internal UUID** in
+- [x] login works, and a wrong password is rejected
+- [x] dashboard loads
+- [x] jobs list, search, filters, pagination
+- [x] companies pages
+- [x] placements (students, company-wise, branch stats)
+- [x] notices (email + superset)
+- [x] a document download returns the real file
+- [x] admin → workers: statuses are live (run now / log stream still manual)
+- [x] SuperSet sync completes; job matching completes
+- [x] page refresh works on a deep route (e.g. hard reload `/placements`)
+- [x] API error and loading states render (stop `backend` briefly and retry)
+- [ ] mobile width — only the `viewport` meta and responsive CSS were checked;
+      no device emulation was available to the tester
+- [x] view source: **no `localhost`, no `http://<ip>:5104`, no internal UUID** in
       the rendered UI
-- [ ] `docker compose ps` → only `proxy` publishes a port
-- [ ] `ss -tlnp | grep -E ':(5432|8000|5104)'` → nothing listening publicly
+- [x] `docker compose ps` → only `proxy` publishes a port
+- [x] `ss -tlnp | grep -E ':(5432|8000|5104)'` → nothing listening publicly
+      (host listens on `22`, `80` and the local resolver only)
 
-> **Status:** the machine-independent part of this list was executed against the
-> compose stack locally on 2026-10-06 (the host port was `HTTP_PORT=8080`
-> because a local web server owned `:80`; on the server it is `80`). Ten checks
-> ran through the proxy on that one origin — SPA load, deep-route refresh,
-> hashed asset without a dev API origin, `/api/jobs`, `/api/notices`, admin
-> login, worker states, a real document download (200, `application/pdf`),
-> only the proxy published, `/admin` refresh — and all ten passed. What still
-> has to be repeated on the public IP is everything browser-side: real login
-> and navigation, mobile width, error/loading states, and view-source.
+> **Status: executed against `http://<EC2_PUBLIC_IP>` on 2026-10-06.**
+>
+> *An 11-check script passed on the public origin* — SPA load, deep-route
+> refresh, hashed asset with no dev API origin, `/api/jobs`, `/api/notices`,
+> admin login JWT, worker states, a real document download (200,
+> `application/pdf`, 367 737 bytes), only the proxy publishing, `/admin`
+> refresh, and `index.html` free of `localhost` / `127.0.0.1` / `:5104` /
+> `:8000` / `development` / `sourceMappingURL`.
+>
+> *The browser walk-through* covered: dashboard live figures (423 placed, 46
+> companies), jobs list (110 jobs) with search (`Infosys` → 2), the Location
+> filter (20 rows → 5 → back to 20) and pagination, a job detail page with its
+> Documents panel and a click-through download (fetch returned 200 in 1.3 s),
+> hard reload on that deep route, company-wise placements (95 companies, 423
+> records, 46 with placements), student search, email notices (507, with
+> category chips), superset notices (75 — matches the database), analytics
+> (346 of 1 322 placed, 26.17 %), and the admin console after a real sign-in
+> (3 services healthy, heartbeats seconds old).
+>
+> *The pipeline is genuinely live, not just deployed:* the first sync on the
+> box moved the counters from the restored dump — jobs 109 → 110, notices
+> 72 → 75, companies 121 → 122, emails 612 → 615, placed students 423 → 424,
+> documents 87 → 88. Backend log: `Admin sync finished - Jobs: 156 fetched,
+> 0 ins, 156 upd, 0 fail | Docs: 88 found, 87 dl, 1 fail | Duration: 61.4s`;
+> the matching worker last succeeded at 08:42 UTC; the IMAP watcher reconciled
+> the mailbox with `mailbox_failed: 0` and `error: null`. Since cutover there
+> are **no `ERROR` rows** in `admin_worker_logs` — only benign
+> "matching pass skipped — sync is running" warnings.
+>
+> *Failure behaviour* was exercised rather than assumed: with `backend`
+> stopped, `/jobs` rendered its loading state and then
+> `Could not load jobs — Request failed (502 Bad Gateway)` with a **Try again**
+> button; after `docker compose start backend`, clicking it repopulated the
+> table without a page reload. A wrong password on the public origin returns
+> `401 {"success":false,"message":"Invalid credentials"}`.
+>
+> *Lighthouse on `/`*: accessibility **1.00**, best practices **1.00**, SEO
+> **1.00**, no failed audits (an earlier run on `/admin` scored SEO 0.80
+> because `/robots.txt` was missing — `frontend/public/robots.txt` was added,
+> the frontend image rebuilt and shipped, and the file now served correctly).
+>
+> Still unverified: **mobile width** (no device emulation available) and the
+> admin *Run now* / log-stream buttons.
 
 ---
 
@@ -294,12 +389,14 @@ gzip ~/backups/jiit_placement-$STAMP.sql
 ls -lh ~/backups/
 ```
 
-Nightly with cron (`crontab -e`), only once the daily run has been seen to
-succeed:
+Nightly with cron — installed with `crontab -e` (or by piping the line in):
 
 ```cron
-15 2 * * * cd /home/ubuntu/jiit_placement_alerts && STAMP=$(date +\%Y\%m\%d-\%H\%M\%S) && docker compose exec -T db pg_dump -U postgres -d jiit_placement --no-owner | gzip > ~/backups/jiit_placement-$STAMP.sql 2>> ~/backups/backup.log
+15 2 * * * cd /home/ubuntu/jiit_placement_alerts && mkdir -p $HOME/backups && STAMP=$(date +\%Y\%m\%d-\%H\%M\%S) && docker compose exec -T db pg_dump -U postgres -d jiit_placement --no-owner --no-privileges | gzip > $HOME/backups/jiit_placement-$STAMP.sql.gz 2>> $HOME/backups/backup.log
 ```
+
+Check it with `crontab -l`. The `%` in `date` must stay escaped (`\%`) — cron
+treats an unescaped `%` as "run as a command via stdin".
 
 ### Restore (the half that actually proves the backup)
 
@@ -312,15 +409,25 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d jiit_placement 
 docker compose up -d
 ```
 
-> **Status: tested, 2026-10-06, on this machine.** A `pg_dump` taken from the
-> running compose database came out at 154.1 MB and was restored with
-> `ON_ERROR_STOP=1` into a scratch database with exit code 0. Row counts were
-> then compared table by table against the live database: 30 tables,
-> 184 090 rows, identical — the only delta was `admin_worker_logs`, where the
-> restored copy was two rows behind because the API was writing logs while the
-> test ran. The documents tarball below was produced and unpacked too (61 MB
-> gzipped, all 86 files present). Both commands are therefore known good;
-> re-run them on the server before trusting a server-side backup.
+> **Status: tested on the server, 2026-10-06.** The same procedure was run on
+> the EC2 box against the production database: `pg_dump` produced 155 MB
+> (22 MB gzipped), it restored with `ON_ERROR_STOP=1` and exit code 0 into a
+> scratch `jiit_restore_test`, and a **table-by-table row-count comparison
+> came back identical — 30 tables, 184 162 rows, zero differences**. The
+> scratch database was then dropped. The documents tarball came out at 50 MB
+> with all **86 files** inside. Total `~/backups/` footprint: 71 MB; the box
+> had 13 GB free afterwards.
+>
+> The nightly cron line above is **installed** and proven to execute: a
+> one-shot probe entry fired at `07:25:01` (verified in
+> `~/backups/cron_probe.log`) and was then removed, leaving only the 02:15
+> backup job. The first *real* nightly dump is due at 02:15 UTC — check
+> `~/backups/` and `~/backups/backup.log` tomorrow morning before calling the
+> schedule proven.
+>
+> An earlier run of the same test on the local machine gave the same shape of
+> result (154.1 MB dump, exit 0, 30 tables identical except two
+> `admin_worker_logs` rows written while the test ran).
 
 ### Documents
 
@@ -340,9 +447,27 @@ only exists on the server that already failed is not a backup.
    and every API response cross the internet in clear text. This is the single
    biggest open risk — add a domain + `https://` in Caddy as the very next
    phase. Until then, treat the admin password as disclosed.
-2. **No CI/CD.** `git pull && docker compose up -d --build` on the box.
-3. **Backups are manual** until the cron line above has run unattended for a
-   few days.
+2. **No CI/CD.** On a box that can build: `git pull && docker compose up -d
+   --build`. On this instance (2 GB RAM, 20 GB disk) use the ship-images path
+   in §7.0 instead — that is how the first deployment and the `robots.txt`
+   fix were done.
+3. **The nightly backup schedule is young.** The cron line is installed and a
+   one-shot probe proved cron runs this user's jobs, but the first *real*
+   dump lands at 02:15 UTC — check `~/backups/` in the morning before
+   trusting it. Copying backups off the box is still manual (§10).
 4. **Gmail OAuth is local-only** (§7.3). IMAP is unaffected.
 5. **CORS is unused** in production (same origin). `Cors__AllowedOrigins`
    stays empty; only fill it if the SPA is ever served from a second origin.
+6. **Mobile width was not verified.** No device emulation was available during
+   testing; only the `viewport` meta tag and responsive CSS were confirmed.
+   Check it on a phone before announcing the URL.
+7. **Startup prints `libgssapi_krb5.so.2: cannot open shared object file`.**
+   The backend image does not ship the Kerberos library some .NET auth probe
+   looks for. It appears once per boot, before the worker supervisor resumes
+   `imap` / `superset` / `matching`, and has no effect — all three workers run
+   and IMAP authenticates (mailbox reconciled 500 messages, 0 failures).
+   Adding `libgssapi-krb5-2` to `backend/Dockerfile` would silence it.
+8. **One upstream document 404s.** SuperSet no longer serves
+   `Software Developer(Fresher-2027 Batch)-12 Months.pdf`, so each sync logs
+   `87 downloaded, 1 failed`. That is a portal-side problem; the other 87
+   documents download and open normally.
