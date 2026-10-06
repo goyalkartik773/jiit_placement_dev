@@ -132,6 +132,20 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install -e .
+          # app/tests/test_hybrid_llm.py flips PLACEMENT_HYBRID_LLM on and its
+          # config object fail-fasts when a *_API_KEY_* variable is missing
+          # (production keeps them in .env, which a runner never has). Every
+          # test in that file monkeypatches the LLM service, so these are inert
+          # placeholders: no secret, no network call, keys are never printed.
+          for spec in GEMINI:6 GROQ:5 DEEPSEEK:4; do
+            name="${spec%%:*}"
+            n="${spec##*:}"
+            i=1
+            while [ "$i" -le "$n" ]; do
+              export "${name}_API_KEY_${i}=ci-placeholder-not-a-real-key"
+              i=$((i + 1))
+            done
+          done
           # app/tests/test_golden_dataset.py seeds 33 real corpus mails out of
           # `public.emails` (production data) and is deliberately excluded: it
           # can only run against the real database. Everything else runs.
