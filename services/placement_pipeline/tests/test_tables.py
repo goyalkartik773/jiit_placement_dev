@@ -422,3 +422,57 @@ def test_status_tokens_are_never_the_role_column():
     # behind the roll ("… 8825501013" / "JU-Anoopshahr") is not a role
     assert rows[1].status == "NO_SHOW NA" and rows[1].role is None
     assert rows[2].status == "REJECTED NA" and rows[2].role is None
+
+
+# ----------------------------- hackwithinfy (designation in Result/Status) ---
+
+# Verbatim from "Fwd: HackWithInfy 2026 -Batch 2027 - Selection Status on
+# 31 August 2026". The column is headed *Final Interview Result/Status* yet
+# for the selected students it carries the DESIGNATION, there is no role
+# header at all, and every row hard-wraps (the roll + campus spill onto
+# their own lines). Reading only a ``role`` header — or splitting the record
+# at the wrapped roll — threw the designation away, and the read side then
+# fell back to the mail-level guess: Dhruv Khanna (23103107) rendered as
+# Digital Specialist Engineer although his own row says
+# Specialist Programmer - L1.
+HACKWITHINFY_RESULT_STATUS = """\
+S.No. Candidate Name Candidate Email Final Interview Result/Status Enrollment
+No. College Name
+1 Arjun  Gupta arjun.ag929@gmail.com Specialist Programmer - L1 23103022 JIIT,
+Noida
+2 Dhruv  Khanna dhruvkhanna021@gmail.com Specialist Programmer - L1
+23103107 JIIT,
+Noida
+3 Saransh  Gupta saranshgupta5559@gmail.com Digital Specialist Engineer
+23103158 JIIT, Noida
+
+For the selected candidates, the compensation applicable to each role is as
+follows:
+
+*Digital Specialist Engineer (Trainee):* INR 6.25 LPA
+
+4 Shivam  Gupta shivamgupta57542@gmail.com REJECTED 23103050 JIIT, Noida
+"""
+
+
+def test_designation_in_the_result_status_column_is_the_role():
+    rows = _rows(HACKWITHINFY_RESULT_STATUS)
+    by_roll = {r.roll_no: r for r in rows}
+    assert {"23103022", "23103107", "23103158", "23103050"} <= set(by_roll)
+
+    dhruv = by_roll["23103107"]
+    assert dhruv.name == "Dhruv Khanna"
+    # both halves of the defect: the Result/Status cell holds the role, and
+    # the roll wrapped onto its own line must not orphan the row
+    assert dhruv.role == "Specialist Programmer - L1"
+    assert dhruv.roll_no == "23103107"
+    assert dhruv.college and "JIIT" in dhruv.college
+    assert by_roll["23103022"].role == "Specialist Programmer - L1"
+    assert by_roll["23103158"].role == "Digital Specialist Engineer"
+
+
+def test_result_status_column_still_reports_rejections_as_status():
+    rows = _rows(HACKWITHINFY_RESULT_STATUS)
+    rejected = next(r for r in rows if r.roll_no == "23103050")
+    assert rejected.status == "REJECTED"
+    assert rejected.role is None

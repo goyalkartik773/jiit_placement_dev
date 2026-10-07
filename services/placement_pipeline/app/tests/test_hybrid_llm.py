@@ -194,6 +194,87 @@ def test_llm_final_selection_writes_only_the_students_the_model_named(
     assert "llm:overrides_deterministic=row_count (2 -> 1)" in signals
 
 
+HACKWITHINFY_SUBJECT = (
+    "Fwd: HackWithInfy 2026 -Batch 2027 - Selection Status on 31 August 2026"
+)
+HACKWITHINFY_BODY = """\
+!!! Congratulations !!!
+
+The following students of the 2027 batch have been offered by HackwithInfy
+2026 (Results received as of 31 Aug 2026)
+
+S.No. Candidate Name Candidate Email Final Interview Result/Status Enrollment
+No. College Name
+1 Arjun  Gupta arjun.ag929@gmail.com Specialist Programmer - L1 23103022 JIIT,
+Noida
+2 Dhruv  Khanna dhruvkhanna021@gmail.com Specialist Programmer - L1
+23103107 JIIT,
+Noida
+3 Saransh  Gupta saranshgupta5559@gmail.com Digital Specialist Engineer
+23103158 JIIT, Noida
+
+For the selected candidates, the compensation applicable to each role is as
+follows:
+
+*Specialist Programmer L1 (Trainee):* INR 10 LPA
+*Digital Specialist Engineer (Trainee):* INR 6.25 LPA
+"""
+
+#: The model reads ONE role for the whole mail — and for this mail it read
+#: the wrong one (DSE, although 2 of the 3 rows are Specialist Programmer
+#: L1). Its per-student answers never carry a role at all.
+HACKWITHINFY_PAYLOAD = {
+    "email_type": "FINAL_SELECTION",
+    "company": "Infosys",
+    "role": "Digital Specialist Engineer (Trainee)",
+    "stipend": None,
+    "ctc_total": None,
+    "location": "JIIT, Noida",
+    "students": [
+        {"roll_number": "23103107", "name": "Dhruv Khanna", "branch": "CSE", "program": "B.Tech"},
+        {"roll_number": "23103158", "name": "Saransh Gupta", "branch": "CSE", "program": "B.Tech"},
+    ],
+    "evidence": "The following students of the 2027 batch have been offered by HackwithInfy 2026",
+    "confidence": 0.93,
+}
+
+
+def test_per_student_designation_beats_the_mail_level_role(
+    session, insert_email, hybrid_enabled, monkeypatch
+):
+    """Regression pin for roll 23103107 (Dhruv Khanna).
+
+    The mail's own table says ``Specialist Programmer - L1`` for him while
+    the model answers with a single mail-level ``Digital Specialist
+    Engineer (Trainee)``. Writing the model's value (or nothing at all)
+    made the site show the wrong designation and no package for a student
+    who actually holds the L1 offer.
+    """
+    row = insert_email(subject=HACKWITHINFY_SUBJECT, body_text=HACKWITHINFY_BODY)
+    monkeypatch.setattr(
+        processing, "get_service", lambda cfg: _FakeService(HACKWITHINFY_PAYLOAD)
+    )
+
+    outcome = processing.process_one(session, row.id, load_settings())
+    assert outcome["status"] == EmailStatus.PROCESSED
+    assert outcome["rows_written"]["offer_students"] == 2
+
+    offer = session.scalar(select(Offer))
+    # the mail-level value stays what the model said …
+    assert offer.role == "Digital Specialist Engineer (Trainee)"
+
+    students = {
+        s.roll_no: s
+        for s in session.scalars(
+            select(OfferStudent).where(OfferStudent.offer_id == offer.id)
+        )
+    }
+    # … but each student keeps the designation his own row carried
+    assert students["23103107"].role == "Specialist Programmer - L1"
+    assert students["23103107"].college and "JIIT" in students["23103107"].college
+    assert students["23103158"].role == "Digital Specialist Engineer"
+
+
 def test_low_confidence_is_accepted_and_flagged_not_blocked(
     session, insert_email, hybrid_enabled, monkeypatch
 ):
