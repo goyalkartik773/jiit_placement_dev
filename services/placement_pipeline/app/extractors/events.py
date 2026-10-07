@@ -21,7 +21,11 @@ IST = ZoneInfo("Asia/Kolkata")
 
 _WITHDRAWN_RE = re.compile(r"withdraw|rescind|cancel", re.IGNORECASE)
 _NOT_SELECTED_RE = re.compile(
-    r"\bnot (shortlisted|selected)\b|\brejected\b|\bnot cleared\b", re.IGNORECASE
+    # ``no show`` counts too: e2e_regression's "must never become a placed
+    # student" pattern lists NO_SHOW next to REJECTED, and a mail that says
+    # a candidate did not show says the offer never happened.
+    r"\bnot (shortlisted|selected)\b|\brejected\b|\bnot cleared\b"
+    r"|\bno[\s_-]?show\b", re.IGNORECASE
 )
 
 

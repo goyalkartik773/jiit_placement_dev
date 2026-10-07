@@ -23,6 +23,26 @@ _TO_FULLTIME_RE = re.compile(
 )
 _INTERN_RE = re.compile(r"\bintern(ship|e)?\b", re.IGNORECASE)
 
+# An offer mail's student table routinely keeps rows that DENY the offer
+# next to the ones that grant it ("REJECTED", "REJECTED NA", "NO_SHOW NA",
+# "offers … withdrawn"). The hybrid path takes its students from the model,
+# which answers only for candidates that were actually offered, so this
+# never mattered — until every LLM account sat in cooldown and this rule
+# path ran alone (2026-10-07): one HackWithInfy mail then wrote 46
+# rejected / no-show rows into ``offer_students``, a table that had held
+# ZERO such rows in its whole history, and every one of them read back
+# from the student search as a student holding an Infosys offer.
+# ``scripts/e2e_regression.py`` pins the invariant: "no student the mail
+# marks REJECTED is stored as an offer".
+_NOT_AN_OFFER_RE = re.compile(
+    r"\breject(?:ed|s)?\b"
+    r"|\bno[\s_-]?show\b"
+    r"|\bnot (?:selected|shortlisted|cleared|qualified|invited)\b"
+    r"|\bwithdraw\w*\b|\brescind\w*\b"
+    r"|\bback(?:ed)?[\s_-]?out\b|\bopted out\b",
+    re.IGNORECASE,
+)
+
 
 def employment_type(subject: str, ext: Extraction) -> Optional[str]:
     """full_time | internship | internship_to_fulltime from source wording."""
@@ -87,5 +107,8 @@ def build_offer(
             status_raw=row.status,
         )
         for row in ext.students
+        # a row whose own status DENIES the offer is not an offer-holder
+        # (offer row itself stays: the mail still announced offers)
+        if not _NOT_AN_OFFER_RE.search((row.status or "").strip())
     ]
     return offer, students
