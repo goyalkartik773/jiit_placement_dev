@@ -307,3 +307,66 @@ def test_second_run_reports_zero_pending(client, session, insert_email):
     assert stats["processed"] == 0
     counts = _derived_counts(session)
     assert counts["offers"] == 1
+
+
+# --------------------------------- offer mail whose table also denies ----------
+
+# Verbatim shape of "Fwd: HackWithInfy 2026 -Batch 2027 - Selection Status on
+# 31 August 2026": the table keeps the DENIED candidates ("REJECTED",
+# "NO_SHOW NA") right below the offered ones. With every LLM account sitting
+# in cooldown (2026-10-07) the rule path ran alone and stored all 46 of them
+# as Infosys offer-holders — into a table that had never held a single
+# rejected row — and the timeline claimed OFFERED for the no-shows.
+MIXED_RESULT_SUBJECT = "Acme Corporation - Final Offers - 2027 Batch"
+MIXED_RESULT_BODY = (
+    "Dear All,\n\n"
+    "Congratulations! The following students of the 2027 batch have been "
+    "offered full time roles.\n\n"
+    "S.No. Candidate Name Candidate Email Final Interview Result/Status "
+    "Enrollment No. College Name\n"
+    "1 Kartik  Goel kartik.goel@example.com Specialist Programmer - L1 "
+    "21103001 JIIT,\n"
+    "Noida\n"
+    "2 Aarav  Sharma aarav.sharma@example.com REJECTED 21103002 JIIT, Noida\n"
+    "3 Kritika  Bhatt kritika.bhatt@example.com NO_SHOW NA 21103003 JIIT, "
+    "Noida\n\n"
+    "Regards,\nTraining & Placement Cell\n"
+)
+
+
+def test_denied_rows_never_become_offer_holders(client, session, insert_email):
+    """The mail's own table decides who holds the offer — not the model.
+
+    The rule path (used whenever every LLM account is unavailable) must drop
+    the rows whose status denies the offer, and the timeline must record
+    those candidates as REJECTED rather than OFFERED.
+    """
+    insert_email(
+        gmail_message_id="gm-mixed-result",
+        subject=MIXED_RESULT_SUBJECT,
+        body_text=MIXED_RESULT_BODY,
+    )
+
+    stats = _process(client)
+    assert stats["succeeded"] == 1 and stats["failed"] == 0
+
+    stored = session.scalars(select(OfferStudent)).all()
+    assert [s.roll_no for s in stored] == ["21103001"]
+    # the offered row keeps the designation its own cell carried
+    assert stored[0].role == "Specialist Programmer - L1"
+    assert stored[0].college and "JIIT" in stored[0].college
+
+    # denied candidates stay out of the offers table …
+    assert stats["rows_written"]["offer_students"] == 1
+
+    # … and the timeline never claims they were offered
+    statuses = {
+        e.roll_no: e.normalized_status
+        for e in session.scalars(select(StudentPlacementEvent)).all()
+    }
+    assert statuses["21103002"] == StudentStatus.REJECTED
+    assert statuses["21103003"] == StudentStatus.REJECTED  # no-show counts too
+    assert statuses["21103001"] in {
+        StudentStatus.FINAL_SELECTED,
+        StudentStatus.OFFERED,
+    }
