@@ -72,6 +72,10 @@
   }
 
   // ----- small print --------------------------------------------------------
+  // A flex row of exactly two items: the icon, then ONE span carrying the
+  // whole sentence. Keeping the copy in a single child is what stops an
+  // inline `<strong>` (or any other emphasis the sentence may grow) from
+  // becoming a flex item of its own and splitting the line into shards.
   &__note {
     display: flex;
     align-items: flex-start;
@@ -88,6 +92,12 @@
       // --ui-muted (4.93:1), not --ui-faint (2.58:1): this icon sits beside
       // the caption it qualifies, so it is a 3:1 non-text target.
       color: var(--ui-muted);
+    }
+
+    > span {
+      // A flex item defaults to min-width:auto and can push past the panel
+      // on one long unbreakable word; this lets the sentence wrap instead.
+      min-width: 0;
     }
   }
 

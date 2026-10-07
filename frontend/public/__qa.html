@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Responsive harness</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #d8dce3;
+        font: 12px/1.4 system-ui, sans-serif;
+        color: #444;
+      }
+      #bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 6px 10px;
+        background: #eef0f4;
+        border-bottom: 1px solid #c8ced8;
+      }
+      #stage {
+        display: flex;
+        align-items: flex-start;
+        justify-content: flex-start; // centre would push the left edge out of reach
+        overflow: auto;
+        height: calc(100% - 31px);
+        padding: 0;
+      }
+      iframe {
+        display: block;
+        flex: 0 0 auto; // must NOT shrink, or the frame clamps to this window
+        border: 0;
+        background: #fff;
+        box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="bar">viewport <b id="dim"></b></div>
+    <div id="stage">
+      <iframe id="f" title="app"></iframe>
+    </div>
+    <script>
+      // Width drives the media queries inside the frame, so this page is how
+      // a phone, a tablet and a collapsed-rail desktop get tested without a
+      // browser that can resize its window.  `path` is the route to load.
+      const q = new URLSearchParams(location.search);
+      const w = Number(q.get('w')) || 390;
+      const h = Number(q.get('h')) || 844;
+      const frame = document.getElementById('f');
+      frame.style.width = w + 'px';
+      frame.style.height = h + 'px';
+      document.getElementById('dim').textContent = w + ' x ' + h;
+      frame.src = q.get('path') || '/';
+    </script>
+  </body>
+</html>

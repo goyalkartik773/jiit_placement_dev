@@ -12,8 +12,16 @@
 }
 
 /// Max-width responsive helper: @include down('md') { ... }
+///
+/// The ceiling is one *hundredth* of a pixel under the breakpoint, not a
+/// whole pixel. `- 1px` leaves the window (639, 640) belonging to neither
+/// this rule nor `up('md')`, and CSS viewports are routinely fractional:
+/// Windows at 125% scaling rounds an iframe or a browser window to values
+/// like 639.2. In that window the sidebar was still the 76px icon rail while
+/// the appearance caption was still trying to print — a label with nowhere to
+/// go, which is how the rail came to look broken on a phone-sized window.
 @mixin down($name) {
-  $max: map.get($breakpoints, $name) - 1px;
+  $max: map.get($breakpoints, $name) - 0.01px;
   @media (max-width: $max) {
     @content;
   }

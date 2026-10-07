@@ -128,14 +128,21 @@
 @include down('lg') {
   @include up('md') {
     .theme-toggle {
-      &__label span,
-      &__option span {
-        @include visually-hidden;
-      }
-
+      // The WHOLE caption, icon included. Only hiding its text used to leave
+      // a stray 12px sun/moon glyph floating above the three segments on a
+      // phone-sized rail - the appearance control looked like a rendering
+      // fault rather than a control. The <p> stays in the document because
+      // `aria-labelledby` points at it, so the radiogroup keeps its name.
       &__label {
+        @include visually-hidden;
         justify-content: center;
         margin-bottom: 5px;
+      }
+
+      &__option span {
+        // The segment labels are VISUALLY hidden only - the button must keep
+        // its accessible name once the words are gone.
+        @include visually-hidden;
       }
 
       // The rail is 76px wide with 12px of padding: 52px of content, minus

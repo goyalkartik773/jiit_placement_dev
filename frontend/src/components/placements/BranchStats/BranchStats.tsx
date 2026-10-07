@@ -257,18 +257,25 @@ export function BranchStats() {
             </table>
           </div>
 
+          {/* The icon and the copy must be TWO flex items, not a dozen: this
+              is a flex row, so a bare `<strong>n</strong>` inside the text
+              becomes a flex item of its own and tears the sentence apart
+              ("A row's | n | is how many…"), which is what made this note
+              balloon. One span holds the whole sentence. */}
           <p className="branch-stats__note">
             <Icon name="info" size={14} />
-            Package figures are annual CTC in lakh. A row&apos;s <strong>n</strong> is how many of its placed
-            students had an offer that actually stated a figure — average, median and highest are all computed over
-            those n only. A branch with none shows a dash, never a zero.
+            <span>
+              Package figures are annual CTC in lakh. A row&apos;s <strong>n</strong> is how many of its placed
+              students had an offer that actually stated a figure — average, median and highest are all computed over
+              those n only. A branch with none shows a dash, never a zero.
+            </span>
           </p>
 
           {/* ---------- Distribution ---------- */}
           <h3 className="branch-stats__subtitle">Package distribution</h3>
           <p className="branch-stats__note">
             <Icon name="info" size={14} />
-            JIIT&apos;s official bands, counted once per student on their best disclosed offer.
+            <span>JIIT&apos;s official bands, counted once per student on their best disclosed offer.</span>
           </p>
 
           {bandOrder.length > 0 ? (
@@ -339,7 +346,9 @@ export function BranchStats() {
 
           <p className="branch-stats__note">
             <Icon name="info" size={14} />
-            Bucketed by the date the offer e-mail arrived — upper figure is students, lower figure is offer records.
+            <span>
+              Bucketed by the date the offer e-mail arrived — upper figure is students, lower figure is offer records.
+            </span>
           </p>
 
           {chartRows.length === 0 ? (
