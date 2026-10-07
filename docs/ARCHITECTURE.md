@@ -126,12 +126,18 @@ exit 0 clean · 1 cycle failed · 3 another instance already running · 4 auth f
 - Single-instance **kernel lock** (`msvcrt.locking` on Windows) on byte 0 of
   the lock file — auto-released if the process dies, so there is no stale-PID
   problem (`:96-168`).
-- `run_forever()` (`:465-554`) loops `run_once()` → sleep `IMAP_POLL_SECONDS`
-  (default **60 s**, minimum 5). Optional IMAP IDLE short-circuits the wait.
-- **No scheduler ships with the repo.** `scripts/watch_mail.py:14` tells you to
-  bring your own: *"Task Scheduler, systemd, nohup"*.
+- `run_forever()` loops `run_once()` → sleep `IMAP_POLL_SECONDS`
+  (default **60 s**, minimum 5). Optional IMAP IDLE short-circuits the wait and
+  never replaces polling: an IDLE error logs `idle.disconnected` +
+  `idle.fallback_to_poll` and the loop keeps polling.
+- **The API supervises the watcher.** `ImapWorkerHost` spawns it as a child and
+  restarts an unexpectedly dead one (backoff 5 s → 300 s, reset after a ≥ 5 min
+  healthy run, `watcher_restarting` → `watcher_recovered`). The container
+  (`restart: unless-stopped`) is a second, independent layer.
+- **No scheduler ships with the repo.** `scripts/watch_mail.py` starts the
+  daemon; the backend starts it for you.
 
-**One cycle = six steps** (`imap_watcher.py:359-430`):
+**One cycle = six steps**:
 
 ```
 ① discover   UID SEARCH UNSEEN X-GM-RAW "list:<google-group>"  per source group
@@ -139,12 +145,22 @@ exit 0 clean · 1 cycle failed · 3 another instance already running · 4 auth f
              └─ skipped entirely if nothing was UNSEEN
 ③ mark       \Seen set ONLY for ids that now have a committed row  ← self-healing
 ④ poison     PENDING with retry_count >= IMAP_MAX_RETRIES(5)  →  FAILED
-⑤ process    run_processing()  → PENDING → PROCESSED | FAILED | requeue
+⑤ process    run_processing()  → PENDING → PROCESSED | FAILED | bounded requeue
 ⑥ summarize  log + .imap_watcher_status.json
 ```
 
 Because `\Seen` is only set **after** a row commits, a crash mid-cycle leaves
 the message UNSEEN and the next cycle picks it up again.
+
+**Periodic reconcile.** Steps ①–③ are UNSEEN-only, so a message another client
+already marked read is invisible to them. Every
+`IMAP_RECONCILE_INTERVAL_CYCLES` (default **10**) successful cycles the watcher
+re-runs the *same* bounded start-up sweep — newest
+`IMAP_RECONCILE_MAX_RESULTS` (default **500**) messages per source group —
+inside the running process. It is deduped on `gmail_message_id` (pre-check +
+unique index), so it can never double-insert, and `0` disables it.
+`request_reconcile()` (admin "Run Now") resets the same counter, so a manual
+sweep and the periodic one never fire back to back.
 
 ### 3.3 What processing does to one email
 
@@ -202,8 +218,9 @@ never a forced fit.
 
 ```
 provider order:  gemini → groq → deepseek
-key pools:       6 Gemini + 5 Groq + 4 DeepSeek = 15 accounts
-models:          gemini-2.5-flash · openai/gpt-oss-120b · deepseek-chat
+key pools:       7 Gemini + 5 Groq + 4 DeepSeek = 16 accounts
+models:          PLACEMENT_LLM_MODEL_GEMINI (default gemini-2.5-flash)
+                 · openai/gpt-oss-120b · deepseek-chat
 ```
 
 - **Fail-fast at startup:** if hybrid is on and any key is missing,
@@ -212,11 +229,42 @@ models:          gemini-2.5-flash · openai/gpt-oss-120b · deepseek-chat
   `PLACEMENT_HYBRID_LLM=false` (fully deterministic offline mode).
 - Failover ladder: quota/429 → next account of same provider → next provider →
   `LLMUnavailable` → keep the rule result as `rule_based_fallback` **and requeue
-  the email to `PENDING`** for a later retry.
+  the email to `PENDING`** for a later retry — bounded, see §3.5.
 - Quota rest: `max(Retry-After, 60 s)` **without** tripping the circuit breaker.
 - Verdict schema: `FINAL_SELECTION | NOT_FINAL_SELECTION | UNCERTAIN`. A
   non-final verdict means **no offer row and no `OFFERED` event** — the LLM can
   veto, and it can never invent students or counts.
+
+### 3.5 One retry policy: bounded, backed off, provider-aware
+
+A provider outage is **not** a bad message, so it has its own policy, separate
+from the poison valve (`IMAP_MAX_RETRIES`, which keeps exempting the requeue
+state via the shared `LLM_REQUEUE_PREFIX` in `app/models/email.py`).
+
+| Env key | Default | Meaning |
+|---|---|---|
+| `LLM_RETRY_MAX` | `50` | Attempts per email. On the last one the deterministic result is **published as `PROCESSED`** and `error_message` records `LLM enrichment skipped after N attempts … rule-based result published`. `≤ 0` = never retry. |
+| `LLM_RETRY_BACKOFF_SECONDS` | `900` | Minimum gap between two attempts on the same email, measured on `existing.updated_at` (bumped by `process_one` on every attempt — **no new column, no new table**). `0` = every cycle. |
+| `LLM_PENDING_ALERT_MINUTES` | `30` | Emit one `llm.pending_alert` per email that has stayed `PENDING` + LLM-unavailable this long (once per process per email, not once per cycle). `0` disables. |
+| `IMAP_RECONCILE_INTERVAL_CYCLES` | `10` | Bounded reconcile re-run on a live watcher (see §3.2). `0` = start-up sweep only. |
+
+Enforcement is split so no rule can be bypassed:
+
+| Rule | Owner | Effect |
+|---|---|---|
+| Budget | `process_one` | `retry_count >= LLM_RETRY_MAX` → `PENDING` → `PROCESSED`, deterministic rows untouched. |
+| Backoff | `pending_ids(..., llm_retry_backoff_seconds=…)` | A requeued row inside its window is not selected. Fresh mail is never delayed. |
+| Provider gate | `run_processing` | If the router already reports **no eligible account** (read-only `providers_health()`), requeued rows are skipped and one rate-limited `llm.providers_unavailable` event is logged. |
+
+`pending_ids` deliberately does **not** enforce the budget: an over-budget row
+must still be selected once, or the transition that publishes it could never
+run and it would be stranded in `PENDING` forever.
+
+Structured events: `process.started` (once per cycle, with `llm_requeue`,
+`llm_in_backoff`, `llm_providers_skipped`), `llm.retry_scheduled`,
+`llm.retry_exhausted`, `llm.providers_unavailable`, `llm.pending_alert`,
+`watcher.discovery` (only when `found > 0`), `watcher.reconcile_due`,
+`watcher.recovered`. No keys, passwords or mail bodies are ever logged.
 
 ```
 not a candidate            → rules only,  method="rule_based"

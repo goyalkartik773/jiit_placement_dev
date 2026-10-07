@@ -27,6 +27,25 @@ class EmailStatus:
     ALL = (PENDING, PROCESSING, PROCESSED, FAILED, SKIPPED)
 
 
+#: ``emails.error_message`` prefix written by an *intentional* requeue after a
+#: provider outage (deterministic rows kept, ``method='rule_based_fallback'``).
+#: This is the single marker that separates "temporary LLM unavailability" from
+#: a genuinely bad message - every policy that must distinguish the two (poison
+#: valve, backoff window, provider-health skip) matches on this prefix, so
+#: there is exactly one way to recognise the state.
+LLM_REQUEUE_PREFIX = "LLM unavailable for this run"
+
+#: The exact value written for that state.
+LLM_REQUEUE_MESSAGE = (
+    "LLM unavailable for this run - deterministic result kept, "
+    "queued for automatic retry"
+)
+
+#: Set on a row whose LLM retry budget ran out while the deterministic result
+#: was still published (``PENDING`` is never left behind for LLM reasons).
+LLM_BUDGET_EXHAUSTED_PREFIX = "LLM enrichment skipped"
+
+
 class Email(Base):
     __tablename__ = "emails"
 

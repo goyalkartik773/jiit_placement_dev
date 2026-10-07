@@ -77,7 +77,7 @@ LLM_PROVIDER_ORDER: tuple[str, ...] = ("gemini", "groq", "deepseek")
 #: ``provider -> (account count, env var template)``.  One variable per
 #: account; accounts round-robin inside their provider.
 LLM_ACCOUNT_SPECS: dict[str, tuple[int, str]] = {
-    "gemini": (6, "GEMINI_API_KEY_{n}"),
+    "gemini": (7, "GEMINI_API_KEY_{n}"),
     "groq": (5, "GROQ_API_KEY_{n}"),
     "deepseek": (4, "DEEPSEEK_API_KEY_{n}"),
 }
@@ -279,6 +279,11 @@ class GmailConfig:
     #: UNSEEN-only, so this bound is what makes "did I miss anything while I
     #: was stopped?" both answerable and cheap. 0 disables the sweep.
     imap_reconcile_max_results: int
+    #: Periodic reconciliation on a *running* watcher: re-run the bounded
+    #: start-up sweep after this many normal cycles, so an already-``\Seen``
+    #: or late-arriving message is still discovered without a restart.
+    #: 0 disables periodic sweeps (start-up sweep is unaffected).
+    imap_reconcile_interval_cycles: int
     source_groups: tuple[str, ...]
     #: Ids requested per IMAP search page (mirrors the old Gmail list page).
     page_size: int
@@ -302,6 +307,21 @@ class Settings:
     #: Loading it is what fails fast on missing ``*_API_KEY_*`` variables.
     hybrid: LLMConfig
     table_prefix: str = field(default="")
+
+    # ---- bounded retry policy for LLM-unavailable emails ------------------ #
+    # Deliberately separate from ``gmail.imap_max_retries``: that valve is for
+    # a genuinely bad/poison message, these three govern a *temporary provider
+    # outage* on an otherwise healthy email whose deterministic rows are
+    # already published.
+    #: Attempt budget for one LLM-unavailable email.  <= 0 means "do not
+    #: retry": the deterministic rule-based result is published at once.
+    llm_retry_max: int = field(default=50)
+    #: Minimum seconds between two LLM attempts on the same email, so an
+    #: outage costs one attempt per window instead of one per poll cycle.
+    llm_retry_backoff_seconds: int = field(default=900)
+    #: Surface ``llm.pending_alert`` for an email that has stayed
+    #: PENDING + LLM-unavailable longer than this. 0 disables the detector.
+    llm_pending_alert_minutes: int = field(default=30)
 
 
 def load_settings() -> Settings:
@@ -327,6 +347,9 @@ def load_settings() -> Settings:
         imap_backoff_cap_seconds=max(5, _env_int("IMAP_BACKOFF_CAP", 300)),
         imap_max_retries=_env_int("IMAP_MAX_RETRIES", 5),
         imap_reconcile_max_results=_env_int("IMAP_RECONCILE_MAX_RESULTS", 500),
+        imap_reconcile_interval_cycles=max(
+            0, _env_int("IMAP_RECONCILE_INTERVAL_CYCLES", 10)
+        ),
         source_groups=groups,
         page_size=_env_int("GMAIL_PAGE_SIZE", 100),
         max_attachment_bytes=_env_int("GMAIL_MAX_ATTACHMENT_BYTES", 5 * 1024 * 1024),
@@ -344,4 +367,11 @@ def load_settings() -> Settings:
             "GEMINI_BASE_URL", "https://generativelanguage.googleapis.com"
         ).rstrip("/"),
         hybrid=load_llm_config(),
+        llm_retry_max=_env_int("LLM_RETRY_MAX", 50),
+        llm_retry_backoff_seconds=max(
+            0, _env_int("LLM_RETRY_BACKOFF_SECONDS", 900)
+        ),
+        llm_pending_alert_minutes=max(
+            0, _env_int("LLM_PENDING_ALERT_MINUTES", 30)
+        ),
     )

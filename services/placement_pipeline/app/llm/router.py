@@ -571,6 +571,47 @@ class LLMService:
     def close(self) -> None:
         self._client.close()
 
+    # -- provider health (never sends a request) ---------------------------- #
+
+    def health(self) -> dict:
+        """Which pools could serve a call *right now*, without making one.
+
+        Purely a read of the cooldown/circuit state the router already keeps,
+        so deciding "nobody is eligible" costs one dictionary pass and zero
+        HTTP - which is the point: when every provider is in quota cooldown,
+        re-entering the extraction path for each PENDING email can only
+        reproduce the failure.
+        """
+        if not self.cfg.enabled or not self.cfg.accounts:
+            return {
+                "enabled": False,
+                "eligible": [],
+                "cooling": [],
+                "next_retry_in": 0.0,
+            }
+        now = self._clock()
+        eligible: list[str] = []
+        cooling: list[str] = []
+        waits: list[float] = []
+        for provider in LLM_PROVIDER_ORDER:
+            pool = self._pools.get(provider)
+            if not pool:
+                continue
+            if any(state.available(now) for state in pool):
+                eligible.append(provider)
+                continue
+            cooling.append(provider)
+            wait = self._pool_wait(provider)
+            if wait > 0:
+                waits.append(wait)
+        return {
+            "enabled": True,
+            "eligible": eligible,
+            "cooling": cooling,
+            # soonest moment *any* pool could open again
+            "next_retry_in": round(min(waits), 3) if waits else 0.0,
+        }
+
 
 # --------------------------------------------------------------------------- #
 # Process-wide instance (round-robin/circuit state must survive per-email calls)
@@ -603,3 +644,26 @@ def reset_service() -> None:
 def stats_snapshot() -> dict:
     with _service_lock:
         return _service.stats.as_dict() if _service is not None else {}
+
+
+def providers_health(cfg: LLMConfig) -> dict:
+    """Non-probing eligibility report for the shared router.
+
+    ``known`` is False until the shared service has actually been built:
+    before the first extraction there is no cooldown state to read, so a caller
+    must not use an unknown report to skip work (the first attempt is what
+    discovers the outage).
+    """
+    with _service_lock:
+        service = _service
+    if service is None or service.cfg != cfg:
+        return {
+            "known": False,
+            "enabled": bool(cfg.enabled and cfg.accounts),
+            "eligible": [],
+            "cooling": [],
+            "next_retry_in": 0.0,
+        }
+    report = service.health()
+    report["known"] = True
+    return report

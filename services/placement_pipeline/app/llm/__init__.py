@@ -13,6 +13,7 @@ from app.llm.router import (
     LLMStats,
     LLMUnavailable,
     get_service,
+    providers_health,
     reset_service,
     stats_snapshot,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "LLMStudent",
     "NON_FINAL_TYPES",
     "get_service",
+    "providers_health",
     "reset_service",
     "stats_snapshot",
 ]

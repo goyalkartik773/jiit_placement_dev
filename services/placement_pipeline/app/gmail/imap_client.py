@@ -172,6 +172,9 @@ class ImapClient:
         self._uid_by_id: dict[str, str] = {}
         self._raw_by_id: dict[str, ImapRawMessage] = {}
         self._last_command = 0.0
+        #: Why the last IDLE wait ended: ``new_mail`` / ``server_event`` /
+        #: ``timeout``, or ``None`` when IDLE has never been used.
+        self.last_idle_wake: Optional[str] = None
 
     # ------------------------------------------------------------ connection
 
@@ -594,6 +597,9 @@ class ImapClient:
 
         Returns ``True`` when an IDLE wait completed (wake up and run a cycle)
         and ``False`` when IDLE is unavailable - the caller should poll.
+        ``last_idle_wake`` then says whether that was ``new_mail``,
+        ``server_event`` or a plain ``timeout``, so callers can report the
+        difference instead of assuming mail arrived.
         """
         if not self._config.imap_idle_enabled or timeout <= 0:
             return False
@@ -620,12 +626,16 @@ class ImapClient:
         if b"+ " not in self._read_until(sock, b"+ ", min(15.0, timeout)):
             return False  # server refused IDLE -> caller polls instead
         deadline = time.monotonic() + max(0.0, timeout)
+        wake = "timeout"
         try:
             ready, _, _ = _select_ready(sock, max(0.0, deadline - time.monotonic()))
             if ready:
                 # Server announced something (usually "* n EXISTS"): drain it so
                 # the DONE below is answered against a clean socket.
-                self._read_until(sock, b"EXISTS", 5.0)
+                seen = self._read_until(sock, b"EXISTS", 5.0)
+                # Record *why* we woke, so the watcher can report an actual
+                # new-mail wake instead of guessing from a boolean.
+                wake = "new_mail" if b"EXISTS" in seen else "server_event"
         finally:
             try:
                 sock.sendall(b"DONE\r\n")
@@ -634,6 +644,7 @@ class ImapClient:
                 pass
         # The wait itself completed: run a cycle either way (new mail arrived,
         # or the poll interval elapsed while idling).
+        self.last_idle_wake = wake
         return True
 
     @staticmethod

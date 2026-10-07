@@ -69,6 +69,24 @@ namespace JIITPlacement.Services.WorkerHosts
         private bool _stopping;
         private string? _currentActivity;
 
+        // ------------------------------------------------------------ restart
+        //
+        // The container is already supervised (``restart: unless-stopped``),
+        // so the only supervision gap was THIS process's child: when
+        // watch_mail.py died the API stayed up, marked the worker Failed and
+        // nothing started it again - which is how the mailbox went unwatched
+        // for hours. An unexpected exit now schedules a restart with
+        // exponential backoff (5s -> 300s), reset after a healthy run.
+        private int _restartAttempts;
+        private DateTimeOffset _childStartedAt = DateTimeOffset.UtcNow;
+        private Task? _pendingRestart;
+
+        /// <summary>A run at least this long counts as healthy.</summary>
+        private static readonly TimeSpan HealthyRun = TimeSpan.FromMinutes(5);
+
+        private const int FirstRestartDelaySeconds = 5;
+        private const int MaxRestartDelaySeconds = 300;
+
         /// <summary>Monitor generations: only the newest monitor may act.</summary>
         private int _monitorGeneration;
 
@@ -122,6 +140,7 @@ namespace JIITPlacement.Services.WorkerHosts
                 var process = StartProcess(DaemonArgs());
                 _process = process;
                 _runStartedAt = DateTimeOffset.UtcNow;
+                _childStartedAt = DateTimeOffset.UtcNow;
 
                 var exitedEarly = await Task.Run(() => process.WaitForExit((int)StartupProbe.TotalMilliseconds), ct);
                 if (exitedEarly)
@@ -488,7 +507,8 @@ namespace JIITPlacement.Services.WorkerHosts
                 ["lastReconcileAt"] = status?.ReconciledAt,
                 ["lastReconcile"] = status?.LastReconcile,
                 ["lastCycle"] = status?.Last,
-                ["ownership"] = Volatile.Read(ref _adopted) == 1 ? "adopted" : "child"
+                ["ownership"] = Volatile.Read(ref _adopted) == 1 ? "adopted" : "child",
+                ["restartAttempts"] = _restartAttempts
             };
             return metrics;
         }
@@ -607,6 +627,79 @@ namespace JIITPlacement.Services.WorkerHosts
 
             await SafeSetStateAsync(WorkerStates.Failed, reason);
             await SafeAppendAsync(code == 0 ? "WARN" : "ERROR", "watcher_exited", reason);
+
+            ScheduleRestart("child exit");
+        }
+
+        /// <summary>
+        /// Bring an unexpectedly dead watcher back up. Deliberately never
+        /// gives up: the backoff caps at 5 minutes, so a watcher that died for
+        /// a fixable reason (bad key, transient IMAP error) heals itself once
+        /// the reason is gone, instead of waiting for a human to notice a
+        /// Failed worker hours later.
+        /// </summary>
+        private void ScheduleRestart(string cause)
+        {
+            if (_stopping || _lifetime.IsCancellationRequested) return;
+            if (Volatile.Read(ref _owned) != 0) return; // already owned again
+            if (_pendingRestart is { IsCompleted: false }) return; // already scheduled
+
+            // A run that lasted long enough starts the backoff from scratch,
+            // so one crash after a healthy week does not inherit last week's
+            // delay - and a crash loop still backs off to 5 minutes.
+            if (DateTimeOffset.UtcNow - _childStartedAt >= HealthyRun)
+                _restartAttempts = 0;
+
+            _restartAttempts++;
+            var delay = RestartDelaySeconds(_restartAttempts);
+            _pendingRestart = Task.Run(() => RestartAsync(delay, cause));
+        }
+
+        private static int RestartDelaySeconds(int attempt) =>
+            Math.Min(MaxRestartDelaySeconds,
+                     FirstRestartDelaySeconds << Math.Min(Math.Max(attempt - 1, 0), 6));
+
+        private async Task RestartAsync(int delaySeconds, string cause)
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(delaySeconds), _lifetime.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (_stopping || _lifetime.IsCancellationRequested) return;
+            if (Volatile.Read(ref _owned) != 0) return;
+
+            await SafeAppendAsync("WARN", "watcher_restarting",
+                $"The watcher stopped ({cause}); restarting it " +
+                $"{delaySeconds}s later (attempt {_restartAttempts})");
+
+            try
+            {
+                await StartAsync(CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "IMAP watcher auto-restart failed");
+            }
+
+            if (Volatile.Read(ref _owned) == 1)
+            {
+                await SafeAppendAsync("INFO", "watcher_recovered",
+                    "The watcher is running again — polling resumed");
+                return;
+            }
+
+            // StartAsync refused or failed and released ownership. Try again
+            // with a longer delay rather than staying dead. This task is the
+            // one stored in _pendingRestart, so it is reassigned here instead
+            // of going through ScheduleRestart (which would see it running).
+            _restartAttempts++;
+            var next = RestartDelaySeconds(_restartAttempts);
+            _pendingRestart = Task.Run(() => RestartAsync(next, cause));
         }
 
         private async Task HandleAdoptedGoneAsync()
@@ -629,6 +722,12 @@ namespace JIITPlacement.Services.WorkerHosts
                 stopped ? WorkerStates.Stopped : WorkerStates.Failed, reason);
             await _store.AppendAsync(Worker, stopped ? "INFO" : "ERROR",
                 "watcher_lost", reason);
+
+            // An adopted watcher dying unexpectedly is the same supervision
+            // gap as a child dying: take ownership back and start our own
+            // (the kernel lock still guarantees exactly one instance). An
+            // operator-requested stop is left alone.
+            if (!stopped) ScheduleRestart("adopted watcher lost");
         }
 
         private bool AdoptedLooksAlive()

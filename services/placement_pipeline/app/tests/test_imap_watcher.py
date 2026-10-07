@@ -580,3 +580,109 @@ def test_wait_wakes_early_for_a_reconcile_request(tmp_path):
 
     assert time.monotonic() - started < 5  # returned at once, not after 30s
     assert watcher._reconcile_path.exists()  # run_forever owns the consumption
+
+
+# ------------------------------------------------- periodic reconciliation
+
+
+def _settings_with_interval(cycles: int):
+    settings = load_settings()
+    gmail = dataclasses.replace(
+        settings.gmail, imap_reconcile_interval_cycles=cycles
+    )
+    return dataclasses.replace(settings, gmail=gmail)
+
+
+def test_periodic_reconcile_finds_seen_mail_without_a_restart(session, tmp_path):
+    """The UNSEEN fast path cannot see a mail that is already ``\\Seen``.
+
+    Without a live reconcile the only way to pick it up was restarting the
+    watcher - which is exactly how production sat on already-read mail for
+    hours. The sweep here is the SAME bounded start-up sweep, re-run every
+    ``IMAP_RECONCILE_INTERVAL_CYCLES`` cycles inside one process.
+    """
+    fake = FakeImapClient([_canned(ID_A, 101, seen=True)], groups={GROUP: [ID_A]})
+    watcher = _watcher(
+        fake, tmp_path, settings=_settings_with_interval(2), poll_seconds=1
+    )
+
+    late = _canned(ID_B, 102, seen=True)  # read elsewhere, AFTER start-up
+    sweeps: list[dict] = []
+    original = watcher.reconcile
+
+    def reconcile() -> dict:
+        summary = original()
+        sweeps.append(summary)
+        if len(sweeps) == 1:
+            # arrives after the start-up sweep and is already \Seen, so
+            # UID SEARCH UNSEEN will never report it again
+            fake.messages[ID_B] = late
+            fake.groups[GROUP] = [ID_A, ID_B]
+        else:
+            watcher.stop_event.set()
+        return summary
+
+    watcher.reconcile = reconcile  # type: ignore[method-assign]
+
+    assert watcher.run_forever() == 0
+
+    assert len(sweeps) == 2  # start-up + periodic, still one process
+    assert watcher.cycles >= 2  # ...with live cycles in between
+    assert _ids(session) == {ID_A, ID_B}
+    # repeated sweeps stay idempotent: exactly one row per message
+    assert len(_rows(session)) == 2
+
+
+def test_periodic_reconcile_is_disabled_at_zero(session, tmp_path):
+    """``IMAP_RECONCILE_INTERVAL_CYCLES=0`` restores start-up-only sweeps."""
+    fake = FakeImapClient([_canned(ID_A, 101, seen=True)], groups={GROUP: [ID_A]})
+    watcher = _watcher(
+        fake, tmp_path, settings=_settings_with_interval(0), poll_seconds=1
+    )
+    assert watcher._reconcile_every == 0
+
+    sweeps = {"n": 0}
+    original = watcher.reconcile
+
+    def counted() -> dict:
+        sweeps["n"] += 1
+        return original()
+
+    watcher.reconcile = counted  # type: ignore[method-assign]
+
+    thread = threading.Thread(target=watcher.run_forever, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 10
+    while watcher.cycles < 3 and time.monotonic() < deadline:
+        time.sleep(0.05)
+    watcher.stop_event.set()
+    thread.join(timeout=15)
+
+    assert watcher.cycles >= 3  # at least two live cycles ran
+    assert sweeps["n"] == 1  # ...and neither triggered a sweep
+    assert _ids(session) == {ID_A}
+
+
+def test_reconcile_sweep_satisfies_the_periodic_schedule(session, tmp_path):
+    """An operator's "Run Now" resets the cycle counter - never a double sweep."""
+    fake = FakeImapClient([_canned(ID_A, 101, seen=True)], groups={GROUP: [ID_A]})
+    watcher = _watcher(
+        fake, tmp_path, settings=_settings_with_interval(2), poll_seconds=1
+    )
+
+    sweeps = {"n": 0}
+    original = watcher.reconcile
+
+    def counted() -> dict:
+        sweeps["n"] += 1
+        return original()
+
+    watcher.reconcile = counted  # type: ignore[method-assign]
+
+    assert watcher._reconcile_sweep(phase="requested") == 0
+    assert sweeps["n"] == 1
+    assert watcher._since_reconcile == 0
+    # ...and the next normal cycle only advances the counter again
+    watcher.run_once()
+    assert watcher._since_reconcile == 1
+    assert sweeps["n"] == 1

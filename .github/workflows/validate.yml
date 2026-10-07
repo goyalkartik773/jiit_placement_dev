@@ -137,7 +137,10 @@ jobs:
           # (production keeps them in .env, which a runner never has). Every
           # test in that file monkeypatches the LLM service, so these are inert
           # placeholders: no secret, no network call, keys are never printed.
-          for spec in GEMINI:6 GROQ:5 DEEPSEEK:4; do
+          # account counts must match LLM_ACCOUNT_SPECS in app/config.py
+          # (gemini 7 + groq 5 + deepseek 4 = 16); one missing variable and
+          # load_llm_config() refuses to build the config the tests need.
+          for spec in GEMINI:7 GROQ:5 DEEPSEEK:4; do
             name="${spec%%:*}"
             n="${spec##*:}"
             i=1

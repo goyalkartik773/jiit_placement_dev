@@ -219,12 +219,18 @@ completely alone — the query is scoped by `X-GM-RAW "list:…"`.
    would close that gap — it was **not** added, because it means editing a
    frozen-adjacent function; needs a go-ahead.
 3. **Poison valve vs. LLM outage.** The sweep exempts rows whose
-   `error_message` starts with `LLM unavailable for this run`. That requeue is
-   a provider outage, not a bad message, and its deterministic rows are already
-   written — poisoning it would give up after `IMAP_MAX_RETRIES` (default 5)
-   cycles. Hard parse/extract failures already go terminal `FAILED` inside
-   `process_one`, so the sweep is the backstop for anything else. Raise/lower
-   `IMAP_MAX_RETRIES`, or set `0` to disable the valve.
+   `error_message` starts with `LLM unavailable for this run` (shared constant
+   `LLM_REQUEUE_PREFIX` in `app/models/email.py`, matched by both the valve and
+   the backoff filter). That requeue is a provider outage, not a bad message,
+   and its deterministic rows are already written — poisoning it would give up
+   after `IMAP_MAX_RETRIES` (default 5) cycles. Hard parse/extract failures
+   already go terminal `FAILED` inside `process_one`, so the sweep is the
+   backstop for anything else. Raise/lower `IMAP_MAX_RETRIES`, or set `0` to
+   disable the valve. **The requeue itself is now bounded separately**:
+   `LLM_RETRY_MAX` (default 50) attempts, `LLM_RETRY_BACKOFF_SECONDS`
+   (default 900 s) apart, after which the deterministic result is published as
+   `PROCESSED` with the reason in `error_message` — see `docs/ARCHITECTURE.md`
+   §3.5. Nothing can sit in an LLM retry loop indefinitely any more.
 4. **Idle-cycle cost.** A cycle that finds UNSEEN mail still runs a full sync
    (~35 paced commands ≈ 47 s at `GMAIL_MIN_INTERVAL_MS=1100`). With
    `IMAP_POLL_SECONDS=60` the effective period is ~107 s. The no-UNSEEN skip

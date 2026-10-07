@@ -17,7 +17,19 @@ Hybrid rule (see ``app.llm``):
   ``FINAL_SELECTED``/``OFFERED`` event. ``method='llm'``.
 * candidate + every provider/account failed -> the deterministic result is
   written and clearly marked ``method='rule_based_fallback'``; the email goes
-  back to ``PENDING`` so the next run retries it.
+  back to ``PENDING`` so a later run can retry the LLM. That retry is
+  **bounded and backed off**: at most ``LLM_RETRY_MAX`` attempts, never more
+  often than ``LLM_RETRY_BACKOFF_SECONDS`` apart, and when the budget runs out
+  the row is published as ``PROCESSED`` with the reason kept in
+  ``error_message`` - the deterministic data is never discarded, and no email
+  can stay in an LLM retry loop forever.
+
+Retry policy (one policy, enforced in one place)
+-------------------------------------------------
+``pending_ids`` excludes requeued rows still inside their backoff window;
+``process_one`` owns the budget transition. The poison valve in the watcher
+keeps its own, separate ``IMAP_MAX_RETRIES`` budget for genuinely bad
+messages and continues to exempt the LLM requeue state.
 
 Guarantees:
 
@@ -36,7 +48,7 @@ from __future__ import annotations
 import logging
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from sqlalchemy import delete, select, text, update
@@ -61,8 +73,11 @@ from app.extractors.llm_offers import (
 from app.extractors.offers import build_offer
 from app.extractors.opportunities import build_opportunity
 from app.extractors.shortlists import build_shortlist
-from app.llm import LLMUnavailable, get_service, stats_snapshot
+from app.llm import LLMUnavailable, get_service, providers_health, stats_snapshot
 from app.models import (
+    LLM_BUDGET_EXHAUSTED_PREFIX,
+    LLM_REQUEUE_MESSAGE,
+    LLM_REQUEUE_PREFIX,
     Email,
     EmailAttachment,
     EmailStatus,
@@ -78,6 +93,117 @@ from app.repositories import email_repo
 from app.utils.logging import log_event
 
 log = logging.getLogger("app.process")
+
+# --------------------------------------------------------------------------- #
+# LLM retry observability state (module level on purpose: it must survive
+# across process_one calls inside one watcher process, and must NOT fire a
+# line on every cycle for an unchanged condition).
+# --------------------------------------------------------------------------- #
+
+#: ``event -> last emitted (monotonic, seconds)`` for provider-health lines.
+_PROVIDER_LOG: dict = {"key": None, "at": 0.0}
+#: How often the same provider-health state may be repeated (5 minutes).
+_PROVIDER_LOG_INTERVAL = 300.0
+#: email ids already reported by ``llm.pending_alert`` in this process.
+_ALERTED_EMAILS: set[str] = set()
+
+
+def reset_retry_observability() -> None:
+    """Forget emitted alerts (tests / a fresh watcher process)."""
+    _PROVIDER_LOG["key"] = None
+    _PROVIDER_LOG["at"] = 0.0
+    _ALERTED_EMAILS.clear()
+
+
+def _provider_note(settings: Settings) -> str:
+    """Compact provider availability string for per-email retry events."""
+    health = providers_health(settings.hybrid)
+    if not health.get("known"):
+        return "unknown"
+    if health.get("eligible"):
+        return "eligible:" + ",".join(health["eligible"])
+    if health.get("enabled"):
+        return "cooling:" + ",".join(health.get("cooling") or [])
+    return "disabled"
+
+
+def _log_providers_unavailable(
+    settings: Settings, health: dict, pending_count: int
+) -> None:
+    """One aggregated event per provider-health state, not one per email."""
+    key = (
+        tuple(health.get("cooling") or ()),
+        tuple(health.get("eligible") or ()),
+    )
+    now = time.monotonic()
+    if _PROVIDER_LOG["key"] == key and (now - _PROVIDER_LOG["at"]) < _PROVIDER_LOG_INTERVAL:
+        return
+    _PROVIDER_LOG["key"] = key
+    _PROVIDER_LOG["at"] = now
+    next_in = health.get("next_retry_in") or 0.0
+    next_retry_at = (
+        (datetime.now(timezone.utc) + timedelta(seconds=float(next_in))).isoformat()
+        if next_in
+        else None
+    )
+    log_event(
+        log,
+        "llm.providers_unavailable",
+        level=logging.WARNING,
+        providers=",".join(health.get("cooling") or ()) or "none",
+        eligible=health.get("eligible") or [],
+        next_retry_at=next_retry_at,
+        next_retry_in=next_in,
+        pending_count=pending_count,
+        retry_backoff_seconds=settings.llm_retry_backoff_seconds,
+    )
+
+
+def _alert_long_pending(session: Session, settings: Settings) -> int:
+    """Surface emails stuck in PENDING + LLM-unavailable past the threshold.
+
+    Fires once per email per process: the threshold is an age, so re-emitting
+    it every cycle would turn one long outage into thousands of identical
+    lines. Returns how many new alerts were written.
+    """
+    threshold_minutes = settings.llm_pending_alert_minutes
+    if threshold_minutes <= 0:
+        return 0
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=threshold_minutes)
+    rows = session.execute(
+        select(Email.id, Email.retry_count, Email.created_at, Email.error_message)
+        .where(
+            Email.processing_status == EmailStatus.PENDING,
+            Email.error_message.like(f"{LLM_REQUEUE_PREFIX}%"),
+            Email.created_at <= cutoff,
+        )
+        .order_by(Email.created_at.asc())
+    ).all()
+    fresh = [r for r in rows if r[0] not in _ALERTED_EMAILS]
+    if not fresh:
+        return 0
+    for email_id, *_ in fresh:
+        _ALERTED_EMAILS.add(email_id)
+    oldest = fresh[0]
+    age_minutes = int(
+        (datetime.now(timezone.utc) - oldest[2]).total_seconds() // 60
+    ) if oldest[2] is not None else None
+    log_event(
+        log,
+        "llm.pending_alert",
+        level=logging.WARNING,
+        stuck=len(fresh),
+        total_stuck=len(rows),
+        oldest_email_id=oldest[0],
+        oldest_age_minutes=age_minutes,
+        oldest_retry_count=int(oldest[1] or 0),
+        reason=(oldest[3] or "")[:160],
+        retry_max=settings.llm_retry_max,
+        alert_after_minutes=threshold_minutes,
+        email_ids=[r[0] for r in fresh[:10]],
+    )
+    return len(fresh)
+
 
 _EMPTY_ROWS = {
     "offers": 0,
@@ -544,17 +670,54 @@ def process_one(session: Session, email_id: str, settings: Settings) -> dict:
     try:
         outcome = _extract_and_store(session, row, settings)
         if outcome.get("llm_unavailable"):
-            # Deterministic rows were kept (method=rule_based_fallback); the
-            # email goes back to PENDING so the next run can retry the LLM.
-            row.processing_status = EmailStatus.PENDING
-            row.error_message = (
-                "LLM unavailable for this run - deterministic result kept, "
-                "queued for automatic retry"
-            )[:2000]
-            row.retry_count = (row.retry_count or 0) + 1
+            # Deterministic rows were kept (method=rule_based_fallback). The
+            # email may go back to PENDING - but only while its bounded LLM
+            # retry budget lasts, and never more often than the backoff says.
+            attempts = (row.retry_count or 0) + 1
+            row.retry_count = attempts
+            retry_max = int(settings.llm_retry_max)
+            backoff = int(settings.llm_retry_backoff_seconds)
+            exhausted = retry_max > 0 and attempts >= retry_max
+            next_retry_at: Optional[datetime] = None
+
+            if exhausted:
+                # Budget spent. The deterministic result is already written and
+                # published, so failing the row would destroy valid data and
+                # leaving it PENDING would retry forever. Publish it and keep
+                # the explicit reason LLM enrichment never completed.
+                row.processing_status = EmailStatus.PROCESSED
+                row.error_message = (
+                    f"{LLM_BUDGET_EXHAUSTED_PREFIX} after {attempts} attempts "
+                    f"(LLM_RETRY_MAX={retry_max}) - deterministic rule-based "
+                    "result published"
+                )[:2000]
+            else:
+                row.processing_status = EmailStatus.PENDING
+                row.error_message = LLM_REQUEUE_MESSAGE[:2000]
+                if backoff > 0:
+                    next_retry_at = datetime.now(timezone.utc) + timedelta(
+                        seconds=backoff
+                    )
+            session.commit()
+
+            log_event(
+                log,
+                "llm.retry_exhausted" if exhausted else "llm.retry_scheduled",
+                level=logging.WARNING if exhausted else logging.INFO,
+                email_id=row.id,
+                retry_count=attempts,
+                retry_max=retry_max,
+                next_retry_at=next_retry_at.isoformat() if next_retry_at else None,
+                providers=_provider_note(settings),
+                final_action=(
+                    "published_rule_based" if exhausted else "retry_pending"
+                ),
+            )
+            requeued = not exhausted
         else:
             row.processing_status = EmailStatus.PROCESSED
             row.error_message = None
+            requeued = False
         session.commit()
         log_event(
             log,
@@ -563,21 +726,20 @@ def process_one(session: Session, email_id: str, settings: Settings) -> dict:
             category=outcome["category"],
             rows=sum(outcome["rows"].values()),
             method=outcome.get("method"),
-            requeued=bool(outcome.get("llm_unavailable")),
+            requeued=requeued,
         )
         return {
             "email_id": row.id,
             "gmail_message_id": row.gmail_message_id,
-            "status": (
-                EmailStatus.PENDING
-                if outcome.get("llm_unavailable")
-                else EmailStatus.PROCESSED
-            ),
+            "status": row.processing_status,
             "category": outcome["category"],
             "error": None,
             "rows_written": outcome["rows"],
             "method": outcome.get("method"),
-            "requeued": bool(outcome.get("llm_unavailable")),
+            "requeued": requeued,
+            "llm_retry_exhausted": bool(
+                outcome.get("llm_unavailable") and not requeued
+            ),
         }
     except Exception as exc:
         session.rollback()
@@ -618,26 +780,85 @@ def run_processing(
         "succeeded": 0,
         "failed": 0,
         "requeued_for_llm_retry": 0,
+        "llm_retry_exhausted": 0,
+        "llm_pending_in_backoff": 0,
+        "llm_providers_skipped": 0,
+        "recovered_stale": 0,
         "by_category": {},
         "rows_written": dict(_EMPTY_ROWS),
     }
     try:
         # Crash recovery: nothing can legitimately be PROCESSING right now
         # (JobRunner allows only one processing run at a time).
-        session.execute(
+        recovered = session.execute(
             update(Email)
             .where(Email.processing_status == EmailStatus.PROCESSING)
             .values(processing_status=EmailStatus.PENDING)
         )
         session.commit()
+        recovered_rows = int(recovered.rowcount or 0)
+        if recovered_rows:
+            # A previous run died mid-email; make that visible rather than
+            # silently resurrecting rows on every cycle.
+            stats["recovered_stale"] = recovered_rows
+            log_event(
+                log,
+                "watcher.recovered",
+                rows=recovered_rows,
+                detail="stale PROCESSING rows reset to PENDING",
+            )
 
-        ids = email_repo.pending_ids(session, payload.limit)
+        # ---- eligibility gate: backoff, then provider health --------------
+        health = providers_health(settings.hybrid)
+        hybrid_on = bool(settings.hybrid.enabled)
+        backoff = int(settings.llm_retry_backoff_seconds) if hybrid_on else 0
+        requeue_total = 0
+        retryable = 0
+        if hybrid_on:
+            requeue_total = email_repo.count_llm_requeue_pending(session)
+            retryable = email_repo.count_llm_requeue_retryable(session, backoff)
+            stats["llm_pending_in_backoff"] = max(0, requeue_total - retryable)
+
+        # Every account cooling down -> the outcome of another attempt is
+        # already known, so do not walk each PENDING email through extraction
+        # again. Fresh mail still runs (it has to, to get its deterministic
+        # rows written); only rows already waiting on the LLM are held back.
+        skip_requeue = bool(
+            hybrid_on
+            and health.get("known")
+            and health.get("enabled")
+            and not health.get("eligible")
+        )
+        if skip_requeue and retryable:
+            stats["llm_providers_skipped"] = retryable
+            _log_providers_unavailable(settings, health, retryable)
+
+        ids = email_repo.pending_ids(
+            session,
+            payload.limit,
+            llm_retry_backoff_seconds=backoff,
+            skip_llm_requeue=skip_requeue,
+        )
         stats["total_pending"] = len(ids)
+        log_event(
+            log,
+            "process.started",
+            total_pending=len(ids),
+            llm_requeue=requeue_total,
+            llm_in_backoff=stats["llm_pending_in_backoff"],
+            llm_providers_skipped=stats["llm_providers_skipped"],
+            providers_known=bool(health.get("known")),
+            providers_eligible=health.get("eligible") or [],
+        )
+        if hybrid_on:
+            _alert_long_pending(session, settings)
         handle.update(message="processing queued", total_pending=len(ids))
 
         for index, email_id in enumerate(ids, 1):
             outcome = process_one(session, email_id, settings)
             stats["processed"] += 1
+            if outcome.get("llm_retry_exhausted"):
+                stats["llm_retry_exhausted"] += 1
             if outcome.get("requeued"):
                 # Deterministic fallback written; retried next run.
                 stats["succeeded"] += 1
@@ -685,6 +906,10 @@ def run_processing(
         succeeded=stats["succeeded"],
         failed=stats["failed"],
         requeued=stats["requeued_for_llm_retry"],
+        llm_retry_exhausted=stats["llm_retry_exhausted"],
+        llm_in_backoff=stats["llm_pending_in_backoff"],
+        llm_providers_skipped=stats["llm_providers_skipped"],
+        recovered_stale=stats["recovered_stale"],
         by_category=stats["by_category"],
         rows_written=stats["rows_written"],
         llm=stats.get("llm"),

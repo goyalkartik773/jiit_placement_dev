@@ -17,6 +17,11 @@ One cycle (``run_once``)::
     6. summarize  found / new / duplicates_skipped / failed / marked_seen /
                   duration, written to the status file and the log.
 
+Every ``IMAP_RECONCILE_INTERVAL_CYCLES`` successful cycles the bounded
+start-up sweep is re-run in-process, so a message that is already ``\\Seen``
+(or that arrived while the watcher was stopped and is no longer UNSEEN) is
+still discovered without waiting for a restart.
+
 Design decisions worth knowing
 ------------------------------
 * ``emails.processing_status`` stays the source of truth for *ingestion*;
@@ -54,7 +59,7 @@ from placement_pipeline.config import PROJECT_ROOT  # noqa: F401  (side effect)
 from app.config import Settings, load_settings
 from app.db import get_session_factory
 from app.gmail.imap_client import ImapAuthError, ImapClient, ImapError
-from app.models import Email, EmailStatus
+from app.models import Email, EmailStatus, LLM_REQUEUE_PREFIX
 from app.schemas.processing import ProcessPendingRequest
 from app.schemas.sync import SyncRequest
 from app.services.processing_service import run_processing
@@ -73,8 +78,11 @@ STOP_PATH = PROJECT_ROOT / ".imap_watcher.stop"
 #: ``run_processing``, which has no cross-process lock.
 RECONCILE_PATH = PROJECT_ROOT / ".imap_watcher.reconcile"
 
-#: Matching ``process_one``'s intentional requeue message (we own this string).
-_LLM_REQUEUE_PREFIX = "LLM unavailable for this run"
+#: Matching ``process_one``'s intentional requeue message - the shared marker
+#: lives with the model so the poison valve, the backoff filter and the
+#: processor cannot drift apart on the one string that separates a provider
+#: outage from a bad message.
+_LLM_REQUEUE_PREFIX = LLM_REQUEUE_PREFIX
 
 
 def utcnow() -> str:
@@ -220,6 +228,14 @@ class MailWatcher:
         self._reconcile_enabled = (
             cfg.imap_reconcile_max_results > 0 if reconcile is None else bool(reconcile)
         )
+        #: Periodic sweep on an ALREADY RUNNING watcher: re-run the bounded
+        #: reconcile after this many normal cycles, so a message that was
+        #: already ``\Seen`` - or that arrived while the watcher was down and
+        #: is no longer UNSEEN - is still found without a restart. 0 keeps the
+        #: old behaviour (start-up sweep only).
+        self._reconcile_every = max(0, int(cfg.imap_reconcile_interval_cycles))
+        self._since_reconcile = 0
+        self._idle_started = False
         self.cycles = 0
         self._status: dict = {
             "pid": os.getpid(),
@@ -403,6 +419,17 @@ class MailWatcher:
         # 1. discover -----------------------------------------------------
         discovered = self._discover()
         summary["found_unseen"] = len(discovered)
+        if discovered:
+            # Emitted only when something was actually found: one line per
+            # idle cycle would double the log volume for no new information
+            # (watcher.cycle already reports found=0).
+            log_event(
+                log,
+                "watcher.discovery",
+                mode="unseen",
+                found=len(discovered),
+                groups=len(self.settings.gmail.source_groups),
+            )
 
         handle = WatcherHandle()
 
@@ -452,6 +479,11 @@ class MailWatcher:
         summary["by_category"] = pstats.get("by_category", {})
 
         summary["seconds"] = round(time.perf_counter() - started, 3)
+        # One completed cycle = one step closer to the next bounded sweep.
+        # Counted here rather than in run_forever so ``--once`` runs advance
+        # the same schedule and a cycle that FAILED does not (a failed cycle
+        # proved nothing about the mailbox, so it must not consume a slot).
+        self._since_reconcile += 1
         return summary
 
     # ------------------------------------------------------------ reconcile
@@ -607,17 +639,33 @@ class MailWatcher:
                 # mail or the interval elapsed) and False when the server does
                 # not offer IDLE - in that case drop to polling for the rest
                 # of the run so we never spin.
+                if not self._idle_started:
+                    self._idle_started = True
+                    log_event(
+                        log, "idle.started", poll_seconds=self._poll
+                    )
                 try:
-                    if self.client.idle_wait(remaining):
-                        return
+                    woke = self.client.idle_wait(remaining)
                 except ImapError as exc:
+                    # An IDLE failure must never kill the watcher: report it,
+                    # then resume the normal polling/reconciliation path. Each
+                    # attempt already uses a throwaway connection, so there is
+                    # nothing to reconnect - polling never stopped.
                     log_event(
                         log,
-                        "watcher.idle_fallback",
+                        "idle.disconnected",
                         level=logging.WARNING,
                         error=str(exc)[:200],
+                        fallback_to="poll",
                     )
-                log_event(log, "watcher.idle_disabled", level=logging.INFO)
+                    log_event(log, "idle.fallback_to_poll", reason="error")
+                    self._idle = False
+                    continue
+                if woke:
+                    if getattr(self.client, "last_idle_wake", None) == "new_mail":
+                        log_event(log, "idle.mail_detected")
+                    return
+                log_event(log, "idle.fallback_to_poll", reason="unsupported")
                 self._idle = False
                 continue
             self.stop_event.wait(min(1.0, deadline - time.monotonic()))
@@ -635,6 +683,10 @@ class MailWatcher:
         try:
             summary = self.reconcile()
             self.cycles += 1
+            # Whatever triggered this sweep satisfies the periodic schedule:
+            # startup, an operator's "Run Now" and the cycle timer share one
+            # counter so there is never a double sweep back to back.
+            self._since_reconcile = 0
             # Keep the sweep's REAL counters in the status file: the admin UI
             # reads them to show what "Run Now" actually did, instead of
             # guessing from a state transition.
@@ -687,7 +739,25 @@ class MailWatcher:
         failures = 0
         self._status["started_at"] = utcnow()
         self._write_status(state="running", error=None)
-        log_event(log, "watcher.started", poll_seconds=self._poll, pid=os.getpid())
+        # Health line: everything an operator needs to answer "is this watcher
+        # healthy?" without reading code - cadence, IDLE, who it watches, how
+        # often it re-checks, and the retry policies it will apply.
+        cfg = self.settings.gmail
+        log_event(
+            log,
+            "watcher.started",
+            poll_seconds=self._poll,
+            pid=os.getpid(),
+            idle=self._idle,
+            source_groups=list(cfg.source_groups),
+            poison_retries=self._poison_retries,
+            reconcile_enabled=self._reconcile_enabled,
+            reconcile_max_results=cfg.imap_reconcile_max_results,
+            reconcile_interval_cycles=self._reconcile_every,
+            llm_retry_max=self.settings.llm_retry_max,
+            llm_retry_backoff_seconds=self.settings.llm_retry_backoff_seconds,
+            mark_seen=self._mark_seen_enabled,
+        )
         try:
             # Reconcile FIRST: when the watcher (re)starts, check the mailbox
             # and the pending queue before settling into UNSEEN-only polling,
@@ -763,6 +833,27 @@ class MailWatcher:
                     poison_failed=summary["poison_failed"],
                     seconds=summary["seconds"],
                 )
+                # Periodic bounded reconciliation. Normal cycles are UNSEEN
+                # only, which by construction cannot find a message that is
+                # already \Seen (read in Gmail elsewhere, or stored by a run
+                # that died before marking it). Every Nth cycle re-runs the
+                # SAME bounded 500-message sweep used at startup - deduped on
+                # gmail_message_id, so it can never double-insert - instead of
+                # waiting for a restart that may be hours away.
+                if (
+                    self._reconcile_every > 0
+                    and self._since_reconcile >= self._reconcile_every
+                    and not self.stop_event.is_set()
+                ):
+                    log_event(
+                        log,
+                        "watcher.reconcile_due",
+                        cycles=self._since_reconcile,
+                        interval_cycles=self._reconcile_every,
+                    )
+                    code = self._reconcile_sweep(phase="periodic")
+                    if code != 0:
+                        return code
                 self._wait(self._poll)
             self._write_status(state="stopped", error=None)
             log_event(log, "watcher.stopped", cycles=self.cycles)

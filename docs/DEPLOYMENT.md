@@ -144,7 +144,10 @@ nano .env
 | `Admin__Username` / `Admin__Password` | admin login — **the local credentials are not carried over automatically** |
 | `SuperSet__*` | job sync; empty ⇒ that worker fails its runs |
 | `IMAP_EMAIL` / `IMAP_APP_PASSWORD` | IMAP watcher; empty ⇒ it exits `4` |
-| `PLACEMENT_HYBRID_LLM` + `GEMINI_API_KEY_*`/`GROQ_API_KEY_*`/`DEEPSEEK_API_KEY_*` | `true` (default) makes pipeline startup **fail fast** unless at least one key per provider exists. Set `PLACEMENT_HYBRID_LLM=false` for the deterministic fallback. |
+| `PLACEMENT_HYBRID_LLM` + `GEMINI_API_KEY_*`/`GROQ_API_KEY_*`/`DEEPSEEK_API_KEY_*` | `true` (default) makes pipeline startup **fail fast** unless *every* key enumerated in `LLM_ACCOUNT_SPECS` exists (7 Gemini + 5 Groq + 4 DeepSeek). Set `PLACEMENT_HYBRID_LLM=false` for the deterministic fallback. |
+| `IMAP_RECONCILE_INTERVAL_CYCLES` | optional; `10` (default) re-runs the bounded 500-message reconcile every ~11 min on the live watcher, `0` = start-up sweep only |
+| `LLM_RETRY_MAX` / `LLM_RETRY_BACKOFF_SECONDS` / `LLM_PENDING_ALERT_MINUTES` | optional; `50` / `900` / `30` (defaults) bound and pace LLM retries — see `docs/ARCHITECTURE.md` §3.5 |
+| `PLACEMENT_LLM_MODEL_GEMINI` | optional; overrides the Gemini model (default `gemini-2.5-flash`). Newer Gemini keys only serve current models. |
 | `Gemini__ApiKey` | the API's own LLM calls |
 | `GoogleGmail__*` | optional — see §7.3 |
 
@@ -459,9 +462,25 @@ Confirm in `admin_worker_logs`: `watcher.started` → `reconcile` (new_messages 
 → `process.email`, and the row in `emails` reads `processing_status = PROCESSED`.
 Verified end-to-end on 2026-10-06 (mail ingested in 10 s, `offers` /
 `offer_students` / `job_placed_students` written, visible in
-`/api/placements/company-wise`). Known gap: a fix that would remove the need for
-this manual step (a periodic reconcile sweep instead of UNSEEN-only polling) is
-a watcher behaviour change and is deliberately not applied.
+`/api/placements/company-wise`).
+
+**The manual step is now automated.** The watcher re-runs that same bounded
+sweep on a *live* process every `IMAP_RECONCILE_INTERVAL_CYCLES` normal cycles
+(default `10` ≈ 11 minutes at a 60 s poll), so already-`\Seen` or late mail is
+picked up without restarting anything (`watcher.reconcile_due` →
+`watcher.reconcile` in the log). Set `IMAP_RECONCILE_INTERVAL_CYCLES=0` to
+restore start-up-only sweeps. The scripts above remain useful for a
+date-scoped report of what the mailbox has that the database does not.
+
+### Restart supervision
+
+The backend API spawns the watcher as a child process and **restarts it
+automatically** when it dies unexpectedly: exponential backoff 5 s → 300 s,
+reset after a run that lasted ≥ 5 minutes, logged as `watcher_restarting` →
+`watcher_recovered` (or `watcher_exited` for the death itself). The container
+adds a second layer (`restart: unless-stopped`). Two exit codes are *not*
+restarted from a steady state because retrying cannot fix them — the refusal
+is logged as `watcher_not_restarting` with the reason.
 
 ---
 
