@@ -245,7 +245,7 @@ state via the shared `LLM_REQUEUE_PREFIX` in `app/models/email.py`).
 |---|---|---|
 | `LLM_RETRY_MAX` | `50` | Attempts per email. On the last one the deterministic result is **published as `PROCESSED`** and `error_message` records `LLM enrichment skipped after N attempts … rule-based result published`. `≤ 0` = never retry. |
 | `LLM_RETRY_BACKOFF_SECONDS` | `900` | Minimum gap between two attempts on the same email, measured on `existing.updated_at` (bumped by `process_one` on every attempt — **no new column, no new table**). `0` = every cycle. |
-| `LLM_PENDING_ALERT_MINUTES` | `30` | Emit one `llm.pending_alert` per email that has stayed `PENDING` + LLM-unavailable this long (once per process per email, not once per cycle). `0` disables. |
+| `LLM_PENDING_ALERT_MINUTES` | `30` | Emit one aggregated `llm.pending_alert` for every email newly past this age as `PENDING` + LLM-unavailable — one event per run (`stuck`, `total_stuck`, `oldest_email_id`, `oldest_age_minutes`, `email_ids`), each email alerted **once per process**, never once per cycle. `0` disables. |
 | `IMAP_RECONCILE_INTERVAL_CYCLES` | `10` | Bounded reconcile re-run on a live watcher (see §3.2). `0` = start-up sweep only. |
 
 Enforcement is split so no rule can be bypassed:
@@ -254,7 +254,7 @@ Enforcement is split so no rule can be bypassed:
 |---|---|---|
 | Budget | `process_one` | `retry_count >= LLM_RETRY_MAX` → `PENDING` → `PROCESSED`, deterministic rows untouched. |
 | Backoff | `pending_ids(..., llm_retry_backoff_seconds=…)` | A requeued row inside its window is not selected. Fresh mail is never delayed. |
-| Provider gate | `run_processing` | If the router already reports **no eligible account** (read-only `providers_health()`), requeued rows are skipped and one rate-limited `llm.providers_unavailable` event is logged. |
+| Provider gate | `run_processing` | If the router already reports **no eligible account** (read-only `providers_health()`), requeued rows are skipped and one rate-limited `llm.providers_unavailable` event is logged. `known` stays `False` until the process has made its first extraction, so an unknown report never suppresses work — the first attempt is what discovers an outage. |
 
 `pending_ids` deliberately does **not** enforce the budget: an over-budget row
 must still be selected once, or the transition that publishes it could never
@@ -263,8 +263,11 @@ run and it would be stranded in `PENDING` forever.
 Structured events: `process.started` (once per cycle, with `llm_requeue`,
 `llm_in_backoff`, `llm_providers_skipped`), `llm.retry_scheduled`,
 `llm.retry_exhausted`, `llm.providers_unavailable`, `llm.pending_alert`,
-`watcher.discovery` (only when `found > 0`), `watcher.reconcile_due`,
-`watcher.recovered`. No keys, passwords or mail bodies are ever logged.
+`watcher.discovery` (only when `found > 0`), `watcher.reconcile_due`, and
+`watcher.recovered` — the last one meaning *stale `PROCESSING` rows reset to
+`PENDING` after a run died mid-email*, unrelated to the C# supervisor's
+`watcher_recovered` (that one means the watcher **process** was restarted).
+No keys, passwords or mail bodies are ever logged.
 
 ```
 not a candidate            → rules only,  method="rule_based"

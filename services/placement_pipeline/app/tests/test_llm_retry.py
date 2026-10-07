@@ -198,6 +198,38 @@ def test_rule_based_rows_survive_budget_exhaustion(
     assert session.scalar(select(func.count()).select_from(OfferStudent)) == 2
 
 
+@pytest.mark.parametrize("budget", [0, -1])
+def test_a_non_positive_retry_budget_publishes_and_never_loops(
+    session, insert_email, hybrid_enabled, monkeypatch, budget
+):
+    """``LLM_RETRY_MAX<=0`` must mean "do not retry", not "retry forever".
+
+    This is the one value an operator reaches for to switch LLM retries off;
+    if it were read as "no budget" it would re-enable the unbounded loop this
+    whole policy exists to close.
+    """
+    settings = _settings(llm_retry_max=budget, llm_retry_backoff_seconds=0)
+    row = insert_email(subject=OFFER_SUBJECT, body_text=OFFER_BODY)
+    monkeypatch.setattr(processing, "get_service", lambda cfg: _AlwaysDown())
+
+    first = _run(settings)
+    assert first["total_pending"] == 1  # selected exactly once
+    assert first["llm_retry_exhausted"] == 1
+
+    row = _expire(session, row)
+    assert row.processing_status == EmailStatus.PROCESSED
+    assert row.retry_count == 1  # one attempt, then stop
+    assert row.error_message.startswith(LLM_BUDGET_EXHAUSTED_PREFIX)
+    # the deterministic data written by that one attempt is kept
+    assert row.classification_method == "rule_based_fallback"
+    assert session.scalar(select(func.count()).select_from(Offer)) == 1
+
+    # ...and the row can never be picked up again
+    second = _run(settings)
+    assert second["total_pending"] == 0
+    assert second["processed"] == 0
+
+
 # --------------------------------------------------------------- the backoff
 
 

@@ -677,7 +677,12 @@ def process_one(session: Session, email_id: str, settings: Settings) -> dict:
             row.retry_count = attempts
             retry_max = int(settings.llm_retry_max)
             backoff = int(settings.llm_retry_backoff_seconds)
-            exhausted = retry_max > 0 and attempts >= retry_max
+            # ``<= 0`` is documented as "do not retry", so it must publish at
+            # once. Written out explicitly: the tempting ``retry_max > 0 and
+            # attempts >= retry_max`` reads like a guard but silently turns an
+            # opt-out into an unbounded retry loop - the exact thing this
+            # budget exists to make impossible.
+            exhausted = retry_max <= 0 or attempts >= retry_max
             next_retry_at: Optional[datetime] = None
 
             if exhausted:

@@ -476,11 +476,20 @@ date-scoped report of what the mailbox has that the database does not.
 
 The backend API spawns the watcher as a child process and **restarts it
 automatically** when it dies unexpectedly: exponential backoff 5 s → 300 s,
-reset after a run that lasted ≥ 5 minutes, logged as `watcher_restarting` →
-`watcher_recovered` (or `watcher_exited` for the death itself). The container
-adds a second layer (`restart: unless-stopped`). Two exit codes are *not*
-restarted from a steady state because retrying cannot fix them — the refusal
-is logged as `watcher_not_restarting` with the reason.
+reset after a run that lasted ≥ 5 minutes, logged as `watcher_exited` →
+`watcher_restarting` → `watcher_recovered`. The container adds a second layer
+(`restart: unless-stopped`).
+
+Every unexpected exit is retried — **including** exit `4` (IMAP auth failed)
+and exit `3` (another instance holds the lock). Refusing to restart on a
+credential error would recreate the exact failure this supervision exists to
+prevent: a watcher that stays dead until a human notices. The cost of being
+wrong is bounded and visible instead — at most one `watcher_exited` +
+`watcher_restarting` pair every 5 minutes while the cause lasts, which stops
+by itself as soon as it heals (or as soon as the container restarts with a
+corrected `.env`; the child inherits the API's environment, so editing `.env`
+alone does not reach a running watcher). Only an operator-requested stop is
+not restarted.
 
 ---
 
