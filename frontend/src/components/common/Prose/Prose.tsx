@@ -47,6 +47,41 @@ export const Prose = memo(function Prose({ content, className, highlight = false
             </p>
           );
         }
+        if (block.kind === 'table') {
+          return (
+            <div
+              key={index}
+              className="prose__tablewrap"
+              role="region"
+              aria-label="Student list"
+              tabIndex={0}
+            >
+              <table className="prose__table">
+                <caption className="sr-only">Table from the notice e-mail.</caption>
+                <thead>
+                  <tr>
+                    {block.head.map((label, columnIndex) => (
+                      <th key={columnIndex} scope="col">
+                        {highlight ? highlightText(label, `h${index}-${columnIndex}`) : label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {block.rows.map((row, rowIndex) => (
+                    <tr key={rowIndex}>
+                      {row.map((cell, cellIndex) => (
+                        <td key={cellIndex}>
+                          {highlight ? highlightText(cell, `t${index}-${rowIndex}-${cellIndex}`) : cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
         const ListTag: 'ul' | 'ol' = block.kind;
         return (
           <ListTag key={index} className={`prose__list prose__list--${block.kind}`}>
