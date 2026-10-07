@@ -686,9 +686,20 @@ def _parse_record(
             c for c in cells[name_span[0] : name_span[1]] if not re.search(r"\d", c)
         ]
 
-    # role: leftover run after the typed prefix, only if the schema has one
+    # role: leftover run after the typed prefix, only if the schema has one.
+    #
+    # A ``Result/Status`` column counts too: several corpus mails keep the
+    # DESIGNATION in it ("Final Interview Result/Status" carrying "Specialist
+    # Programmer - L1" for the offer and "REJECTED" for the rest) and such a
+    # table has no separate role header. Reading only ``role`` made the
+    # designation vanish, so the read side fell back to the email-level
+    # guess — Dhruv Khanna (23103107) showed as Digital Specialist Engineer
+    # while his own mail row said Specialist Programmer - L1. A value that
+    # really IS a status is already claimed by ``_find_status`` and can
+    # never reach this run, so widening the gate cannot turn "REJECTED"
+    # into a role.
     role = None
-    if schema is None or "role" in schema:
+    if schema is None or "role" in schema or "status" in schema:
         role_runs = [
             (s, e)
             for s, e in _runs(unclaimed, len(cells))
@@ -716,6 +727,10 @@ def _parse_record(
             re.fullmatch(r"[\w &()/.'-]{1,40}", c) for c in role_cells
         ):
             role = re.sub(r"\s+", " ", " ".join(role_cells)).strip(",.; ")
+            if _STATUS_START_RE.match(role):
+                # a status token that escaped _find_status's claim (wrapped
+                # or split across cells) must never surface as a designation
+                role = None
 
     raw_name = " ".join(name_cells).strip() if name_cells else None
     program = next(
@@ -814,14 +829,59 @@ def _row_has_id(records: list[str]) -> bool:
     )
 
 
-def _is_continuation(line: str, record_has_id: bool) -> bool:
+def _row_has_roll(records: list[str]) -> bool:
+    """Does this record already carry its roll-number cell?"""
+    return any(re.search(r"\d{8,12}|\d{3}[A-Z]\d{3}", r) for r in records)
+
+
+_ROLL_TAIL_RE = re.compile(r"^(?:\d{8,12}|\d{3}[A-Z]\d{3})\s+(?P<rest>\S.*)$")
+
+
+def _is_roll_tail(line: str) -> bool:
+    """``23103107 JIIT,`` — the hard-wrapped tail of the row above.
+
+    A line that starts with a roll is normally a fresh record, but when the
+    row above already holds the email and still owes the roll the schema
+    wants, that roll line is the cell which wrapped: the corpus mail keeps
+    writing
+
+        2 Dhruv  Khanna dhruvkhanna021@gmail.com Specialist Programmer - L1
+        23103107 JIIT,
+        Noida
+
+    Splitting there threw the roll (and the campus cell behind it) into an
+    orphan record that parsed to nothing, so the student kept only the
+    name/email the model had echoed. The tail must carry no email of its
+    own and must not start with a person's name — "23103107 Dhruv Khanna"
+    is a roll-first row, not a wrap.
+    """
+    m = _ROLL_TAIL_RE.match(line.strip())
+    if not m:
+        return False
+    rest = m.group("rest")
+    if "@" in rest:
+        return False  # roll + email on one line = its own record
+    words = [w for w in rest.split() if w.strip(",.;")]
+    if not words or len(words) > 8:
+        return False
+    if _find_colleges([w.strip(",.;") for w in words]):
+        return True  # campus tail: "JIIT, Noida" / "JUET Guna"
+    return not _looks_like_name(words)
+
+
+def _is_continuation(
+    line: str, record_has_id: bool, record_has_roll: bool = True
+) -> bool:
     if not line or _is_label(line):
         return False
     kind, _ = _row_start(line)
     if kind == "serial":
         return False
     if kind in ("roll", "id") and record_has_id:
-        return False          # previous row is complete: this one starts anew
+        # previous row is complete: this one starts anew — unless it still
+        # owes the roll this wrapped tail carries (see _is_roll_tail)
+        if record_has_roll or not _is_roll_tail(line):
+            return False
     if record_has_id and _PROSE_START_RE.match(line):
         return False
     return True
@@ -1136,6 +1196,17 @@ def _consume_block(
         kind, serial = _row_start(line)
         if kind in ("roll", "id") and current and not _row_has_id(current):
             kind = None  # identifier wrapped onto its own line mid-record
+        if (
+            kind in ("roll", "id")
+            and current
+            and schema is not None
+            and "roll" in schema
+            and not _row_has_roll(current)
+            and _is_roll_tail(line)
+        ):
+            # the roll cell wrapped onto its own line: it belongs to the row
+            # above (which already carries the email), not to a new record
+            kind = None
         if kind is not None:
             flush()
             current = [line]
@@ -1143,7 +1214,9 @@ def _consume_block(
                 last_serial = serial
             j += 1
             continue
-        if current and _is_continuation(line, _row_has_id(current)):
+        if current and _is_continuation(
+            line, _row_has_id(current), _row_has_roll(current)
+        ):
             current.append(line)
             if len(current) > _MAX_RECORD_LINES:
                 flush()
