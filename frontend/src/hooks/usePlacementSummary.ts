@@ -1,17 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../services/apiClient';
-import { fetchCompanyPlacements } from '../services/placementService';
-import type { CompanyRow } from '../types/dashboard.types';
-import { advertisementsFor, roleKey } from '../utils/packageInfo';
+import { fetchCompanyPlacements, fetchStudentSearch } from '../services/placementService';
+import type { CompanyRow, StudentOffer, StudentSearchRow } from '../types/dashboard.types';
+import { advertisementsFor, advertisedCtcFromPosting, firstMoneyFigure, roleKey } from '../utils/packageInfo';
+import { branchFromRoll } from '../utils/branchFromRoll';
 
 /**
- * Company-wide aggregates for the client Dashboard.
+ * Aggregates for the client Dashboard, folded from TWO read-only endpoints
+ * the client already uses — GET /api/placements/company-wise (Company-Wise
+ * screen) and GET /api/placements/students (Student Search) — both of which
+ * the backend caps at 100 rows a page, so every page is fetched and summed
+ * client-side. No number is invented: each one is a sum, a count or an
+ * extreme over rows that the API actually returned.
  *
- * Everything here is derived from the ONE read-only endpoint the Company-Wise
- * screen already uses — GET /api/placements/company-wise — which the backend
- * caps at 100 rows a page, so every page is fetched and summed client-side.
- * No number is invented: each one is a sum, a count or an extreme over rows
- * that the API actually returned.
+ * WHY BOTH FEEDS. The company feed is the only source that knows which
+ * companies placed somebody, but summing its `placedstudents` column counts
+ * OFFERS, not PEOPLE: a student holding two offers is inside that sum twice.
+ * The student feed is one row per student, so "how many students are placed"
+ * can only be answered there. The Dashboard therefore takes its people
+ * numbers (head-count, branches, bands, average, highest) from students and
+ * its company numbers (who placed, who is on top, who is recent) from the
+ * company feed, and prints both figures where the two could be confused.
  */
 
 const PAGE_SIZE = 100; // backend maximum (PlacementController clamps to 100)
@@ -19,16 +28,16 @@ const MAX_PAGES = 10; // 1000 companies — far beyond the corpus, a safety net
 
 export interface PackageBand {
   label: string;
-  /** Students placed by companies inside the band. */
+  /** Distinct placed students whose best offer lands inside the band. */
   students: number;
-  /** Companies in the band (only those that placed someone). */
+  /** Companies those students hold their best offer from. */
   companies: number;
 }
 
 export interface BranchTotal {
-  /** Branch label exactly as the feed spells it ("CSE", "Intg. MTech"). */
+  /** Branch label exactly as the roll rule spells it ("CSE", "Intg. MTech"). */
   branch: string;
-  /** Placed students in that branch, summed across every placing company. */
+  /** Distinct placed students in that branch. */
   students: number;
 }
 
@@ -37,15 +46,29 @@ export interface PlacementSummary {
   companiesTotal: number;
   /** Rows actually read (<= companiesTotal when MAX_PAGES is hit). */
   companiesRead: number;
-  /** Sum of `placedstudents` across every row. */
+  /**
+   * DISTINCT students with at least one placed offer — read from the student
+   * feed, where one row is one person, so a student holding offers from three
+   * companies is counted once. The company feed's `placedstudents` sum (the
+   * offer count) travels beside it as `offersPlaced`; the two are different
+   * facts and the page never uses one label for both.
+   */
   studentsPlaced: number;
+  /** Placed offers behind `studentsPlaced` — this is what may exceed it. */
+  offersPlaced: number;
   /** Rows with placedstudents > 0. */
   companiesPlacing: number;
-  /** Largest disclosed package seen among companies that placed someone. */
+  /**
+   * The best figure any placed offer actually states, and the company that
+   * offer belongs to — the record banner. Sourced from the same offers the
+   * "Highest package" tile reads, so the two can never disagree.
+   */
+  record: { company: string; figure: number; students: number } | null;
+  /** Largest figure across placed offers, in annual INR. */
   highestPackage: number | null;
-  /** Disclosed package weighted by students placed (see the page footnote). */
+  /** Each placed student's best figure, averaged across those who have one. */
   averagePackage: number;
-  /** How many placed students sit in a band with no disclosed package. */
+  /** Placed students whose offers state no figure at all (excluded, not 0). */
   undisclosedStudents: number;
   /**
    * Distinct branch labels with at least one placed student — the union of
@@ -55,13 +78,18 @@ export interface PlacementSummary {
   streamsCovered: number;
   /** Distinct campus labels with at least one placed student (same union rule). */
   campusesCovered: number;
+  /**
+   * Placed students per package band — one student, one band, assigned from
+   * their own best offer. `students` therefore adds back up to the number of
+   * students that carry a figure, never to the offer count.
+   */
   bands: PackageBand[];
   /**
-   * Placed students per branch, highest first — the sum over each placing
-   * row's `branches[]`. Together with `studentsPlaced` this is the donut's
-   * whole contract: the page folds the tail into "Other" and adds a
-   * "Branch not stated" slice when a row arrived without a breakdown, so the
-   * slices always add back up to `studentsPlaced`.
+   * Placed students per branch, highest first — one student counted once,
+   * labelled by the same roll rule the Company-Wise feed uses. Together with
+   * `studentsPlaced` this is the donut's whole contract: the page folds the
+   * tail into "Other" and adds a "Branch not stated" slice when a row arrived
+   * without a breakdown, so the slices always add back up to `studentsPlaced`.
    */
   branchTotals: BranchTotal[];
   /**
@@ -124,67 +152,69 @@ function bandLabel(pkg: number): string {
   return BANDS.find((band) => pkg >= band.min && pkg < band.max)?.label ?? BANDS[BANDS.length - 1].label;
 }
 
-/** Fold every row into the four hero numbers, the band chart and the strips. */
-export function summarize(rows: CompanyRow[], companiesTotal: number): PlacementSummary {
+/**
+ * What ONE placed offer states, in annual INR. 0 means "nothing states a
+ * figure" — never a zero to average in.
+ *
+ * The offer's own parsed number wins, then the raw text the extraction kept
+ * (the parse can miss a figure the mail plainly printed), then the posting's
+ * role-matched advertisement. The chain is the same order the Student Search
+ * screen shows a pill in, so a number this summary averages over is the
+ * number that screen would print for the same offer.
+ */
+function offerFigure(offer: StudentOffer): number {
+  if (typeof offer.ctctotal === 'number' && offer.ctctotal > 0) return offer.ctctotal;
+  const fromText = firstMoneyFigure(offer.ctcraw);
+  if (fromText && fromText > 0) return fromText;
+  const advertised = advertisedCtcFromPosting(offer.packageinfo, offer.role, offer.advertised);
+  return advertised && advertised > 0 ? advertised : 0;
+}
+
+/**
+ * Fold both feeds into the four hero numbers, the band chart and the strips.
+ *
+ * The split of responsibility is deliberate and is the whole point of the
+ * second argument:
+ *
+ *   company feed -> companiesTotal / companiesRead / companiesPlacing /
+ *                   streamsCovered / campusesCovered / topOffers /
+ *                   recentCompanies   (facts about companies)
+ *   student feed -> studentsPlaced / offersPlaced / bands / branchTotals /
+ *                   averagePackage / highestPackage / undisclosedStudents /
+ *                   record             (facts about people and money)
+ *
+ * Mixing the two is how "431 students" got printed for 387 people.
+ */
+export function summarize(
+  companyRows: CompanyRow[],
+  companiesTotal: number,
+  studentRows: StudentSearchRow[],
+): PlacementSummary {
   // Pages are read sequentially, but TotalCount can move between them, so a
   // company may legitimately appear twice. Count each one exactly once.
   const byCompany = new Map<string, CompanyRow>();
-  for (const row of rows) {
+  for (const row of companyRows) {
     if (!row || typeof row.company !== 'string') continue;
     if (!byCompany.has(row.company)) byCompany.set(row.company, row);
   }
   const unique = [...byCompany.values()];
 
-  let studentsPlaced = 0;
   let companiesPlacing = 0;
-  let highestPackage = 0;
-  let weightedPackage = 0;
-  let weightedStudents = 0;
-  let undisclosedStudents = 0;
-
-  const bandMap = new Map<string, PackageBand>();
-  for (const band of BANDS) bandMap.set(band.label, { label: band.label, students: 0, companies: 0 });
-
-  // Head-count per branch — the donut's feed. Same rule as `streams` below:
-  // an empty label is never a branch, and each row's own count is what is
-  // summed (the API ships `branches[].students` per company, so this stays a
-  // pure sum over rows the feed actually returned).
-  const branchMap = new Map<string, number>();
-
   // Coverage is a SET union, not a sum: the same branch/campus at three
   // companies is one stream/campus, and a label of "" must never become one.
   const streams = new Set<string>();
   const campuses = new Set<string>();
 
   for (const row of unique) {
-    const placed = Number(row.placedstudents) || 0;
-    if (placed <= 0) continue;
+    if ((Number(row.placedstudents) || 0) <= 0) continue;
     companiesPlacing += 1;
-    studentsPlaced += placed;
-
     for (const item of row.branches ?? []) {
       const label = (item?.branch ?? '').trim();
-      if (!label) continue;
-      streams.add(label);
-      branchMap.set(label, (branchMap.get(label) ?? 0) + (Number(item.students) || 0));
+      if (label) streams.add(label);
     }
     for (const item of row.campuses ?? []) {
       const label = (item?.campus ?? '').trim();
       if (label) campuses.add(label);
-    }
-
-    const pkg = disclosedPackage(row);
-    if (pkg > 0) {
-      if (pkg > highestPackage) highestPackage = pkg;
-      weightedPackage += pkg * placed;
-      weightedStudents += placed;
-      const band = bandMap.get(bandLabel(pkg));
-      if (band) {
-        band.students += placed;
-        band.companies += 1;
-      }
-    } else {
-      undisclosedStudents += placed;
     }
   }
 
@@ -206,13 +236,117 @@ export function summarize(rows: CompanyRow[], companiesTotal: number): Placement
         a.company.localeCompare(b.company),
     );
 
+  // ---- students: one row per person --------------------------------------
+  // The student feed is keyed on the student's rollkey, so a duplicate can
+  // only come from a TotalCount that moved between pages — folded here for
+  // the same reason the company rows are.
+  const byStudent = new Map<string, StudentSearchRow>();
+  for (const row of studentRows) {
+    if (!row) continue;
+    const id =
+      (row.rollno ?? '').trim() ||
+      (row.email ?? '').trim() ||
+      (row.studentname ?? '').trim() ||
+      `#${byStudent.size}`;
+    if (!byStudent.has(id)) byStudent.set(id, row);
+  }
+
+  let studentsPlaced = 0;
+  let offersPlaced = 0;
+  let figureTotal = 0;
+  let figureStudents = 0;
+  let undisclosedStudents = 0;
+  let highestFigure = 0;
+  let recordCompany: string | null = null;
+
+  const bandMap = new Map<string, PackageBand>();
+  for (const band of BANDS) bandMap.set(band.label, { label: band.label, students: 0, companies: 0 });
+  /** Distinct companies feeding each band, so `companies` is never a sum. */
+  const bandCompanies = new Map<string, Set<string>>();
+  // Head-count per branch — the donut's feed, from the same roll rule the
+  // Company-Wise screen uses, so the two screens name branches identically.
+  const branchMap = new Map<string, number>();
+  /** Distinct students placed per company — the record banner's head-count. */
+  const studentsAtCompany = new Map<string, Set<string>>();
+
+  for (const [identity, row] of byStudent) {
+    const placedOffers = (row.offers ?? []).filter((offer) => offer && offer.source === 'placed');
+    if (placedOffers.length === 0) continue;
+    studentsPlaced += 1;
+
+    let best = 0;
+    let bestCompany: string | null = null;
+
+    for (const offer of placedOffers) {
+      offersPlaced += 1;
+      const company = (offer.company ?? '').trim();
+      if (company) {
+        let placed = studentsAtCompany.get(company);
+        if (!placed) {
+          placed = new Set();
+          studentsAtCompany.set(company, placed);
+        }
+        placed.add(identity);
+      }
+
+      const figure = offerFigure(offer);
+      if (figure > best) {
+        best = figure;
+        bestCompany = company || null;
+      }
+      if (figure > highestFigure) {
+        highestFigure = figure;
+        recordCompany = company || null;
+      }
+    }
+
+    const branch = branchFromRoll(row.rollno);
+    branchMap.set(branch, (branchMap.get(branch) ?? 0) + 1);
+
+    if (best > 0) {
+      figureTotal += best;
+      figureStudents += 1;
+      const label = bandLabel(best);
+      const band = bandMap.get(label);
+      if (band) band.students += 1;
+      if (bestCompany) {
+        let owners = bandCompanies.get(label);
+        if (!owners) {
+          owners = new Set();
+          bandCompanies.set(label, owners);
+        }
+        owners.add(bestCompany);
+      }
+    } else {
+      // Excluded from the average and from every band — a student with no
+      // figure is not a student worth ₹0.
+      undisclosedStudents += 1;
+    }
+  }
+
+  for (const [label, owners] of bandCompanies) {
+    const band = bandMap.get(label);
+    if (band) band.companies = owners.size;
+  }
+
+  const record =
+    highestFigure > 0 && recordCompany
+      ? {
+          company: recordCompany,
+          figure: highestFigure,
+          students: studentsAtCompany.get(recordCompany)?.size ?? 0,
+        }
+      : null;
+
   return {
     companiesTotal,
     companiesRead: unique.length,
     studentsPlaced,
+    offersPlaced,
     companiesPlacing,
-    highestPackage: highestPackage > 0 ? highestPackage : null,
-    averagePackage: weightedStudents > 0 ? Math.round(weightedPackage / weightedStudents) : 0,
+    record,
+    highestPackage: highestFigure > 0 ? highestFigure : null,
+    averagePackage: figureStudents > 0 ? Math.round(figureTotal / figureStudents) : 0,
     undisclosedStudents,
     streamsCovered: streams.size,
     campusesCovered: campuses.size,
@@ -239,11 +373,11 @@ export interface UsePlacementSummaryState {
 /**
  * How long a computed summary is served without going back to the API.
  *
- * The company feed is by a distance the most expensive read the client makes,
- * and the Dashboard and Analytics both ask for exactly the same rows. Sixty
- * seconds is long enough that moving between routes never re-pays it, and
- * short enough that a placement officer re-syncing the source sees their work
- * inside a minute. `reload()` ignores this window.
+ * The two placement feeds together are by a distance the most expensive read
+ * the client makes, and the Dashboard and Analytics both ask for exactly the
+ * same rows. Sixty seconds is long enough that moving between routes never
+ * re-pays it, and short enough that a placement officer re-syncing the source
+ * sees their work inside a minute. `reload()` ignores this window.
  */
 const CACHE_TTL_MS = 60_000;
 
@@ -262,32 +396,45 @@ function freshSummary(): PlacementSummary | null {
 }
 
 /**
- * Read every page of the company feed.
+ * Read every page of BOTH feeds.
  *
- * Page 1 has to land first — it is the only thing that says how many pages
- * exist — and that used to gate a strictly serial `for` loop, so a five-page
- * feed cost five round trips one after the other. Every page after the first
- * is independent, so they now fan out together: the whole read is two round
- * trips regardless of corpus size.
+ * Page 1 of each has to land first — it is the only thing that says how many
+ * pages exist — and that used to gate a strictly serial `for` loop, so a
+ * five-page feed cost five round trips one after the other. Every page after
+ * the first is independent, so they now fan out together: each feed costs two
+ * round trips regardless of corpus size, and the two feeds run alongside each
+ * other, so the whole read is still two round trips.
  *
  * Deliberately takes no `AbortSignal`. The result is cached and shared, so
  * the first component to unmount must not be able to cancel a fetch that the
  * next one is still waiting on; the work finishes and warms the cache.
  */
-async function readSummaryPages(): Promise<PlacementSummary> {
-  const first = await fetchCompanyPlacements({ page: 1, pageSize: PAGE_SIZE });
+async function readAllPages<T>(
+  read: (page: number) => Promise<{ items: T[]; totalCount: number }>,
+): Promise<{ items: T[]; totalCount: number }> {
+  const first = await read(1);
   const pages = Math.max(1, Math.min(Math.ceil(first.totalCount / PAGE_SIZE), MAX_PAGES));
-  if (pages === 1) return summarize(first.items, first.totalCount);
+  if (pages === 1) return first;
 
   const rest = await Promise.all(
-    Array.from({ length: pages - 1 }, (_unused, index) =>
-      fetchCompanyPlacements({ page: index + 2, pageSize: PAGE_SIZE }),
-    ),
+    Array.from({ length: pages - 1 }, (_unused, index) => read(index + 2)),
   );
 
-  // TotalCount can move between pages, so a company may legitimately appear
-  // twice — `summarize` folds duplicates down to one row per company.
-  return summarize(first.items.concat(...rest.map((page) => page.items)), first.totalCount);
+  // TotalCount can move between pages, so a row may legitimately appear
+  // twice — `summarize` folds duplicates down to one row per key.
+  return {
+    items: first.items.concat(...rest.map((page) => page.items)),
+    totalCount: first.totalCount,
+  };
+}
+
+async function readSummaryPages(): Promise<PlacementSummary> {
+  const [companies, students] = await Promise.all([
+    readAllPages((page) => fetchCompanyPlacements({ page, pageSize: PAGE_SIZE })),
+    readAllPages((page) => fetchStudentSearch({ page, pageSize: PAGE_SIZE })),
+  ]);
+
+  return summarize(companies.items, companies.totalCount, students.items);
 }
 
 function loadSummary(): Promise<PlacementSummary> {

@@ -116,6 +116,20 @@ function moneyFigures(text: string): { value: number; context: string }[] {
   return out;
 }
 
+/**
+ * The first annual figure a line of offer text states, in rupees.
+ *
+ * `ctcraw` is the text the extraction kept ("INR 21 LPA") and `ctctotal` is
+ * its parsed number. When the parse missed, the raw line still carries the
+ * figure — a summary that skipped it would quietly under-report the average,
+ * so the same reader backs both: this returns exactly what `moneyFigures`
+ * would list first, or null when the line names no figure at all.
+ */
+export function firstMoneyFigure(text: string | null | undefined): number | null {
+  const figures = text ? moneyFigures(text) : [];
+  return figures.length > 0 ? figures[0].value : null;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Public API                                                                  */
 /* -------------------------------------------------------------------------- */

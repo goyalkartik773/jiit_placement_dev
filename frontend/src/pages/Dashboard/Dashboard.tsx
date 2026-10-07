@@ -90,7 +90,7 @@ function donutSegments(branchTotals: BranchTotal[], studentsPlaced: number) {
   const stated = branchTotals.reduce((sum, entry) => sum + entry.students, 0);
   const unstated = Math.max(0, studentsPlaced - stated);
 
-  return [
+  const slices: { label: string; value: number; color?: string }[] = [
     ...named.map((entry) => ({ label: entry.branch, value: entry.students })),
     // Colours beyond the default palette are explicit so the tail cannot pick
     // up an accent hue and read as a branch of its own.
@@ -99,6 +99,18 @@ function donutSegments(branchTotals: BranchTotal[], studentsPlaced: number) {
       ? [{ label: 'Branch not stated', value: unstated, color: 'var(--ui-tint-neutral-ink)' }]
       : []),
   ];
+
+  // The roll rule has a branch of its own called "Other" — a roll no range
+  // matches — so a named slice and the folded tail can legitimately share a
+  // label. One legend row per label, their heads added: a donut printing the
+  // same name twice reads as two branches, and the shares would not add up.
+  const merged = new Map<string, { label: string; value: number; color?: string }>();
+  for (const slice of slices) {
+    const seen = merged.get(slice.label);
+    if (seen) seen.value += slice.value;
+    else merged.set(slice.label, { ...slice });
+  }
+  return [...merged.values()];
 }
 
 /**
@@ -106,9 +118,10 @@ function donutSegments(branchTotals: BranchTotal[], studentsPlaced: number) {
  *
  * A calm, celebratory summary rather than an analytical dashboard: an anchor
  * pair, four tiles, one record banner, a breakdown row, the package bands on
- * their own row, and a highlight strip. Every figure is summed from the same
- * read-only company-wise feed the Company-Wise screen uses — nothing here is
- * estimated, extrapolated or hand-entered.
+ * their own row, and a highlight strip. Every figure is summed from the two
+ * read-only feeds the Company-Wise and Student Search screens use — people
+ * from the student feed, companies from the company feed — and nothing here
+ * is estimated, extrapolated or hand-entered.
  */
 export function Dashboard() {
   const { summary, loading, error, reload } = usePlacementSummary();
@@ -155,15 +168,15 @@ export function Dashboard() {
   // no visible reason.
   const topFive = summary.topOffers.slice(0, 5);
   const maxCompany = Math.max(1, ...topFive.map((row) => disclosedPackage(row)));
-  const totalRead = summary.companiesRead;
   const highestLpa = lpaFigure(summary.highestPackage);
   const averageLpa = lpaFigure(summary.averagePackage);
 
-  // The record behind the banner: the same row `highestPackage` came from,
-  // so the company name, the headcount and the figure cannot disagree.
-  const record = summary.topOffers[0] ?? null;
-  const recordLpa = record ? lpaFigure(disclosedPackage(record)) : null;
-  const recordPlaced = record?.placedstudents ?? 0;
+  // The record behind the banner: the same OFFER `highestPackage` read, so
+  // the company name, the head-count and the figure cannot disagree — they
+  // are three fields of one number rather than two feeds' worth of guesses.
+  const record = summary.record;
+  const recordLpa = record ? lpaFigure(record.figure) : null;
+  const recordPlaced = record?.students ?? 0;
 
   return (
     <div className="page dashboard">
@@ -228,7 +241,9 @@ export function Dashboard() {
             spaces are explicit here; the flex gap only handles the icon. */}
         <p className="dash-announce__text">
           <strong>{summary.studentsPlaced.toLocaleString()}</strong>
-          {' '}students have accepted offers from{' '}
+          {' '}students have accepted{' '}
+          <strong>{summary.offersPlaced.toLocaleString()}</strong>
+          {' '}offers from{' '}
           <strong>{summary.companiesPlacing.toLocaleString()}</strong>
           {' '}companies so far.
         </p>
@@ -248,7 +263,11 @@ export function Dashboard() {
           lead={{
             label: 'Students placed',
             value: summary.studentsPlaced.toLocaleString(),
-            sublabel: `counted across ${totalRead.toLocaleString()} companies`,
+            // A head-count, not a coverage claim: 95 companies in the feed
+            // only means 95 had a job posting. What a reader needs under the
+            // headline is the offer total this figure excludes — one student
+            // may hold several of them.
+            sublabel: `${summary.offersPlaced.toLocaleString()} offers in total`,
             icon: 'users',
           }}
         />
@@ -319,7 +338,7 @@ export function Dashboard() {
           label="Average package"
           value={averageLpa ?? '—'}
           unit={averageLpa ? 'LPA' : undefined}
-          sublabel="disclosed packages, weighted by students placed"
+          sublabel="average of each student's best offer"
           icon="rupee"
           tint="amber"
         />
@@ -415,7 +434,7 @@ export function Dashboard() {
       {/* ---------------------------------------------------------------- */}
       <Card as="section" className="dash-panel" ariaLabel="Placements by package band">
         <h2 className="dash-panel__title">Placements by package band</h2>
-        <p className="dash-panel__sub">Students placed, grouped by the disclosed package of their company.</p>
+        <p className="dash-panel__sub">Students placed, grouped by the package of their best offer.</p>
         <ul className="dash-bars">
           {summary.bands.map((band, index) => (
             <BarRow
@@ -489,11 +508,16 @@ export function Dashboard() {
         </Card>
       </section>
 
+      {/* Footnote in plain words: it exists to stop the two counts on this
+          page from being read as each other, so it says what each one counts
+          and where it came from rather than describing the query. */}
       <p className="dash-footnote">
-        Every figure is summed from the same company-wise feed the Company-Wise screen lists, so a student with offers
-        from more than one company is counted once per company. Packages are the disclosed figures returned by that
-        feed; offers with no published package are excluded from the average and the highest figure. Head to{' '}
-        <Link to="/placements">Company-Wise Placement</Link> for the full breakdown, or{' '}
+        Students placed counts a student once, even when they hold offers from more than one company —{' '}
+        {summary.studentsPlaced.toLocaleString()} students hold {summary.offersPlaced.toLocaleString()} offers in
+        total. The branch split counts each student in their own branch. The package bands, the average and the
+        highest package use each student&apos;s best offer, and a student whose offers name no figure is left out of
+        those three rather than counted as zero. Top 5 companies and Recently placed come from the company-wise feed
+        behind the <Link to="/placements">Company-Wise screen</Link>. Head to{' '}
         <Link to="/email-notices">Email Notices</Link> for the source emails.
       </p>
     </div>
