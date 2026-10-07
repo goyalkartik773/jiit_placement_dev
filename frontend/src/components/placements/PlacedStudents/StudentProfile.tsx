@@ -145,8 +145,11 @@ export function StudentProfile({ student, onBack, ctcByRole }: StudentProfilePro
   const ctcHeadline = ctcLabel(student.ctcraw, student.ctctotal, postedCtc);
 
   const offerSubject = text(student.offersubject);
-  const offerEmailId = text(student.offeremailid);
-  const offerUrl = offerEmailId && /^https?:\/\//i.test(offerEmailId) ? offerEmailId : null;
+
+  // The offer's Gmail id is deliberately NOT shown anywhere. It is a raw
+  // message identifier, it means nothing to a reader, and printing it was
+  // leaking a handle into a page that a placement office shares on screen.
+  // The subject identifies the same email in words.
 
   return (
     <div className="placed-students__profile">
@@ -246,20 +249,6 @@ export function StudentProfile({ student, onBack, ctcByRole }: StudentProfilePro
 
       <Section title="Source record" icon="file">
         <Fact label="Offer subject" value={offerSubject} />
-        <Fact
-          label="Offer email id"
-          value={
-            offerUrl ? (
-              <a href={offerUrl} target="_blank" rel="noopener noreferrer" className="placed-students__link">
-                {offerUrl}
-                <Icon name="external-link" size={13} />
-              </a>
-            ) : (
-              offerEmailId
-            )
-          }
-          identifier={!offerUrl}
-        />
       </Section>
     </div>
   );
