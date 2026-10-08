@@ -4,6 +4,7 @@ import { AdminShell } from './components/layout/AdminShell/AdminShell';
 import { MainLayout } from './components/layout/MainLayout/MainLayout';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { Admin } from './pages/Admin/Admin';
+import { AdminAnalytics } from './pages/Admin/AdminAnalytics';
 import { Analytics } from './pages/Analytics/Analytics';
 import { CompanyPlacement } from './pages/CompanyPlacement/CompanyPlacement';
 import { Dashboard } from './pages/Dashboard/Dashboard';
@@ -20,6 +21,10 @@ import { SupersetNotices } from './pages/SupersetNotices/SupersetNotices';
  *
  *   admin shell (AdminShell — own chrome, admin-only nav)
  *     /admin            -> Admin console (sign-in + job sync)
+ *     /admin/analytics  -> Google Analytics 4 usage dashboard. Deliberately
+ *                          NOT a child route of /admin and NOT the public
+ *                          /analytics placement screen — separate shell,
+ *                          separate [Authorize] API, separate purpose.
  *
  *   client shell (MainLayout — left rail, student-facing)
  *     /                 -> Dashboard (client home)
@@ -54,6 +59,10 @@ export default function App() {
           <Routes>
             <Route element={<AdminShell />}>
               <Route path="/admin" element={<Admin />} />
+              {/* The console's one sibling screen. Same shell, same JWT gate —
+                  the page renders the admin sign-in itself, and every
+                  `/api/admin/analytics/*` call is [Authorize] server-side. */}
+              <Route path="/admin/analytics" element={<AdminAnalytics />} />
             </Route>
             <Route element={<MainLayout />}>
               <Route path="/" element={<Dashboard />} />

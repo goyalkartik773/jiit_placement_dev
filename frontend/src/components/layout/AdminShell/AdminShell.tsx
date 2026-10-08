@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../../services/apiClient';
 import './AdminShell.scss';
 
@@ -11,14 +11,27 @@ function apiHostLabel(): string {
 }
 
 interface AdminNavItem {
+  /** Hash anchor on the console page (e.g. `#workers`). */
   href: string;
   label: string;
 }
 
+interface AdminRouteItem {
+  /** A sibling admin screen — the one entry here that is a real route. */
+  to: string;
+  label: string;
+}
+
+const ADMIN_ROUTES: AdminRouteItem[] = [{ to: '/admin/analytics', label: 'Analytics' }];
+
 /**
- * Admin-only navigation. Every entry is a section of the console page — there
- * is nowhere else for an administrator to go, and no client route is exposed
- * here (the client shell never links back to `/admin` either).
+ * Admin-only navigation: sections of the console page plus the one sibling
+ * admin screen (`Analytics`). No client route is exposed here — the client
+ * shell never links back to `/admin` either.
+ *
+ * The hash entries are anchors while you are on `/admin`, and become
+ * `/admin#…` links when you are on `/admin/analytics`, so "Services" from the
+ * dashboard still lands on the console section instead of a dead anchor.
  */
 const ADMIN_NAV: AdminNavItem[] = [
   { href: '#workers', label: 'Services' },
@@ -35,6 +48,9 @@ const ADMIN_NAV: AdminNavItem[] = [
  * dashboard navigation — an administrator gets the console and nothing else.
  */
 export function AdminShell() {
+  const { pathname } = useLocation();
+  const onConsole = pathname === '/admin';
+
   return (
     <div className="admin-shell">
       <a className="skip-link" href="#main-content">
@@ -52,8 +68,24 @@ export function AdminShell() {
         </div>
 
         <nav className="admin-shell__nav" aria-label="Admin console sections">
+          {ADMIN_ROUTES.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) => `admin-shell__nav-link${isActive ? ' is-active' : ''}`}
+            >
+              {item.label}
+            </NavLink>
+          ))}
           {ADMIN_NAV.map((item) => (
-            <a key={item.href} className="admin-shell__nav-link" href={item.href}>
+            <a
+              key={item.href}
+              className="admin-shell__nav-link"
+              // On the console itself a plain hash keeps native anchor
+              // scrolling; from the Analytics screen the same entry has to
+              // cross routes first, so it carries the full path.
+              href={onConsole ? item.href : `/admin${item.href}`}
+            >
               {item.label}
             </a>
           ))}

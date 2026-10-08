@@ -46,7 +46,11 @@ export type IconName =
   | 'chart'
   | 'sun'
   | 'moon'
-  | 'monitor';
+  | 'monitor'
+  | 'globe'
+  | 'phone'
+  | 'trending-up'
+  | 'activity';
 
 const paths: Record<IconName, JSX.Element> = {
   search: (
@@ -288,6 +292,26 @@ const paths: Record<IconName, JSX.Element> = {
       <path d="M8.5 21h7M12 17v4" />
     </>
   ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a14 14 0 0 1 3.6 9 14 14 0 0 1-3.6 9 14 14 0 0 1-3.6-9A14 14 0 0 1 12 3z" />
+    </>
+  ),
+  phone: (
+    <>
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+      <path d="M11.5 18.5h1" />
+    </>
+  ),
+  'trending-up': (
+    <>
+      <polyline points="3 17 9.5 10.5 13.5 14.5 21 7" />
+      <polyline points="15 7 21 7 21 13" />
+    </>
+  ),
+  activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
 };
 
 interface IconProps {

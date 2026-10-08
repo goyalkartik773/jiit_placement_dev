@@ -85,6 +85,29 @@
         document.documentElement.style.colorScheme = theme;
       })();
     </script>
+    <!--
+      Google tag (GA4) — anonymous usage analytics for the Admin Analytics
+      dashboard.
+
+      The measurement id is PUBLIC by design: it is visible in every page's
+      source and confers no access whatsoever. What it must never be is a
+      credential — the service-account key that READS the reports lives only on
+      the server (see `Analytics__ServiceAccountFile` in .env.example) and is
+      never bundled here.
+
+      `gtag.js` is loaded async and below the theme script so it cannot delay
+      first paint; if Google is unreachable the tag simply never sends, and
+      nothing in the app depends on it.
+    -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZXJDTYCQ3S"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-ZXJDTYCQ3S');
+    </script>
   </head>
   <body>
     <div id="root"></div>

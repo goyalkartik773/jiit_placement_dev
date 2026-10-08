@@ -110,6 +110,15 @@
       outline-offset: 1px;
     }
 
+    // The Analytics entry is a real route, so it gets a persistent selected
+    // state; the section anchors below are scroll positions, not locations,
+    // and never hold one.
+    &.is-active {
+      background: #1b202b;
+      border-color: #2b3242;
+      color: #ffffff;
+    }
+
     // Phone: these are the console's primary navigation and they were 33px
     // tall with an 11.5px label — well under a thumb. Padding grows (the
     // link already had `white-space: nowrap`, so the label keeps its size
