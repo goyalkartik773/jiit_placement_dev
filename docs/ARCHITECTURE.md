@@ -130,10 +130,16 @@ exit 0 clean · 1 cycle failed · 3 another instance already running · 4 auth f
   (default **60 s**, minimum 5). Optional IMAP IDLE short-circuits the wait and
   never replaces polling: an IDLE error logs `idle.disconnected` +
   `idle.fallback_to_poll` and the loop keeps polling.
-- **The API supervises the watcher.** `ImapWorkerHost` spawns it as a child and
-  restarts an unexpectedly dead one (backoff 5 s → 300 s, reset after a ≥ 5 min
-  healthy run, `watcher_restarting` → `watcher_recovered`). The container
-  (`restart: unless-stopped`) is a second, independent layer.
+- **The API supervises the watcher in two mutually exclusive in-process
+  layers.** `ImapWorkerHost.ScheduleRestart` reacts to the child-exit event
+  itself with backoff 5 s → 300 s (reset after a ≥ 5 min healthy run) →
+  `watcher_exited` → `watcher_restarting` → `watcher_recovered`;
+  `WorkerSupervisor.HeartbeatTickAsync` polls every `Workers:HeartbeatSeconds`
+  (15 s in production) and relaunches a dead *automatic* worker, rate-limited
+  to 5 starts per 10 minutes → `recover`. Both funnel through one ownership
+  flag, so only whichever arrives first spawns the child; the loser stands down
+  silently. The container (`restart: unless-stopped`) is the third layer, for
+  the case where the whole API dies.
 - **No scheduler ships with the repo.** `scripts/watch_mail.py` starts the
   daemon; the backend starts it for you.
 

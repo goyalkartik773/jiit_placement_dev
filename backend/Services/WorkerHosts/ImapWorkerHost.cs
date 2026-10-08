@@ -71,12 +71,24 @@ namespace JIITPlacement.Services.WorkerHosts
 
         // ------------------------------------------------------------ restart
         //
-        // The container is already supervised (``restart: unless-stopped``),
-        // so the only supervision gap was THIS process's child: when
-        // watch_mail.py died the API stayed up, marked the worker Failed and
-        // nothing started it again - which is how the mailbox went unwatched
-        // for hours. An unexpected exit now schedules a restart with
-        // exponential backoff (5s -> 300s), reset after a healthy run.
+        // Two things already supervise this child:
+        //
+        //   * the container (``restart: unless-stopped``) covers the case
+        //     where the whole API process dies;
+        //   * ``WorkerSupervisor.HeartbeatTickAsync`` polls every
+        //     ``Workers:HeartbeatSeconds`` (15 s in production) and relaunches
+        //     a dead *automatic* worker, rate-limited to 5 starts per 10
+        //     minutes (event ``recover``).
+        //
+        // What the watchdog cannot do is react to the exit itself: a child
+        // that dies right after a tick would sit dead for up to 15 s. This
+        // block closes that blind spot - the exit event schedules a restart
+        // with exponential backoff (5s -> 300s), reset after a healthy run,
+        // so recovery starts at +5 s rather than somewhere inside the next
+        // tick. Both paths funnel through ``_owned``: whichever wins the
+        // CompareExchange spawns the child and the other stands down silently,
+        // so they can never double-start (verified both ways in production on
+        // 2026-10-08 - see docs/DEPLOYMENT.md "Restart supervision").
         private int _restartAttempts;
         private DateTimeOffset _childStartedAt = DateTimeOffset.UtcNow;
         private Task? _pendingRestart;
@@ -632,11 +644,18 @@ namespace JIITPlacement.Services.WorkerHosts
         }
 
         /// <summary>
-        /// Bring an unexpectedly dead watcher back up. Deliberately never
-        /// gives up: the backoff caps at 5 minutes, so a watcher that died for
-        /// a fixable reason (bad key, transient IMAP error) heals itself once
-        /// the reason is gone, instead of waiting for a human to notice a
-        /// Failed worker hours later.
+        /// Bring an unexpectedly dead watcher back up, without waiting for the
+        /// next <c>WorkerSupervisor</c> heartbeat tick (up to 15 s away).
+        /// Deliberately never gives up: the backoff caps at 5 minutes, so a
+        /// watcher that died for a fixable reason (bad key, transient IMAP
+        /// error) heals itself once the reason is gone, instead of waiting for
+        /// a human to notice a Failed worker hours later.
+        ///
+        /// This is a <b>backstop, not the primary supervisor</b>:
+        /// <c>WorkerSupervisor.AttemptRecoveryAsync</c> runs on a timer and
+        /// usually gets there first. If it already claimed <c>_owned</c>, this
+        /// method stands down without logging - only one of the two ever
+        /// starts the child.
         /// </summary>
         private void ScheduleRestart(string cause)
         {

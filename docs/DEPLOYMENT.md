@@ -450,7 +450,8 @@ docker compose exec backend sh -c 'cd /opt/pipeline && python scripts/discover_p
 ```
 
 If `--fix` is still not picked up (stale session), restart **only** the watcher
-— the supervisor relaunches it in ~5 s and the startup `reconcile()` sweep
+— supervision relaunches it within a few seconds (5 s child-exit backstop, or
+at most one 15 s watchdog tick) and the startup `reconcile()` sweep
 re-reads the newest 500 group messages per list *regardless* of `\Seen`:
 
 ```bash
@@ -474,22 +475,52 @@ date-scoped report of what the mailbox has that the database does not.
 
 ### Restart supervision
 
-The backend API spawns the watcher as a child process and **restarts it
-automatically** when it dies unexpectedly: exponential backoff 5 s → 300 s,
-reset after a run that lasted ≥ 5 minutes, logged as `watcher_exited` →
-`watcher_restarting` → `watcher_recovered`. The container adds a second layer
-(`restart: unless-stopped`).
+Three independent layers keep the watcher alive. They act in this order:
+
+1. **Child-exit backstop — reacts immediately.** `ImapWorkerHost.ScheduleRestart`
+   fires the moment the child actually exits, instead of waiting for the next
+   watchdog tick: exponential backoff 5 s → 300 s, reset after a run that
+   lasted ≥ 5 minutes, never gives up, logged as `watcher_exited` →
+   `watcher_restarting` → `starting` → `watcher_recovered`.
+2. **Watchdog tick — the pre-existing supervisor.**
+   `WorkerSupervisor.HeartbeatTickAsync` runs every `Workers:HeartbeatSeconds`
+   (production: **15 s**, floor 5 s) and, when `Automatic` is ON and nothing
+   owns the worker, `AttemptRecoveryAsync` relaunches it and logs
+   `recover` → `starting`. It is a **rate limit, not a dead end**: at most
+   `MaxRecoveries` (5) starts per `RecoveryWindow` (10 min); exceeding it
+   marks the worker `Degraded`, and because the window slides *and* a live
+   worker clears its own budget on the next tick, it resumes by itself.
+3. **Container (`restart: unless-stopped`)** — for the case where the whole
+   API process dies.
+
+The two in-process layers are **mutually exclusive**: both go through an
+ownership flag (`CompareExchange` on `_owned`), so whichever gets there first
+spawns the child and the other stands down without logging. Two deliberate
+`kill -9` of the watcher on **2026-10-08 (UTC)** exercised both branches:
+
+```
+# watchdog won (next tick happened to be 0.8 s away)
+04:42:00.521 ERROR watcher_exited   code 137
+04:42:01.316 WARN  recover          Automatic recovery attempt 1/5 for IMAP WATCHER
+04:42:02.880 INFO  watcher.started  pid=879
+
+# backstop won (next tick was > 5 s away)
+04:51:01.433 ERROR watcher_exited      code 137
+04:51:06.438 WARN  watcher_restarting  restarting it 5s later (attempt 1)
+04:51:07.097 INFO  watcher.started     pid=944
+04:51:26.451 INFO  watcher_recovered   The watcher is running again — polling resumed
+```
 
 Every unexpected exit is retried — **including** exit `4` (IMAP auth failed)
 and exit `3` (another instance holds the lock). Refusing to restart on a
-credential error would recreate the exact failure this supervision exists to
+credential error would recreate the failure this supervision exists to
 prevent: a watcher that stays dead until a human notices. The cost of being
-wrong is bounded and visible instead — at most one `watcher_exited` +
-`watcher_restarting` pair every 5 minutes while the cause lasts, which stops
-by itself as soon as it heals (or as soon as the container restarts with a
-corrected `.env`; the child inherits the API's environment, so editing `.env`
-alone does not reach a running watcher). Only an operator-requested stop is
-not restarted.
+wrong is bounded and visible instead — layer 1 caps at 5 starts/10 min, layer
+2 at one `watcher_exited` + `watcher_restarting` pair per 5 minutes — and both
+stop by themselves as soon as the cause heals (or as soon as the container
+restarts with a corrected `.env`; the child inherits the API's environment, so
+editing `.env` alone does not reach a running watcher). Only an
+operator-requested stop is not restarted.
 
 ---
 
