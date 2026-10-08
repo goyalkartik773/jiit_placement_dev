@@ -524,6 +524,68 @@ operator-requested stop is not restarted.
 
 ---
 
+### A congratulations mail shows as "Unclassified" and produced no offers
+
+**Symptom.** A mail whose body is plainly an offer — *"!!! Congratulations !!!, the
+following students of the 2027 batch have been offered by …"* — sits in **Email
+Notices** with the label *Unclassified*, and the company's placed-student count
+never grows even though the students are named right there in the body.
+
+**Why.** For a final-selection candidate the hybrid layer asks the LLM, and the
+deterministic parse has usually already got it right:
+
+```
+det:category=FINAL_SELECTION   det:offer_rows=2   det:normalized=OFFERED:2
+llm:email_type=NOT_FINAL_SELECTION          <-- the model's verdict
+llm:overrides_deterministic=suppresses_offers
+written:offers=0
+```
+
+When the model answers `NOT_FINAL_SELECTION` it wins: the row is downgraded to
+`UNKNOWN`, and **no** offer, no `offer_students` row and no timeline event is
+written. That override is deliberate and must stay — it is exactly what stops
+the LTIMindtree *"4 offers **withdrawn**"* mail (2026-06-17) and the HackWithInfy
+results table whose 232 rows are mostly `REJECTED` from becoming false
+"placed" records. Removing it reopens the bug Phase 0 found.
+
+**Diagnose.**
+
+```bash
+docker compose exec -T db psql -U postgres -d jiit_placement -tAc \
+  "select classification_signals from emails where id='<id>';"
+```
+
+`llm:overrides_deterministic=suppresses_offers` confirms this is what happened.
+Then check what the model says *now* — the model in use is
+`PLACEMENT_LLM_MODEL_GEMINI`. The 2026-10-06 Magicpin mail was a false negative
+on the old default (`gemini-2.5-flash`); the identical body answered
+`FINAL_SELECTION` **3 times out of 3** on `gemini-3.8-flash`. A stale or
+wrongly-defaulted model is the usual root cause, not the classification code.
+
+**Fix — requeue, never hand-insert.** `_extract_and_store` is idempotent: it
+deletes that email's derived rows and rebuilds them, so reprocessing converges
+instead of duplicating.
+
+```bash
+docker compose exec -T db psql -U postgres -d jiit_placement -c \
+  "update emails set processing_status = 'PENDING', error_message = NULL,
+          retry_count = 0, updated_at = now()
+    where id = '<id>' and processing_status = 'PROCESSED';"
+```
+
+The next watcher cycle reclassifies it and writes the offer + students; the
+matching worker copies them into `job_placed_students` within ≤ 10 min. You do
+**not** need to press `offer_sync`. Do not `INSERT` into `offer_students` or
+`job_placed_students` by hand — the next reprocess or sync would quietly
+overwrite whatever you wrote.
+
+**Related, and not a bug:** hackathon-winner mails (HCLTech AMPlified, Hyperdart
+HyperSprint) also arrive here. They are genuinely not placements, so `UNKNOWN`
+is the right *record* even though the *label* reads oddly; they are the
+remaining `congratulation` rows in `UNKNOWN` and can be left alone.
+
+---
+
 ## 10. Backup
 
 Everything that matters is in exactly two places: the `pgdata` volume and the

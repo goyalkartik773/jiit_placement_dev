@@ -421,18 +421,27 @@ where the cross-repo reading happens.**
      (no HTTP — the Python process writes to the same database directly)
 ```
 
-And one **manual join** that stitches ① and ③ together:
+And one join that stitches ① and ③ together:
 
 ```
-④ Job ↔ student match  ── MANUAL ──► job_placed_students
-     POST /api/admin/jobs/sync-offer-students
+④ Job ↔ student match  ── AUTOMATIC ──► job_placed_students
+     MatchingWorkerHost — at startup, then every
+     Workers:MatchingIntervalMinutes (production: 10 min),
+     actor "system (matching worker)"
        → AdminScriptRunner.RunOfferSyncAsync
        → fn_api_sync_offer_students_v2
          (normalize company: jobs ⨝ Python offers/offer_students/emails)
+
+     POST /api/admin/jobs/sync-offer-students runs the same code on demand.
 ```
 
-`PlacementController.cs:15-16` says it outright: *"`job_placed_students` … is
-only ever written by the admin-triggered `POST /api/admin/jobs/sync-offer-students`."*
+`PlacementController.cs:15-16` is right about *what* writes the table — that one
+function, and nothing else — and only wrong about *who triggers it*: the driver
+is the matching worker, not a human. Measured 2026-10-08: ten consecutive
+`offer_sync` rows, every one `by=system (matching worker)`, ~10 min apart, and
+the run that landed two new Magicpin students reported
+`delta.changes=[{"company":"Magicpin","students":2}]`. The admin button is
+"run it now", not "make it happen".
 
 ### 4.4 Services map
 
@@ -669,14 +678,23 @@ clicks **Job ↔ student sync**.
 
 | # | Task | How | Cost of forgetting |
 |---|---|---|---|
-| 1 | **Start the mail watcher** | `python scripts/watch_mail.py` | ⚠️ **mail stops being ingested** — no scheduler ships with the repo |
+| 1 | **Start the mail watcher** | backend spawns + supervises it (see `DEPLOYMENT.md` → *Restart supervision*); bare `python scripts/watch_mail.py` only if you run the pipeline without the .NET API | ⚠️ **mail stops being ingested** — only when the API's `imap` worker is stopped and `Automatic` is OFF |
 | 2 | Start the ops API | `uvicorn app.main:app --port 8000` | ops endpoints unavailable (UI unaffected) |
 | 3 | **Sync jobs from SuperSet** | Admin → `jobs_sync` | `/jobs` empty, `/jobs/:id` 404 |
-| 4 | **Join jobs ↔ placed students** | Admin → `offer_sync` | `/placements` counts + Dashboard role/CTC stay 0 |
+| 4 | Start `.NET` workers (`imap`, `superset`, `matching`) | Admin → workers, or `desired_state=running` at API boot | see the note below the table |
 | 5 | .NET's own Gmail mirror | Admin → `gmail_sync` | admin review queue stays stale (**UI unaffected**) |
 | 6 | Provision LLM keys | 15 vars in `.env`, or `PLACEMENT_HYBRID_LLM=false` | process won't boot |
 | 7 | DB migrations | `alembic upgrade head` | tables missing |
 | 8 | Admin login | `POST /api/admin/login` (JWT, 8 h) | console locked |
+
+> **Removed from this table — it is automatic:** joining jobs ↔ placed students
+> (`offer_sync`). The `matching` worker runs it at startup and then every
+> `Workers:MatchingIntervalMinutes` (production: **10 min**); the admin button
+> only forces an immediate run. Evidence 2026-10-08: ten consecutive
+> `offer_sync` rows, all `by=system (matching worker)`. So a new offer mail
+> reaches the Dashboard's placed-student counts with no human step at all —
+> watcher ingests → Python writes `offers`/`offer_students` → matching worker
+> joins them to `jobs`.
 
 ### Current live state (measured 2026-10-03 17:52 UTC)
 
