@@ -26,8 +26,10 @@ set -uo pipefail
 
 # This script runs ON THE HOST (bash + openssl + curl + python3), so GA4_SA
 # defaults to the host staging path. The backend reads a DIFFERENT path — the
-# `ga4` named volume at /var/lib/ga4/service-account.json. Same file, two
-# locations; docs/DEPLOYMENT.md §13.2.
+# same file, mounted read-only into the container at
+# /var/lib/ga4/service-account.json (docker-compose.yml bind mount, not a
+# named volume: deploy-remote.sh fails a deploy if `docker volume ls`
+# changes). docs/DEPLOYMENT.md §13.2.
 SA="${GA4_SA:-/home/ubuntu/.config/ga4/service-account.json}"
 PROP="${GA4_PROP:-557873948}"
 SCOPE='https://www.googleapis.com/auth/analytics.readonly'

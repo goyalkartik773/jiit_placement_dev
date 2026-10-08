@@ -61,10 +61,15 @@ services:
       - documents:/var/lib/jiit/documents
       # OAuth token minted by the local authorization step, copied in once.
       - gmail_tokens:/app/gmail
-      # GA4 service-account key, copied in once exactly like the Gmail token
-      # above (docs/DEPLOYMENT.md §13.2). The key never enters this file, the
-      # image or the repo — only its container path does.
-      - ga4:/var/lib/ga4
+      # GA4 service-account key, mounted READ-ONLY from the host (§13.2).
+      # A bind mount on purpose, not a named volume: deploy/deploy-remote.sh
+      # aborts the deploy if `docker volume ls` changes, and that guard exists
+      # to protect pgdata — it should not have to be relaxed for a credential.
+      # It is also safer this way: a 600 file in a 700 directory that the
+      # container cannot write. The path is host-specific, so it is a compose
+      # variable with the production default; the key itself never enters this
+      # file, the image, or the repo.
+      - ${GA4_SERVICE_ACCOUNT_FILE:-/home/ubuntu/.config/ga4/service-account.json}:/var/lib/ga4/service-account.json:ro
 
   # The Python placement pipeline ops API (uvicorn app.main:app). Internal only.
   # The always-on IMAP watcher is NOT run here: the backend supervises it and
@@ -111,6 +116,5 @@ volumes:
   pgdata:
   documents:
   gmail_tokens:
-  ga4:
   caddy_data:
   caddy_config:

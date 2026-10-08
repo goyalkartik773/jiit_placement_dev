@@ -936,7 +936,7 @@ mistake that actually leaks something.
 |---|---|---|
 | Purpose | **Writes** pageviews from browsers | **Reads** reports for the dashboard |
 | Visible to | Everyone (it is in the page source by design) | The server only |
-| Lives in | `frontend/index.html` | host: `/home/ubuntu/.config/ga4/service-account.json`, mode `600` → volume: `/var/lib/ga4/service-account.json` (see §13.2) |
+| Lives in | `frontend/index.html` | host: `/home/ubuntu/.config/ga4/service-account.json`, mode `600` → container: `/var/lib/ga4/service-account.json`, read-only bind mount (see §13.2) |
 | Committed to git? | Yes, deliberately | **Never** |
 
 The dashboard talks to `GET /api/admin/analytics/*`, every action is
@@ -976,19 +976,21 @@ ssh -i <key>.pem ubuntu@<host> \
    && chmod 600 /home/ubuntu/.config/ga4/service-account.json'
 ```
 
-**Then hand it to the container.** The backend does not run on the host — it
-runs inside Docker, so `/home/ubuntu/...` does not exist for it. The key goes
-into the `ga4` named volume, exactly the way the Gmail OAuth token already
-gets into `gmail_tokens` (§7):
+**The container reads that exact file through a read-only bind mount** — this
+is deliberately *not* a named volume:
 
-```bash
-cd /home/ubuntu/jiit_placement_alerts
-docker compose cp /home/ubuntu/.config/ga4/service-account.json \
-  backend:/var/lib/ga4/service-account.json
-docker compose restart backend
+```yaml
+# docker-compose.yml, backend service
+- ${GA4_SERVICE_ACCOUNT_FILE:-/home/ubuntu/.config/ga4/service-account.json}:/var/lib/ga4/service-account.json:ro
 ```
 
-`.env` therefore names the **container** path, not the host path:
+So there is only ever the one copy you staged above: nothing for `docker
+compose up` to strand inside a volume, nothing for the container to rewrite,
+and `docker compose up -d` is all the "installation" there is. Different host
+location? Set `GA4_SERVICE_ACCOUNT_FILE=/elsewhere/key.json` in `.env` —
+compose interpolates it and the container path does not change.
+
+`.env` names the **container** path:
 
 ```bash
 Analytics__Enabled=true
@@ -1003,10 +1005,13 @@ Rotate it (`gcloud iam service-accounts keys delete`) if it ever does.
 
 Two operational notes:
 
-* The key lives in the **host staging path** *and* the **named volume**. The
-  volume copy is what the app reads; `docker compose up -d` never deletes a
-  named volume, so it survives redeploys. It *does* disappear on
-  `docker compose down -v` — re-run the `cp` after that.
+* **Why a bind mount and not a named volume** (this cost a failed deploy
+  once): `deploy/deploy-remote.sh` snapshots `docker volume ls` before
+  `docker compose up -d` and again afterwards, and dies if the set differs —
+  that guard exists to protect `pgdata`, so it should not be relaxed for a
+  credential. A named volume first appearing on the deploy that introduces it
+  trips it. A bind mount never appears in that listing, so the guard keeps
+  watching exactly what it was written for.
 * If the file is missing when the container starts, nothing fails: the
   controller's `IsConfigured` is false and every endpoint answers 200 with
   `enabled:false`, which the dashboard renders as its setup state.
