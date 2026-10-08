@@ -379,23 +379,28 @@ Postgres. `Program.cs` (225 lines):
 | `rsa_public_key.txt` | **SuperSet's login password-encryption key** — read by `SuperSetService.cs:206-217`, PKCS#1-encrypts the portal password. Nothing to do with JWT. |
 | `credentials.json` | **Google OAuth client secrets** for the .NET Gmail subsystem (`GmailService.cs:161-173`). Its token lives in `token.json` under `%LocalAppData%\JIITPlacement`. |
 
-### 4.2 Routes — 6 controllers, **39 actions**
+### 4.2 Routes — 8 controllers, **41 actions**
 
 ```
-PlacementController   3   company-wise · branch-stats · jobs/{id}/placed-students
-NoticeController      3   notices (Superset) · notices/email · notices/email/{id}
-DashboardController   1   /api/dashboard            ← [Authorize], and React never calls it
-AdminController      15   login/logout + 6 scripts + 3 status + overview/activity/…
-JobController         3   jobs · jobs/{id} · jobs/{id}/documents/{docId}
-GmailController      14   the .NET mailbox + review queue + placement extraction
+PlacementController      4   company-wise · students · branch-stats · jobs/{id}/placed-students
+NoticeController         3   notices (Superset) · notices/email · notices/email/{id}
+DashboardController      1   /api/dashboard            ← [Authorize], and React never calls it
+AdminController         15   login/logout + 6 scripts + 3 status + overview/activity/…
+AdminWorkersController   9   supervisor status/history/logs + start/stop/run-now/heartbeat
+AnalyticsController      4   GA4 overview · timeseries · breakdown · realtime  ← [Authorize]
+JobController            3   jobs · jobs/{id} · jobs/{id}/documents/{docId}
+GmailController          2   gmail/auth · gmail/auth/callback
 ```
 
-> `CROSSCHECK.md:150` says 37 — it missed `PlacementController.cs:79`
-> (`branch-stats`) and `NoticeController.cs:114` (`notices/email/{id}`).
+> Counts are `[Http*]` attribute counts measured in the tree, not inherited
+> from `CROSSCHECK.md` (which said 37 and had already drifted — it predates
+> `AdminWorkersController` and `AnalyticsController`, and it over-counted
+> `GmailController`, which really is two actions).
 
-Every action body is `select * from fn_api_*(...)` wrapped in
+Every body is `select * from fn_api_*(...)` wrapped in
 `Common.ReturnResponse` → `{ status, Message, Data }`. **The SQL functions are
-where the cross-repo reading happens.**
+where the cross-repo reading happens.** The exception is the GA4 group below:
+it does not touch the database at all.
 
 ### 4.3 The three ways data gets in
 
@@ -480,6 +485,37 @@ Frontend `adminService.ts:299-306` maps six keys → paths; `runScript()`
 "Run script" does **not** shell out to an OS command — it runs a server-side
 background job with real console output streamed into `output[]` and persisted
 to `admin_script_runs`. All six share **one** slot.
+
+### 4.6 The one read that leaves the box — GA4
+
+`AnalyticsController` (4 actions, all `[Authorize]`) is the only controller
+whose data never comes from this database:
+
+```
+browser ──gtag.js──▶ GA4 property 557873948          (public, write-only)
+                          ▲
+                          │ runReport / runRealtimeReport
+                          │ OAuth: service-account JSON, path from
+                          │ Analytics__ServiceAccountFile (server-side, 600)
+backend  GaAnalyticsService ──▶ analyticsdata.googleapis.com
+   │
+   └─ GET /api/admin/analytics/{overview,timeseries,breakdown,realtime}
+          ▲ JWT
+frontend /admin/analytics   (AdminShell → AdminAnalytics)
+```
+
+* The **measurement id** (`G-…`) is in `frontend/index.html` and is public by
+  design. The **service-account key** that reads reports exists only as a path
+  in the server's `.env`; it is never in the repo and never in the bundle.
+* Endpoints are read-only and cached (60 s for the three report calls, 15 s
+  for realtime) so the dashboard cannot become a GA4 quota problem.
+* Configuration is a tri-state: `Enabled=false` or a missing key file returns
+  **200 with `enabled:false`** (the UI shows a setup state); an actual GA4
+  refusal returns **502 with `{success:false,message}`** (the UI shows Retry).
+* The realtime schema is *not* the reporting schema — `pagePath`, `sessions`
+  and `engagementRate` are all rejected there. The live panel is therefore
+  country/device based; see `docs/DEPLOYMENT.md` §13.4 for the measured
+  dimension/metric lists.
 
 ---
 

@@ -924,3 +924,182 @@ done.
   5104, the pipeline 8000 and the Caddy admin 2019 stay internal.
 * Giving the workflow application secrets (`Jwt__Secret`, `Admin__Password`,
   `IMAP_APP_PASSWORD`, `Gemini__ApiKey`, …).
+
+---
+
+## 13. Google Analytics 4 — Admin → Analytics
+
+Two completely different credentials are involved. Confusing them is the one
+mistake that actually leaks something.
+
+| | Measurement id `G-XXXXXXXXXX` | Service-account JSON |
+|---|---|---|
+| Purpose | **Writes** pageviews from browsers | **Reads** reports for the dashboard |
+| Visible to | Everyone (it is in the page source by design) | The server only |
+| Lives in | `frontend/index.html` | host: `/home/ubuntu/.config/ga4/service-account.json`, mode `600` → volume: `/var/lib/ga4/service-account.json` (see §13.2) |
+| Committed to git? | Yes, deliberately | **Never** |
+
+The dashboard talks to `GET /api/admin/analytics/*`, every action is
+`[Authorize]`, and the route is `/admin/analytics` behind the existing console
+sign-in. No analytics number ever reaches the browser except through that JWT.
+
+### 13.1 One-time Google-side setup
+
+1. **GA4 property + web data stream** for `https://jiitplacements.duckdns.org`,
+   with *Enhanced measurement* on (and Site search if you want search events).
+2. **Google Cloud project → APIs & Services → enable "Google Analytics Data
+   API"** (`analyticsdata.googleapis.com`).
+3. **IAM & Admin → Service Accounts → create** one (e.g. `ga4-reports-reader`),
+   then *Keys → Add key → Create new key → JSON*. Download once.
+4. **GA4 → Admin → Property access management → + → Add property users** →
+   paste the service account email
+   (`ga4-reports-reader@<project>.iam.gserviceaccount.com`) → role **Viewer**.
+   *This is the step everybody forgets.* Without it every report call answers
+   `403 PERMISSION_DENIED: User does not have sufficient permissions for this
+   property.` while the OAuth token exchange still succeeds — which makes it
+   look like a code problem when it is not.
+5. Copy the numeric **Property ID** (Admin → Property details — it is a number,
+   not the `G-` id).
+6. Admin → Data settings → Data retention → **14 months** (default is 2; the
+   90-day range on the dashboard silently truncates otherwise).
+
+### 13.2 Putting the key on the server
+
+**Stage it on the host first** — root-only, outside any repository:
+
+```bash
+# from the operator machine
+scp -i <key>.pem service-account.json \
+  ubuntu@<host>:/home/ubuntu/.config/ga4/service-account.json
+ssh -i <key>.pem ubuntu@<host> \
+  'mkdir -p /home/ubuntu/.config/ga4 && chmod 700 /home/ubuntu/.config/ga4 \
+   && chmod 600 /home/ubuntu/.config/ga4/service-account.json'
+```
+
+**Then hand it to the container.** The backend does not run on the host — it
+runs inside Docker, so `/home/ubuntu/...` does not exist for it. The key goes
+into the `ga4` named volume, exactly the way the Gmail OAuth token already
+gets into `gmail_tokens` (§7):
+
+```bash
+cd /home/ubuntu/jiit_placement_alerts
+docker compose cp /home/ubuntu/.config/ga4/service-account.json \
+  backend:/var/lib/ga4/service-account.json
+docker compose restart backend
+```
+
+`.env` therefore names the **container** path, not the host path:
+
+```bash
+Analytics__Enabled=true
+Analytics__PropertyId=557873948
+Analytics__ServiceAccountFile=/var/lib/ga4/service-account.json
+```
+
+Both paths above are non-secret: `ServiceAccountFile` is a *path*, and a
+`.env.example` entry carries only the path and the property id. The key file
+itself must never appear in a commit, in an image layer, or in a log line.
+Rotate it (`gcloud iam service-accounts keys delete`) if it ever does.
+
+Two operational notes:
+
+* The key lives in the **host staging path** *and* the **named volume**. The
+  volume copy is what the app reads; `docker compose up -d` never deletes a
+  named volume, so it survives redeploys. It *does* disappear on
+  `docker compose down -v` — re-run the `cp` after that.
+* If the file is missing when the container starts, nothing fails: the
+  controller's `IsConfigured` is false and every endpoint answers 200 with
+  `enabled:false`, which the dashboard renders as its setup state.
+
+### 13.3 Verify before you trust the dashboard
+
+The smoke test needs no `pip install`: it signs the service-account JWT with
+`openssl` and calls every request body the backend will make — KPIs, daily
+series, all five breakdowns, both filters, and the three realtime shapes.
+
+```bash
+# it lives in the repo, so it ships with the deploy:
+backend/scripts/ga4_smoke.sh
+
+# runs ON THE HOST, so GA4_SA defaults to the host staging path above (NOT the
+# /var/lib/ga4 container path — this script is not run inside the container)
+GA4_SA=/home/ubuntu/.config/ga4/service-account.json \
+GA4_PROP=557873948 \
+  backend/scripts/ga4_smoke.sh
+
+# optional: re-derive the dimension/metric matrix one field at a time
+GA4_PROBE_SCHEMA=1 backend/scripts/ga4_smoke.sh
+```
+
+**Everything must print `OK`.** The state of this property on 2026-10-09 was
+every line green with `rowCount=absent` — that is *zero rows*, which is data
+state, not an error: tracking had not been deployed yet.
+
+```
+== service account ==
+   token OK
+== report: KPIs (7 days, 2 ranges) ==     OK
+== report: daily series ==                OK
+== report: breakdowns ==                  OK  (device · source · country · city · event · page)
+== report: filters ==                     OK  (device EXACT · page CONTAINS)
+== realtime: the two shapes the dashboard actually uses ==
+   headline    OK   rowCount=1  dims=-    mets=activeUsers,screenPageViews
+   by country  OK   rowCount=1  dims=country
+   by device   OK   rowCount=1  dims=deviceCategory
+```
+
+Two traps this script exists to tell apart — both look identical from the UI
+("Analytics could not be loaded"), but they are opposites:
+
+| output | cause | fix |
+|---|---|---|
+| `403 PERMISSION_DENIED — User does not have sufficient permissions` | key is valid, API is enabled, the service account is simply not a property user | GA4 → Admin → **Property access management** → add `ga4-reports-reader@…` as **Viewer**. Nothing to change in code. |
+| `403 API has not been used in project … or it is disabled` | Data API is off | `gcloud services enable analyticsdata.googleapis.com` |
+| `token exchange failed` | bad key or clock skew > 15 min | check NTP, re-download the key |
+| `INVALID_ARGUMENT` on a field name | you invented a dimension/metric — see §13.4 | use the measured list, not the docs page |
+
+### 13.4 What the dashboard shows, and what it refuses to show
+
+* KPIs: Active Users, Users, Sessions, Page Views, Engagement Rate, Avg.
+  Engagement Time — each with a previous-period delta **only when GA4 actually
+  supplied a previous period**. Otherwise the card says "No previous period to
+  compare against" instead of inventing `+0%`.
+* Traffic chart (metric switcher), Live Activity, Top Pages, Traffic Sources,
+  Devices, Countries, Cities, Top Events.
+* Live Activity is labelled *"Users active in the last 30 minutes"* — GA4
+  realtime is a trailing window, not socket presence. It must never be
+  re-labelled "currently connected". It breaks down by **country and device**,
+  not by page (see the schema note below).
+* Sections with no data render `—` / an empty state. There is no mock data
+  path, so the first days after enabling tracking will honestly look empty.
+
+#### The two schemas are not the same (measured, 2026-10-09)
+
+`runReport` and `runRealtimeReport` accept different fields, and the realtime
+list is much smaller. These were probed one field at a time against property
+`557873948`:
+
+| | `runReport` | `runRealtimeReport` |
+|---|---|---|
+| Dimensions | `date`, `pagePath`, `pageTitle`, `country`, `city`, `deviceCategory`, `sessionDefaultChannelGroup`, `eventName` | `city`, `country`, `deviceCategory`, `platform`, `minutesAgo`, `eventName` |
+| Metrics | `activeUsers`, `totalUsers`, `sessions`, `screenPageViews`, `engagementRate`, `userEngagementDuration`, `eventCount`, `keyEvents`, `conversions`, `bounceRate`, `averageSessionDuration` | `activeUsers`, `screenPageViews`, `eventCount`, `conversions` |
+| Filters | `stringFilter` `EXACT` / `CONTAINS` all verified | — |
+
+Realtime rejections that look like bugs but are not:
+
+* `pagePath` → `Did you mean city? Field pagePath is not a valid dimension.`
+* `sessions`, `engagementRate`, `totalUsers` → not realtime metrics
+* `eventName` + `activeUsers` → `Selected dimensions and metrics cannot be
+  queried together` (`eventName` pairs only with `eventCount`)
+
+So there is no "what is being read right now" list — producing one would mean
+inventing it. The live panel shows countries and devices instead.
+
+### 13.5 Failures you will actually see
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Every panel: `Analytics could not be loaded` + Retry, KPI strip fine | GA4 refused one request — other sections keep working on purpose | Read the panel message; `403` → property access (13.1.4), `404` → wrong Property id |
+| KPI strip: `Analytics is not connected to this deployment yet.` | `Analytics__Enabled=false` or the JSON path is missing/unreadable | Set the three `.env` keys, `docker compose restart backend` |
+| All panels empty but no error | Tracking started recently, or the range predates it | Wait for hits, widen the range |
+| One panel errors, the rest live | Intentional partial failure | Use that panel's Retry |

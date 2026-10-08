@@ -120,7 +120,9 @@ export function RankedTable({
           </table>
 
           {columns.some((column) => column.id === 'share') ? (
-            <p className="ax-table__foot">Share is each row&apos;s portion of all users in this window.</p>
+            <p className="ax-table__foot">
+              Share is this row&apos;s portion of the total across the rows shown.
+            </p>
           ) : null}
         </div>
       )}

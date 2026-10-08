@@ -61,6 +61,10 @@ services:
       - documents:/var/lib/jiit/documents
       # OAuth token minted by the local authorization step, copied in once.
       - gmail_tokens:/app/gmail
+      # GA4 service-account key, copied in once exactly like the Gmail token
+      # above (docs/DEPLOYMENT.md §13.2). The key never enters this file, the
+      # image or the repo — only its container path does.
+      - ga4:/var/lib/ga4
 
   # The Python placement pipeline ops API (uvicorn app.main:app). Internal only.
   # The always-on IMAP watcher is NOT run here: the backend supervises it and
@@ -107,5 +111,6 @@ volumes:
   pgdata:
   documents:
   gmail_tokens:
+  ga4:
   caddy_data:
   caddy_config:

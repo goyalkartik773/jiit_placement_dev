@@ -76,7 +76,14 @@ export function KpiGrid({ state }: { state: AnalyticsSectionState<AnalyticsOverv
                 </>
               ) : (
                 <span className="ax-kpi__deltaCtx ax-kpi__deltaCtx--muted">
-                  No previous period to compare against
+                  {/* Two genuinely different situations that both suppress the
+                      delta, and they must not be described the same way:
+                      no `previous` at all (GA4 gave no comparison row) vs a
+                      previous period that really measured 0 — in which case a
+                      % change is undefined, not absent. */}
+                  {kpi.previous === undefined || kpi.previous === null
+                    ? 'No previous period to compare against'
+                    : 'Previous period was 0 — no % change'}
                 </span>
               )}
             </p>

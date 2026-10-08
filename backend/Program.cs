@@ -26,6 +26,8 @@ builder.Services.Configure<GoogleGmailSettings>(
     builder.Configuration.GetSection(GoogleGmailSettings.SectionName));
 builder.Services.Configure<GeminiSettings>(
     builder.Configuration.GetSection(GeminiSettings.SectionName));
+builder.Services.Configure<AnalyticsOptions>(
+    builder.Configuration.GetSection(AnalyticsOptions.SectionName));
 
 // Register DataEntity (database access layer) - replaces EF Core DbContext
 builder.Services.AddScoped<DataEntity>(sp =>
@@ -51,6 +53,23 @@ builder.Services.AddHttpClient("Gemini", client =>
     client.Timeout = TimeSpan.FromSeconds(120);
     client.DefaultRequestHeaders.Add("Accept", "application/json");
 });
+
+// Configure HttpClient for the Google Analytics Data API (read-only reports).
+// The Authorization header is attached per request with a short-lived token;
+// never set it as a default header here, because the client is shared.
+builder.Services.AddHttpClient("AnalyticsData", client =>
+{
+    client.BaseAddress = new Uri("https://analyticsdata.googleapis.com");
+    client.Timeout = TimeSpan.FromSeconds(30);
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+});
+
+// Admin Analytics dashboard: read-only GA4 reports. Singleton so the
+// service-account credential (loaded once from a config file path — the key
+// itself never enters this repo) lives for the process lifetime; the memory
+// cache backs the per-endpoint response cache in AnalyticsController.
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IGaAnalyticsService, GaAnalyticsService>();
 
 // Register application services
 builder.Services.AddScoped<ISuperSetService, SuperSetService>();

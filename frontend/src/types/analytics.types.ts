@@ -86,9 +86,9 @@ export interface AnalyticsBreakdown {
   rows?: AnalyticsRow[];
 }
 
-export interface AnalyticsRealtimePage {
-  path: string;
-  views?: number | null;
+export interface AnalyticsRealtimeEntry {
+  key: string;
+  label: string;
   users?: number | null;
 }
 
@@ -98,15 +98,22 @@ export interface AnalyticsRealtimePage {
  * `windowMinutes` is the truth about what "live" means: GA4 realtime is a
  * trailing 30-minute window, NOT socket-level concurrent presence. The UI must
  * label it exactly as `label` says.
+ *
+ * The live breakdown is by country and device, not by page: the GA4 realtime
+ * schema has no `pagePath` dimension (it answers
+ * "Field pagePath is not a valid dimension"), so a "currently viewed pages"
+ * list would have to be invented — and we do not invent.
  */
 export interface AnalyticsRealtime {
   success: boolean;
   enabled: boolean;
   generatedAt?: string;
   activeUsers?: number;
+  screenPageViews?: number;
   windowMinutes?: number;
   label?: string;
-  pages?: AnalyticsRealtimePage[];
+  countries?: AnalyticsRealtimeEntry[];
+  devices?: AnalyticsRealtimeEntry[];
 }
 
 /** Shared query window + filters, serialised identically for every endpoint. */
