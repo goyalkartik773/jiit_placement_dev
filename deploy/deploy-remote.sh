@@ -41,6 +41,7 @@ if [ -z "${BASH_SOURCE[0]:-}" ]; then
   cat > "$_self"
   exec env _JIIT_DEPLOY_SELF="$_self" \
     GHCR_USER="${GHCR_USER:-}" GHCR_TOKEN="${GHCR_TOKEN:-}" \
+    GH_FETCH_TOKEN="${GH_FETCH_TOKEN:-}" \
     bash "$_self" "$@"
 fi
 # Remove that temp copy on every exit path, including `die`.
@@ -68,12 +69,18 @@ cd "$APP_DIR" || die "application directory not found: $APP_DIR"
 [ -f .env ] || die "$APP_DIR/.env is missing — refusing to deploy without it"
 
 # ---- 1. source: put the checkout on exactly this commit -------------------
+# Build the remote URL: use a token if available (required for private repos).
+_REPO_URL="https://github.com/${REPO}.git"
+if [ -n "${GH_FETCH_TOKEN:-}" ]; then
+  _REPO_URL="https://x-access-token:${GH_FETCH_TOKEN}@github.com/${REPO}.git"
+fi
 log "checkout: $(git rev-parse --short HEAD 2>/dev/null || echo '?') -> $SHA"
 Caddyfile_before="$(git show HEAD:Caddyfile 2>/dev/null | sha256sum | cut -d' ' -f1 || echo none)"
-if ! GIT_TERMINAL_PROMPT=0 git fetch --quiet "https://github.com/${REPO}.git" "$SHA" 2>/dev/null; then
-  GIT_TERMINAL_PROMPT=0 git fetch --quiet "https://github.com/${REPO}.git" \
+if ! GIT_TERMINAL_PROMPT=0 git fetch --quiet "$_REPO_URL" "$SHA" 2>/dev/null; then
+  GIT_TERMINAL_PROMPT=0 git fetch --quiet "$_REPO_URL" \
     "+refs/heads/*:refs/remotes/ci/*" || die "git fetch from github.com failed"
 fi
+unset _REPO_URL   # do not leave the token in env after this point
 git cat-file -e "${SHA}^{commit}" 2>/dev/null || die "commit $SHA is not present after fetch"
 git reset --hard --quiet "$SHA"
 git rev-parse HEAD

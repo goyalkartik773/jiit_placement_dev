@@ -132,6 +132,7 @@ jobs:
       EC2_SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
       GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
       GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+      GH_FETCH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       BACKEND_REF: ${{ needs.build.outputs.backend_ref }}
       FRONTEND_REF: ${{ needs.build.outputs.frontend_ref }}
     steps:
@@ -165,7 +166,8 @@ jobs:
           # GHCR credentials (if any) are passed as shell assignments inside
           # the encrypted SSH channel and are never echoed.
           remote_env="$(mktemp)"
-          printf 'GHCR_USER=%q\nGHCR_TOKEN=%q\n' "$GHCR_USERNAME" "$GHCR_TOKEN" > "$remote_env"
+          printf 'GHCR_USER=%q\nGHCR_TOKEN=%q\nGH_FETCH_TOKEN=%q\n' \
+            "$GHCR_USERNAME" "$GHCR_TOKEN" "$GH_FETCH_TOKEN" > "$remote_env"
           chmod 600 "$remote_env"
 
           cat "$remote_env" deploy/deploy-remote.sh | ssh \
