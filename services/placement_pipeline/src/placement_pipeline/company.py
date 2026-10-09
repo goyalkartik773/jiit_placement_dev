@@ -182,6 +182,9 @@ COMPANY_ALIASES: dict[str, str] = {
     "mu sigma hiring for full-time roles from the 2027 batch-no conversion": "Mu Sigma",
     "iit": "IIT",
     "whirlpool": "Whirlpool",
+    "scaler ai labs (evaratus)": "Scaler AI Labs (Evaratus)",
+    "scaler ai labs": "Scaler AI Labs (Evaratus)",
+    "scaler": "Scaler",
 }
 
 # Longest-alias-first list of (alias, canonical) built at import time.
@@ -217,6 +220,7 @@ _CANONICALS = sorted({v for v in COMPANY_ALIASES.values()} | {
     "Fidelity International", "PayPal", "Zscaler", "NXP", "Infosys",
     "ProcDNA", "Real Time Data Services", "Buyhutke Internet",
     "Bounteous x Accolite", "Prospecta Software", "Chetan Trip Solution",
+    "Scaler AI Labs (Evaratus)", "Scaler",
 }, key=len, reverse=True)
 
 _GENERIC_SEGMENTS = {
@@ -236,9 +240,15 @@ _IS_HIRING_RE = re.compile(r"^(?P<name>.{2,60}?)\s+is\s+[Hh]iring\b")
 _HIRING_RE = re.compile(r"^(?P<name>.{2,60}?)\s+[Hh]iring\s+(?:for|interns?|one|full|from|engineers?)\b")
 
 _BODY_PATTERNS = (
-    re.compile(r"(?:offered|selected)\s+by\s+\*?(?P<name>[A-Z][\w.&'() -]{1,40}?)\*?[\s.]"),
-    re.compile(r"(?:offer(?:s)?\s+(?:have|has)\s+been\s+(?:made\s+)?(?:to|by))\s+\*?(?P<name>[A-Z][\w.&'() -]{1,40}?)\*?[\s.]"),
-    re.compile(r"by\s+\*?(?P<name>[A-Z][\w.&'() -]{2,40}?)\*?,?\s+(?:the\s+)?hiring\s+team"),
+    re.compile(
+        r"(?:offered|selected)\s+by\s+(?:\*(?P<name_star>[^*]+)\*|(?P<name>[A-Z][\w.&'() -]+?)(?=[.,;\n\r]|(?:\s+for\b)|(?:\s+the\b)|$))",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(?:offer(?:s)?\s+(?:have|has)\s+been\s+(?:made\s+)?(?:to|by))\s+(?:\*(?P<name_star2>[^*]+)\*|(?P<name2>[A-Z][\w.&'() -]+?)(?=[.,;\n\r]|(?:\s+for\b)|(?:\s+the\b)|$))",
+        re.IGNORECASE,
+    ),
+    re.compile(r"by\s+\*?(?P<name3>[A-Z][\w.&'() -]{2,40}?)\*?,?\s+(?:the\s+)?hiring\s+team"),
 )
 
 # Body-captured "names" that are actually internal actors, not companies.
@@ -358,10 +368,18 @@ def extract_company(subject: str, body: str = "") -> tuple[str | None, str | Non
     for pattern in _BODY_PATTERNS:
         m = pattern.search(clean_body)
         if m:
-            name = m.group("name").strip(" *.,:-")
-            name = re.sub(r"^(?:the|a|an)\s+", "", name, flags=re.IGNORECASE)
-            if _looks_like_company(name) and not _BODY_STOPWORDS.search(name):
-                return name, _canonical(name)
+            raw_val = (
+                m.groupdict().get("name_star")
+                or m.groupdict().get("name_star2")
+                or m.groupdict().get("name")
+                or m.groupdict().get("name2")
+                or m.groupdict().get("name3")
+            )
+            if raw_val:
+                name = raw_val.strip(" *.,:-")
+                name = re.sub(r"^(?:the|a|an)\s+", "", name, flags=re.IGNORECASE)
+                if _looks_like_company(name) and not _BODY_STOPWORDS.search(name):
+                    return name, _canonical(name)
 
     # separator first segment
     seg = _SEPARATOR_RE.split(stripped, maxsplit=1)[0].strip()

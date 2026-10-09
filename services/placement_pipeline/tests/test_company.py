@@ -26,6 +26,8 @@ CASES = [
     ("Codestore Technologies : Hiring for Graduate Engineer Trainee | Internship to PPO", "Codestore Technologies"),
     ("ST Microelectronics -Hiring Interns for One Year Internship Role from Batch 2027", "STMicroelectronics"),
     ("SAP Learning - Recommended Courses for 2027 Batch", "SAP Learning"),  # unknown brand -> first segment
+    ("Scaler AI Labs (Evaratus) - Hiring Interns from 2027 Batch - To Be Converted to Full Time Role Based on Performance During 06 Months Internship from Oct/Nov, 2026 onwards - Offers", "Scaler AI Labs (Evaratus)"),
+    ("Scaler - Hiring for Business Development Trainee - Offers", "Scaler"),
     # Administrative mail carries no company (never force-fit)
     ("Placement Policy - 2027 Graduating Batches; Engineering and MCA", None),
     ("Your Chance to Shine: Feedback from Top Recruiters for Placement Preparation", None),
@@ -63,3 +65,11 @@ def test_body_fallback_for_offer_mail_without_company_subject():
     body = "We are pleased to share that 4 students have been selected by Cognizant for the GenC profile."
     _, canonical = extract_company("Notification Regarding Campus Drive Results", body)
     assert canonical == "Cognizant"
+
+
+def test_body_congratulations_scaler_ai_labs():
+    body = "*Congratulations!!!*\n\nFollowing students have been offered by *Scaler AI Labs (Evaratus).*\n\n*List of students*:"
+    subject = "Scaler AI Labs (Evaratus) - Hiring Interns from 2027 Batch - To Be Converted to Full Time Role Based on Performance During 06 Months Internship from Oct/Nov, 2026 onwards - Offers"
+    raw, canonical = extract_company(subject, body)
+    assert canonical == "Scaler AI Labs (Evaratus)"
+    assert raw == "Scaler AI Labs (Evaratus)"
