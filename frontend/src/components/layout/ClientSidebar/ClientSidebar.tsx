@@ -40,6 +40,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Opportunities',
     items: [
       { to: '/jobs', label: 'Active Job Listing', icon: 'briefcase' },
+      { to: '/eligibility', label: 'CGPA Eligibility', icon: 'checklist' },
       { to: '/placements', label: 'Company-Wise Placement', icon: 'building' },
     ],
   },

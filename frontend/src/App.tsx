@@ -9,6 +9,7 @@ import { Analytics } from './pages/Analytics/Analytics';
 import { CompanyPlacement } from './pages/CompanyPlacement/CompanyPlacement';
 import { Dashboard } from './pages/Dashboard/Dashboard';
 import { EmailNotices } from './pages/EmailNotices/EmailNotices';
+import { Eligibility } from './pages/Eligibility/Eligibility';
 import { JobDetails } from './pages/JobDetails/JobDetails';
 import { Jobs } from './pages/Jobs/Jobs';
 import { NotFound } from './pages/NotFound/NotFound';
@@ -31,6 +32,7 @@ import { SupersetNotices } from './pages/SupersetNotices/SupersetNotices';
  *     /analytics        -> Placement analytics (tabbed: branches / companies /
  *                          distribution / timeline)
  *     /jobs             -> Active Job Listing
+ *     /eligibility      -> CGPA Eligibility Dashboard (server-computed verdicts)
  *     /placements       -> Company-wise placement summary (the company list)
  *     /placements/:company -> One company's placement intelligence screen
  *                              (keyed by the display name `row.company`, so a
@@ -68,6 +70,7 @@ export default function App() {
               <Route path="/" element={<Dashboard />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/jobs" element={<Jobs />} />
+              <Route path="/eligibility" element={<Eligibility />} />
               <Route path="/jobs/:jobId" element={<JobDetails />} />
               <Route path="/placements" element={<Placements />} />
               <Route path="/placements/:company" element={<CompanyPlacement />} />
