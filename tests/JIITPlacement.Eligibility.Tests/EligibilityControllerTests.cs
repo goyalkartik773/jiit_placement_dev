@@ -7,10 +7,12 @@ using Xunit;
 namespace JIITPlacement.Eligibility.Tests;
 
 /// <summary>
-/// The API's input contract: CGPA must be 0–10 and is NEVER silently coerced.
+/// The API's input contract: ALL SIX profile fields are mandatory and are
+/// NEVER silently coerced — cgpa 0–10, classx/classxii 0–100, gapyear a real
+/// boolean, course/program non-empty.
 ///
-/// Validation runs before any database access, so these tests are deterministic
-/// and need no database — the out-of-range branch returns 400 immediately.
+/// Validation runs before any database access, so these tests are
+/// deterministic and need no database — every 400 branch returns immediately.
 /// </summary>
 public class EligibilityControllerTests
 {
@@ -31,15 +33,79 @@ public class EligibilityControllerTests
         return new EligibilityController(config);
     }
 
+    /// <summary>A complete, valid profile — each test breaks exactly ONE field.</summary>
+    private static ActionResult Call(
+        decimal? cgpa = 8.2m,
+        string? course = "CSE",
+        string? program = "B.Tech",
+        decimal? classx = 85m,
+        decimal? classxii = 82m,
+        bool? gapyear = false) =>
+        CreateController().Get(cgpa, course, program, classx, classxii, gapyear);
+
     private static Common.ReturnResponse? ErrorBody(BadRequestObjectResult result) => result.Value as Common.ReturnResponse;
+
+    private static string? MessageOf(ActionResult result)
+    {
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        return ErrorBody(badRequest)?.Message;
+    }
+
+    // ------------------------------------------------------------------
+    // Missing fields → 400 (a profile is either complete or rejected)
+    // ------------------------------------------------------------------
+
+    [Fact]
+    public void MissingCgpa_IsRejectedWithA400()
+    {
+        Assert.Equal("CGPA is required (0-10).", MessageOf(Call(cgpa: null)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void MissingBranch_IsRejectedWithA400(string course)
+    {
+        Assert.Equal("Branch (course) is required.", MessageOf(Call(course: course)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    public void MissingProgram_IsRejectedWithA400(string? program)
+    {
+        Assert.Equal("Program is required.", MessageOf(Call(program: program)));
+    }
+
+    [Fact]
+    public void MissingClassX_IsRejectedWithA400()
+    {
+        Assert.Equal("Class X percentage is required (0-100).", MessageOf(Call(classx: null)));
+    }
+
+    [Fact]
+    public void MissingClassXii_IsRejectedWithA400()
+    {
+        Assert.Equal("Class XII percentage is required (0-100).", MessageOf(Call(classxii: null)));
+    }
+
+    [Fact]
+    public void MissingGapYear_IsRejectedWithA400()
+    {
+        Assert.Equal("Gap year is required (true or false).", MessageOf(Call(gapyear: null)));
+    }
+
+    // ------------------------------------------------------------------
+    // Out-of-range values → 400, never clamped
+    // ------------------------------------------------------------------
 
     [Theory]
     [InlineData(10.1)]
     [InlineData(15)]
     [InlineData(100)]
-    public void CgpaAboveTen_IsRejectedWithA400_NotClamped(double cgpa)
+    public void CgpaOutOfRange_IsRejectedWithA400_NotClamped(double cgpa)
     {
-        var result = CreateController().Get((decimal)cgpa, null, null);
+        var result = Call(cgpa: (decimal)cgpa);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(result);
         var body = ErrorBody(badRequest);
@@ -48,37 +114,44 @@ public class EligibilityControllerTests
         Assert.Equal("CGPA must be between 0 and 10.", body.Message);
     }
 
-    [Theory]
-    [InlineData(-0.1)]
-    [InlineData(-1)]
-    [InlineData(-100)]
-    public void CgpaBelowZero_IsRejectedWithA400_NotClamped(double cgpa)
-    {
-        var result = CreateController().Get((decimal)cgpa, null, null);
-
-        Assert.IsType<BadRequestObjectResult>(result);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(10)]
-    [InlineData(7.5)]
-    public void CgpaInScope_PassesValidation_AndProceedsToEvaluation(decimal cgpa)
-    {
-        // An in-range CGPA must NOT be rejected as a bad request. The request
-        // then continues to data loading (which cannot reach the placeholder
-        // host in this test), so we only assert that INPUT validation accepted
-        // it — the boundary itself is what this guards.
-        var result = CreateController().Get(cgpa, null, null);
-
-        Assert.IsNotType<BadRequestObjectResult>(result);
-    }
-
     [Fact]
-    public void MissingCgpa_IsAllowed_AndProceeds()
+    public void NegativeCgpa_IsRejectedWithA400()
     {
-        // CGPA is optional: absent input must never be treated as a 400.
-        var result = CreateController().Get(null, "CSE", null);
+        Assert.IsType<BadRequestObjectResult>(Call(cgpa: -0.1m));
+    }
+
+    [Theory]
+    [InlineData(100.1)]
+    [InlineData(-1)]
+    public void ClassXOutOfRange_IsRejectedWithA400(double classx)
+    {
+        Assert.Equal("Class X must be between 0 and 100.", MessageOf(Call(classx: (decimal)classx)));
+    }
+
+    [Theory]
+    [InlineData(101)]
+    [InlineData(-5)]
+    public void ClassXiiOutOfRange_IsRejectedWithA400(double classxii)
+    {
+        Assert.Equal("Class XII must be between 0 and 100.", MessageOf(Call(classxii: (decimal)classxii)));
+    }
+
+    // ------------------------------------------------------------------
+    // A complete profile passes INPUT validation
+    // ------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(0, 0, 0)]
+    [InlineData(10, 100, 100)]
+    [InlineData(7.5, 60, 70.5)]
+    public void CompleteProfile_PassesValidation_AndProceedsToEvaluation(decimal cgpa, decimal classx, decimal classxii)
+    {
+        // An in-range complete profile must NOT be rejected as a bad request.
+        // The request then continues to data loading (which cannot reach the
+        // placeholder host in this test), so we only assert that INPUT
+        // validation accepted it — the boundaries themselves are what this
+        // guards.
+        var result = Call(cgpa: cgpa, classx: classx, classxii: classxii, gapyear: true);
 
         Assert.IsNotType<BadRequestObjectResult>(result);
     }
