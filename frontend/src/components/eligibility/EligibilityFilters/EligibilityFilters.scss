@@ -3,9 +3,10 @@
 
 // ============================================================================
 // Eligibility filter panel — ONE white surface holding two logical rows:
-//   1. Profile  (CGPA / branch / program + Apply·Reset)  → server evaluation
-//   2. Display  (job type / drive status / package + More) → in-memory refine
-// Colour appears only on meaning: an error on the CGPA field, and the soft
+//   1. Profile (program / branch / CGPA / X% / XII% / gap year + Apply·Reset)
+//      — every field is MANDATORY: the server evaluates only complete profiles
+//   2. Display (job type / package / More) → in-memory refine
+// Colour appears only on meaning: an error on a profile field, and the soft
 // accent tint when display filters differ from the defaults.
 // ============================================================================
 .eligibility-filters {
@@ -17,18 +18,28 @@
 
   &__profile {
     display: grid;
-    grid-template-columns: minmax(120px, 0.8fr) minmax(150px, 1fr) minmax(150px, 1fr) auto;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto auto;
     gap: 12px;
     align-items: end;
   }
 
   &__display {
     display: grid;
-    grid-template-columns: minmax(130px, 1fr) minmax(130px, 1fr) minmax(190px, 1.3fr) auto;
+    grid-template-columns: minmax(130px, 1fr) minmax(190px, 1.3fr) auto;
     gap: 12px;
     align-items: end;
     padding-top: 14px;
     border-top: 1px dashed var(--ui-border);
+  }
+
+  &__req-hint {
+    grid-column: 1 / -1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 12px;
   }
 
   &__actions {
@@ -159,6 +170,45 @@
     font-weight: 600;
   }
 
+  &__req {
+    color: var(--ui-red, #d4383a);
+    font-weight: 700;
+  }
+
+  // Read-only stand-in for a field that does not apply (MCA has no branch).
+  &__static {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+    margin: 0;
+    padding: 8px 11px;
+    border: 1px dashed var(--ui-border);
+    border-radius: $radius-tab;
+    background: var(--ui-bg, var(--ui-pill));
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+
+  // The gap-year yes/no pair — same touch targets as the other controls.
+  &__radios {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 38px;
+  }
+
+  &--radios {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-inline-size: 0;
+
+    legend {
+      padding: 0;
+      margin-bottom: 6px;
+    }
+  }
+
   &--pair {
     min-width: 0;
   }
@@ -180,8 +230,9 @@
   }
 }
 
-// ----- Toggles -----
-.eligibility-toggle {
+// ----- Toggles / radios -----
+.eligibility-toggle,
+.eligibility-radio {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -198,6 +249,10 @@
     cursor: pointer;
     flex-shrink: 0;
   }
+}
+
+.eligibility-radio {
+  gap: 6px;
 }
 
 // ----- Responsive -----
@@ -232,6 +287,8 @@
     // `.eligibility-filters__input`, a class that exists nowhere.
     .eligibility-field__input,
     .eligibility-field__select,
+    .eligibility-field__radios,
+    .eligibility-field__static,
     &__more {
       min-height: 44px;
     }

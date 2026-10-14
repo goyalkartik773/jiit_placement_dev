@@ -149,13 +149,18 @@
     font-weight: 600;
   }
 
-  &__deadline {
-    display: block;
-    margin-top: 5px;
+  &__reqs {
+    min-width: 170px;
+    max-width: 250px;
     color: var(--ui-muted);
-    font-size: 11.5px;
-    white-space: normal;
-    max-width: 150px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    // The full text is in `title`; clamp the cell so one long requirements line
+    // cannot stretch the row and push "Details" off screen.
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   &__reason {
@@ -290,11 +295,17 @@
       margin-bottom: 12px;
     }
 
-    // Package / cutoff / status / verdict / reason flow as label-value pairs.
+    // Package / cutoff / requirements / verdict / reason flow as label-value pairs.
     td.is-num,
-    td:nth-of-type(3),
-    td:nth-of-type(4) {
+    td:nth-of-type(4),
+    td:nth-of-type(5) {
       text-align: left;
+      margin-bottom: 8px;
+    }
+
+    &__reqs {
+      -webkit-line-clamp: unset;
+      max-width: none;
       margin-bottom: 8px;
     }
 

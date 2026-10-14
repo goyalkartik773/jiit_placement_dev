@@ -5,7 +5,7 @@ import type { EligibilityData } from '../types/eligibility.types';
 
 export interface UseEligibilityState {
   data: EligibilityData | null;
-  /** True only for the first load (no data yet) — drives skeletons. */
+  /** True only while nothing is on screen yet — drives skeletons. */
   initialLoading: boolean;
   /** True while re-fetching with data already on screen — subtle progress. */
   refreshing: boolean;
@@ -13,17 +13,20 @@ export interface UseEligibilityState {
 }
 
 /**
- * Loads the evaluated catalogue for one student profile (CGPA + branch).
+ * Loads the evaluated catalogue for ONE COMPLETE student profile.
  *
- * The verdicts themselves are computed server-side; this hook only fetches and
- * manages request lifecycle. Re-runs whenever the APPLIED profile changes (not
- * on every keystroke — the page owns the draft state and applies explicitly),
- * and cancels stale requests so an older response never overwrites a newer one.
+ * The profile is mandatory server-side, so this hook fetches only when a
+ * complete profile has been applied (`null` = "fill your profile" state — no
+ * request is made at all). The verdicts themselves are computed server-side;
+ * this hook only fetches and manages the request lifecycle. It re-runs when
+ * the APPLIED profile changes (not on every keystroke — the page owns the
+ * draft state and applies explicitly), and cancels stale requests so an older
+ * response never overwrites a newer one.
  */
-export function useEligibility(applied: EligibilityParams): UseEligibilityState & { reload: () => void } {
+export function useEligibility(applied: EligibilityParams | null): UseEligibilityState & { reload: () => void } {
   const [state, setState] = useState<UseEligibilityState>({
     data: null,
-    initialLoading: true,
+    initialLoading: false,
     refreshing: false,
     error: null,
   });
@@ -31,9 +34,21 @@ export function useEligibility(applied: EligibilityParams): UseEligibilityState 
   const abortRef = useRef<AbortController | null>(null);
 
   // Stable key so a new object with the same values does not re-trigger a fetch.
-  const key = `${applied.cgpa ?? ''}|${applied.course ?? ''}|${applied.program ?? ''}`;
+  const key = applied
+    ? `${applied.cgpa}|${applied.course}|${applied.program}|${applied.classx}|${applied.classxii}|${applied.gapyear}`
+    : '';
 
   useEffect(() => {
+    if (!applied) {
+      // Cleared profile (Reset): clear whatever was on screen as well.
+      setState((prev) =>
+        prev.data === null && prev.error === null
+          ? prev
+          : { data: null, initialLoading: false, refreshing: false, error: null },
+      );
+      return;
+    }
+
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;

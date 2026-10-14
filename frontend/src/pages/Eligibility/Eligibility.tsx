@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ErrorState } from '../../components/common/ErrorState/ErrorState';
 import { Icon } from '../../components/common/Icon/Icon';
-import { EligibilityFilters, validateCgpa, type EligibilityDraft } from '../../components/eligibility/EligibilityFilters/EligibilityFilters';
+import {
+  EligibilityFilters,
+  isProfileComplete,
+  toEligibilityParams,
+  type EligibilityDraft,
+} from '../../components/eligibility/EligibilityFilters/EligibilityFilters';
 import { EligibilitySummary } from '../../components/eligibility/EligibilitySummary/EligibilitySummary';
 import { EligibilityTable } from '../../components/eligibility/EligibilityTable/EligibilityTable';
 import { useEligibility } from '../../hooks/useEligibility';
+import type { EligibilityParams } from '../../services/eligibilityService';
 import { formatDateTime } from '../../utils/format';
 import {
   applyEligibilityFilters,
@@ -20,13 +26,22 @@ import './Eligibility.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
 
-const INITIAL_DRAFT: EligibilityDraft = { cgpaText: '', course: null, program: null };
+const INITIAL_DRAFT: EligibilityDraft = {
+  program: '',
+  course: '',
+  cgpaText: '',
+  classXText: '',
+  classXIIText: '',
+  gapYear: '',
+};
 
 export function Eligibility() {
   // ----- Draft inputs: edited freely, sent to the server only on Apply -----
   const [draft, setDraft] = useState<EligibilityDraft>(INITIAL_DRAFT);
-  const [applied, setApplied] = useState<EligibilityDraft>(INITIAL_DRAFT);
-  const [cgpaError, setCgpaError] = useState<string | null>(null);
+  // The evaluated profile; null until the first complete profile is applied —
+  // the dashboard NEVER fetches with an incomplete profile (the API requires
+  // all six fields and answers 400 otherwise).
+  const [applied, setApplied] = useState<EligibilityParams | null>(null);
 
   // ----- Display filters: applied in memory over the loaded verdicts -----
   const [filters, setFilters] = useState<Filters>(DEFAULT_ELIGIBILITY_FILTERS);
@@ -36,26 +51,17 @@ export function Eligibility() {
 
   const { data, initialLoading, refreshing, error, reload } = useEligibility(applied);
 
-  // ----- Apply: validate, then push the profile to the evaluator -----
+  // ----- Apply: validate, then push the complete profile to the evaluator -----
   const applyDraft = () => {
-    const validation = validateCgpa(draft.cgpaText);
-    if (validation) {
-      setCgpaError(validation);
-      return;
-    }
-    setCgpaError(null);
-    // Blank means "not provided" (the service omits the param entirely) — it
-    // is never coerced to 0.
-    const cgpa = draft.cgpaText.trim() === '' ? null : Number(draft.cgpaText.trim());
-    setApplied({ ...draft, cgpa });
+    if (!isProfileComplete(draft)) return; // Apply is disabled anyway — belt & braces
+    setApplied(toEligibilityParams(draft));
     setPage(1);
   };
 
   const resetAll = () => {
     setDraft(INITIAL_DRAFT);
-    setApplied(INITIAL_DRAFT);
+    setApplied(null);
     setFilters(DEFAULT_ELIGIBILITY_FILTERS);
-    setCgpaError(null);
     setTab('all');
     setPage(1);
     setPageSize(DEFAULT_PAGE_SIZE);
@@ -72,7 +78,6 @@ export function Eligibility() {
       all: matched.length,
       Eligible: matched.filter((job) => job.verdict === 'Eligible').length,
       Ineligible: matched.filter((job) => job.verdict === 'Ineligible').length,
-      Unresolved: matched.filter((job) => job.verdict === 'Unresolved').length,
     }),
     [matched],
   );
@@ -92,20 +97,25 @@ export function Eligibility() {
     setPage(1);
   };
 
-  const awaitingProfile = (applied.cgpa === null || applied.cgpa === undefined) && !applied.course;
+  const awaitingProfile = applied === null;
 
   const profileLine = useMemo(() => {
-    const parts: string[] = [];
-    const cgpa = data?.cgpa ?? applied.cgpa;
-    if (cgpa !== null && cgpa !== undefined) parts.push(`CGPA ${cgpa}`);
-    if (applied.course) parts.push(applied.course);
-    if (applied.program) parts.push(applied.program);
-    return parts.length > 0 ? parts.join(' · ') : 'No profile applied';
-  }, [data?.cgpa, applied.cgpa, applied.course, applied.program]);
+    if (!applied) return 'No profile applied';
+    return [
+      `CGPA ${applied.cgpa}`,
+      applied.course,
+      applied.program,
+      `Class X ${applied.classx}%`,
+      `Class XII ${applied.classxii}%`,
+      applied.gapyear ? 'Gap year: Yes' : 'Gap year: No',
+    ].join(' · ');
+  }, [applied]);
 
   const countLabel = data
     ? `${visible.length} of ${matched.length} job record${matched.length === 1 ? '' : 's'} shown`
-    : 'Evaluating jobs…';
+    : applied
+      ? 'Evaluating jobs…'
+      : 'complete your profile, then press Apply';
 
   return (
     <div className="page eligibility-page">
@@ -121,44 +131,36 @@ export function Eligibility() {
         </div>
       </section>
 
-      {/* ----- Filters ----- */}
+      {/* ----- Profile + display filters ----- */}
       <div className="eligibility-panel">
         <EligibilityFilters
           draft={draft}
-          onDraftChange={(patch) => {
-            setDraft((current) => ({ ...current, ...patch }));
-            if (cgpaError && patch.cgpaText !== undefined) setCgpaError(null);
-          }}
+          onDraftChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
           filters={filters}
           onFiltersChange={updateFilters}
           onApply={applyDraft}
           onReset={resetAll}
-          cgpaError={cgpaError}
           filtersActive={hasActiveEligibilityFilters(filters)}
           applying={refreshing}
         />
       </div>
 
-      {/* ----- Branch caveat: CGPA alone cannot settle branch eligibility ----- */}
-      {!applied.course ? (
-        <p className="eligibility-page__notice">
-          <Icon name="info" size={15} />
-          <span>
-            No branch selected — jobs that restrict by degree discipline stay <strong>Unresolved</strong> rather than
-            being assumed eligible. Select your branch and press Apply for a definitive verdict on those.
-          </span>
-        </p>
-      ) : null}
+      {/* ----- Honest note: the gap-year input never invents a rule ----- */}
+      <p className="eligibility-page__notice">
+        <Icon name="info" size={15} />
+        <span>
+          <strong>Gap year is part of your profile only.</strong> The recorded eligibility criteria contain no
+          structured gap-year rules, so your answer never changes a verdict — it is not silently converted into one
+          either. Every other field (CGPA, branch, program, Class X %, Class XII %) is evaluated against the recorded
+          criteria.
+        </span>
+      </p>
 
       {error ? (
-        <ErrorState
-          title="Could not load eligibility data"
-          message={error.message}
-          onRetry={reload}
-        />
+        <ErrorState title="Could not load eligibility data" message={error.message} onRetry={reload} />
       ) : (
         <>
-          <EligibilitySummary summary={summary} busy={refreshing} />
+          {data ? <EligibilitySummary summary={summary} busy={refreshing} /> : null}
 
           <EligibilityTable
             rows={visible}
@@ -179,13 +181,21 @@ export function Eligibility() {
             awaitingProfile={awaitingProfile}
           />
 
-          {data ? (
-            <p className="eligibility-page__footnote">
-              Verdicts computed server-side from the recorded eligibility criteria ·{' '}
-              {data.dataAsOf ? `criteria as of ${formatDateTime(data.dataAsOf)}` : 'criteria freshness unavailable'} ·{' '}
-              generated {formatDateTime(data.generatedAt)}
-            </p>
-          ) : null}
+          <p className="eligibility-page__footnote">
+            Verdicts computed server-side from the recorded criteria — a recorded cutoff higher than your value is{' '}
+            <strong>Not eligible</strong>, everything else is <strong>Eligible</strong>. UG requirements compare to
+            your CGPA (percentage-scale criteria are read on the site's 10-point scale, CGPA × 10 = %); Class X / XII
+            requirements compare to your school percentages; ITI-track lines belong to another qualification and are
+            never compared.
+            {data ? (
+              <>
+                {' '}
+                · criteria as of{' '}
+                {data.dataAsOf ? formatDateTime(data.dataAsOf) : 'freshness unavailable'} · generated{' '}
+                {formatDateTime(data.generatedAt)}
+              </>
+            ) : null}
+          </p>
         </>
       )}
     </div>

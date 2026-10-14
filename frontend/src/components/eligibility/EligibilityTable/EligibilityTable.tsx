@@ -24,18 +24,26 @@ interface EligibilityTableProps {
   pageSize: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
-  /** True on the very first load — renders skeletons instead of an empty state. */
+  /** True while the first load is in flight — skeletons instead of an empty state. */
   initialLoading: boolean;
-  /** The applied profile has no CGPA — the reason most verdicts are Unresolved. */
+  /** No complete profile has been applied yet — verdicts cannot exist at all. */
   awaitingProfile: boolean;
 }
 
-/** One-line verdict explanation: the first reason, or the "all met" case. */
+/**
+ * One-line verdict explanation. Eligible = all recorded criteria met;
+ * Ineligible = ALL failing requirements joined, never just the first one, so
+ * the student sees every reason at once.
+ */
 function reasonText(job: EligibleJob): string {
-  if (job.verdict === 'Eligible') {
-    return job.reasons[0]?.detail ?? 'All recorded criteria met.';
-  }
-  return job.reasons[0]?.detail ?? 'See details for the recorded criteria.';
+  if (job.verdict === 'Eligible') return 'All recorded criteria met.';
+  if (job.reasons.length > 0) return job.reasons.map((reason) => reason.detail).join(' · ');
+  return 'No reason recorded.';
+}
+
+/** The job's recorded marks requirements that apply to this profile. */
+function requirementsText(job: EligibleJob): string {
+  return job.requirements.length > 0 ? job.requirements.join(' · ') : 'None recorded for your profile';
 }
 
 export function EligibilityTable({
@@ -99,8 +107,8 @@ export function EligibilityTable({
           awaitingProfile ? (
             <StateShell
               icon="checklist"
-              title="Enter your CGPA to see verdicts"
-              description="Until a CGPA is applied, eligibility cannot be decided — every job stays Unresolved rather than being guessed. Add your CGPA (and a branch for discipline-specific checks), then press Apply."
+              title="Fill your profile to see verdicts"
+              description="Branch, program, CGPA, Class X %, Class XII % and the gap-year answer are all required — a job is only evaluated against a complete profile, never guessed. Fill the fields above and press Apply."
             />
           ) : (
             <StateShell
@@ -123,10 +131,8 @@ export function EligibilityTable({
                     <th scope="col" className="is-num">
                       Package
                     </th>
-                    <th scope="col" className="is-num">
-                      Cutoff
-                    </th>
-                    <th scope="col">Status</th>
+                    <th scope="col">Cutoff</th>
+                    <th scope="col">Requirements</th>
                     <th scope="col">Verdict</th>
                     <th scope="col">Reason</th>
                     <th scope="col">
@@ -153,9 +159,8 @@ export function EligibilityTable({
                       <td className="is-num eligibility-table__cutoff">
                         {job.cutoffDisplay ?? <span title="No cutoff recorded">—</span>}
                       </td>
-                      <td>
-                        <Badge tone={job.isOpen ? 'success' : 'neutral'}>{job.isOpen ? 'Open' : 'Closed'}</Badge>
-                        <span className="eligibility-table__deadline">{job.openDetail}</span>
+                      <td className="eligibility-table__reqs" title={requirementsText(job)}>
+                        {requirementsText(job)}
                       </td>
                       <td>
                         <Badge tone={verdictTone(job.verdict as EligibilityVerdict)}>

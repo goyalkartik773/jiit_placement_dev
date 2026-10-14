@@ -5,48 +5,51 @@ import type { EligibilityData } from '../types/eligibility.types';
 /**
  * Eligibility API service — the ONLY place that knows the eligibility path.
  *
- * GET /api/eligibility?cgpa&course&program
+ * GET /api/eligibility?cgpa&course&program&classx&classxii&gapyear
  *
  * Follows the exact envelope contract of jobService: the server returns
  * `{ status, Message, Data }` and every verdict + reason is computed there, so
  * this module never re-derives eligibility — it only transports it.
  */
 
+/** The mandatory student profile — the page only calls the API when every
+ *  field is filled, exactly as the server requires (any missing field = 400). */
 export interface EligibilityParams {
-  /** 0–10. Omit to fetch without CGPA evaluation (everything Unresolved). */
-  cgpa?: number | null;
-  /** Canonical branch (CSE / ECE / IT / …) or a verbatim course. */
-  course?: string | null;
-  /** Optional program (B.Tech / Integrated / MTech / MCA). */
-  program?: string | null;
+  /** 0–10. */
+  cgpa: number;
+  /** Branch code (CSE / ECE / …), or the program itself for MCA. */
+  course: string;
+  /** B.Tech | Integrated | MTech | MCA. */
+  program: string;
+  /** Class X percentage, 0–100. */
+  classx: number;
+  /** Class XII percentage, 0–100. */
+  classxii: number;
+  /** Gap year after Class XII — profile field only (no recorded verdict effect). */
+  gapyear: boolean;
 }
 
-/**
- * Builds the query string. Empty/invalid values are omitted rather than sent
- * as `cgpa=NaN` or `course=` — the server treats absent input as "not provided"
- * and answers Unresolved instead of guessing.
- */
+/** Builds the query string for a complete profile (all fields always sent). */
 function toQueryString(params: EligibilityParams): string {
   const query = new URLSearchParams();
-
-  if (typeof params.cgpa === 'number' && Number.isFinite(params.cgpa)) {
-    query.set('cgpa', String(params.cgpa));
-  }
-  if (params.course?.trim()) query.set('course', params.course.trim());
-  if (params.program?.trim()) query.set('program', params.program.trim());
-
-  const s = query.toString();
-  return s ? `?${s}` : '';
+  query.set('cgpa', String(params.cgpa));
+  query.set('course', params.course);
+  query.set('program', params.program);
+  query.set('classx', String(params.classx));
+  query.set('classxii', String(params.classxii));
+  query.set('gapyear', params.gapyear ? 'true' : 'false');
+  return `?${query.toString()}`;
 }
 
 /**
- * Evaluates every job against one student profile.
+ * Evaluates every job against one complete student profile.
  *
- * Defensive against `Data = null` (the backend can legitimately return an empty
- * payload with status = true), so callers always receive a well-formed object.
+ * Defensive against `Data = null` (the backend can legitimately return an
+ * empty payload with status = true), so callers always receive a well-formed
+ * object.
  */
 export async function fetchEligibility(
-  params: EligibilityParams = {},
+  params: EligibilityParams,
   signal?: AbortSignal,
 ): Promise<EligibilityData> {
   const envelope = await getJson<ApiEnvelope<EligibilityData>>(
@@ -58,6 +61,10 @@ export async function fetchEligibility(
   return {
     cgpa: typeof data?.cgpa === 'number' ? data.cgpa : null,
     course: data?.course ?? null,
+    program: data?.program ?? null,
+    classX: typeof data?.classX === 'number' ? data.classX : null,
+    classXII: typeof data?.classXII === 'number' ? data.classXII : null,
+    gapYear: typeof data?.gapYear === 'boolean' ? data.gapYear : null,
     generatedAt: data?.generatedAt ?? '',
     dataAsOf: data?.dataAsOf ?? null,
     jobs: Array.isArray(data?.jobs) ? data.jobs.filter((job) => job && typeof job === 'object') : [],

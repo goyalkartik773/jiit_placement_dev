@@ -2,14 +2,15 @@
 @use '../../../styles/mixins' as *;
 
 // ============================================================================
-// Summary cards — four mutually-exclusive buckets. The headline number is the
-// COMPANY count; the job-record count sits beneath it as a separate, smaller
-// line so the two levels are never conflated. Tone colour is applied only to
-// the icon chip + value, keeping the cards calm and the numbers legible.
+// Summary cards — the two mutually-exclusive verdict buckets plus the total.
+// The headline number is the COMPANY count; the job-record count sits beneath
+// it as a separate, smaller line so the two levels are never conflated. Tone
+// colour is applied only to the icon chip + value, keeping the cards calm and
+// the numbers legible.
 // ============================================================================
 .eligibility-summary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   transition: opacity $transition-fast;
 
@@ -99,14 +100,6 @@
   &--danger &__value {
     color: var(--ui-tint-red-ink);
   }
-
-  &--warning &__icon {
-    background: var(--ui-tint-amber-bg);
-    color: var(--ui-tint-amber-ink);
-  }
-  &--warning &__value {
-    color: var(--ui-tint-amber-ink);
-  }
 }
 
 // ----- Responsive -----
@@ -118,7 +111,7 @@
 
 @include down('sm') {
   .eligibility-summary {
-    // Two compact cards per line keeps all four buckets above the fold on a
+    // Two compact cards per line keeps all three cards above the fold on a
     // phone without a 400px-tall single column.
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;

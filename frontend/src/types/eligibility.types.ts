@@ -1,9 +1,10 @@
 /**
  * Contract for GET /api/eligibility — the CGPA Eligibility Dashboard API.
  *
- * The verdicts (Eligible / Ineligible / Unresolved) and the reason for each are
- * computed SERVER-SIDE by the independent eligibility evaluator, so the UI only
- * ever displays authoritative results. It never re-derives a verdict itself.
+ * The verdicts (Eligible / Ineligible — two buckets, no third state) and the
+ * reason for each are computed SERVER-SIDE by the independent eligibility
+ * evaluator, so the UI only ever displays authoritative results. It never
+ * re-derives a verdict itself.
  *
  * These types mirror backend/Services/Eligibility/EligibilityModels.cs.
  */
@@ -20,26 +21,22 @@ export interface EligibilityReason {
 export interface EligibilityCriterion {
   /** "eligibility marks" | "eligible courses". */
   dimension: string;
-  /** Human label, e.g. "UG CGPA ≥ 6". */
+  /** Requirement label, e.g. "CGPA ≥ 6", "Class X ≥ 60%". */
   description: string;
   /**
-   * Pass | Fail | MissingInput | MissingData | Unevaluable | NotApplicable.
-   * Fail ⇒ Ineligible; any of MissingInput/MissingData/Unevaluable ⇒ Unresolved.
+   * Pass       — requirement met.
+   * Fail       — requirement not met (drives Ineligible).
+   * NotApplicable — another qualification track (e.g. ITI) or not comparable;
+   *                 informational only, never affects the verdict.
    */
   state: CriterionState;
   detail: string;
 }
 
-export type CriterionState =
-  | 'Pass'
-  | 'Fail'
-  | 'MissingInput'
-  | 'MissingData'
-  | 'Unevaluable'
-  | 'NotApplicable';
+export type CriterionState = 'Pass' | 'Fail' | 'NotApplicable';
 
-/** Mutually exclusive buckets. */
-export type EligibilityVerdict = 'Eligible' | 'Ineligible' | 'Unresolved';
+/** Mutually exclusive verdicts — there are exactly two. */
+export type EligibilityVerdict = 'Eligible' | 'Ineligible';
 
 /** Derived (documented) job type — there is no authoritative placementtype column. */
 export type EligibilityJobType = 'Internship' | 'Full-time';
@@ -54,18 +51,19 @@ export interface EligibleJob {
   package: number | null;
   packageInfo: string;
   location: string;
-  deadline: string | null;
-  status: string;
   jobType: EligibilityJobType;
   verdict: EligibilityVerdict;
-  /** Whether the application window is still open (status + deadline). */
-  isOpen: boolean;
-  openDetail: string;
-  /** The job's UG CGPA cutoff for display; null when none recorded. */
+  /** The job's UG CGPA cutoff for display; null when none recorded.
+   *  %-unit criteria are converted on the site's 10-point parallel scale. */
   cgpaCutoff: number | null;
-  /** Display form, e.g. "≥ 6 CGPA"; null when none recorded. */
+  /** Display form, e.g. "≥ 6 CGPA" / "≥ 85% (≈ 8.5 CGPA)"; null when none. */
   cutoffDisplay: string | null;
+  /** The job's recorded marks requirements that apply to this profile,
+   *  e.g. ["CGPA ≥ 7", "Class X ≥ 60%"]; empty = none recorded. */
+  requirements: string[];
+  /** Every failing requirement (all of them for Ineligible jobs). */
   reasons: EligibilityReason[];
+  /** Every recorded criterion with its evaluation — full audit trail. */
   criteria: EligibilityCriterion[];
 }
 
@@ -73,6 +71,12 @@ export interface EligibleJob {
 export interface EligibilityData {
   cgpa: number | null;
   course: string | null;
+  program: string | null;
+  classX: number | null;
+  classXII: number | null;
+  /** Profile field only — the recorded criteria hold no gap-year rules, so
+   *  it never changes a verdict (stated honestly in the UI). */
+  gapYear: boolean | null;
   /** Server clock at the moment verdicts were computed. */
   generatedAt: string;
   /** Freshness: the newest updateddatetime across the evaluated jobs. */

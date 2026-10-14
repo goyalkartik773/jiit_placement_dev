@@ -9,18 +9,18 @@ interface EligibilitySummaryProps {
 }
 
 interface CardSpec {
-  key: 'eligible' | 'ineligible' | 'unresolved' | 'total';
+  key: 'eligible' | 'ineligible' | 'total';
   label: string;
   icon: IconName;
-  tone: 'success' | 'danger' | 'warning' | 'neutral';
+  tone: 'success' | 'danger' | 'neutral';
   caption: string;
 }
 
 /**
- * The four mutually-exclusive buckets, as company counts (the headline number)
- * with the job-record count shown beneath — the two levels are never summed
- * together. `total` is every distinct company in the filtered set, so the three
- * verdict counts always add up to it by construction.
+ * The two mutually-exclusive verdict buckets plus the total, as company counts
+ * (the headline number) with the job-record count shown beneath — the two
+ * levels are never summed together. `total` is every distinct company in the
+ * filtered set, so the two verdict counts always add up to it by construction.
  */
 const CARDS: CardSpec[] = [
   {
@@ -35,14 +35,7 @@ const CARDS: CardSpec[] = [
     label: 'Not eligible',
     icon: 'alert-circle',
     tone: 'danger',
-    caption: 'A criterion failed or drive closed',
-  },
-  {
-    key: 'unresolved',
-    label: 'Unresolved',
-    icon: 'info',
-    tone: 'warning',
-    caption: 'Missing data — not guessed',
+    caption: 'A recorded criterion failed',
   },
   { key: 'total', label: 'Total companies', icon: 'building', tone: 'neutral', caption: 'In the current filter' },
 ];
