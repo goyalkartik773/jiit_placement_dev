@@ -1,0 +1,254 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Eligibility filter panel — ONE white surface holding two logical rows:
+//   1. Profile  (CGPA / branch / program + Apply·Reset)  → server evaluation
+//   2. Display  (job type / drive status / package + More) → in-memory refine
+// Colour appears only on meaning: an error on the CGPA field, and the soft
+// accent tint when display filters differ from the defaults.
+// ============================================================================
+.eligibility-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  font-family: var(--ui-font);
+
+  &__profile {
+    display: grid;
+    grid-template-columns: minmax(120px, 0.8fr) minmax(150px, 1fr) minmax(150px, 1fr) auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  &__display {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) minmax(130px, 1fr) minmax(190px, 1.3fr) auto;
+    gap: 12px;
+    align-items: end;
+    padding-top: 14px;
+    border-top: 1px dashed var(--ui-border);
+  }
+
+  &__actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  &__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: $radius-tab;
+    background: var(--ui-panel);
+    color: var(--ui-muted);
+    font-family: var(--ui-font);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color $transition-fast, border-color $transition-fast, background $transition-fast;
+
+    &:hover {
+      color: var(--ui-ink);
+      background: var(--ui-pill);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: 2px;
+    }
+
+    svg {
+      transition: transform $transition-fast;
+    }
+
+    svg.is-open {
+      transform: rotate(180deg);
+    }
+  }
+
+  &__advanced {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    padding: 12px 14px;
+    border: 1px solid var(--ui-border-soft);
+    border-radius: $radius-tab;
+    background: var(--ui-bg, var(--ui-pill));
+  }
+
+  &__active {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--ui-accent);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+}
+
+// ----- A labelled control -----
+.eligibility-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  &__label {
+    color: var(--ui-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  &__input,
+  &__select {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 11px;
+    border: 1px solid var(--ui-border);
+    border-radius: $radius-tab;
+    background: var(--ui-panel);
+    color: var(--ui-ink);
+    font-family: var(--ui-font);
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: border-color $transition-fast, box-shadow $transition-fast;
+
+    &::placeholder {
+      color: var(--ui-muted);
+      font-weight: 400;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--ui-accent);
+      box-shadow: 0 0 0 3px rgba(62, 99, 221, 0.14);
+    }
+  }
+
+  // Native select arrow, same encoding as the jobs toolbar.
+  &__select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 30px;
+    background: var(--ui-panel)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa1b0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 10px center;
+    cursor: pointer;
+  }
+
+  &__hint {
+    margin: 0;
+    color: var(--ui-faint);
+    font-size: 11.5px;
+  }
+
+  &__error {
+    margin: 0;
+    color: var(--ui-red, #d4383a);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  &--pair {
+    min-width: 0;
+  }
+
+  &__pair {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__dash {
+    color: var(--ui-faint);
+    flex-shrink: 0;
+  }
+
+  &.has-error &__input {
+    border-color: var(--ui-red, #d4383a);
+    box-shadow: 0 0 0 3px rgba(212, 56, 58, 0.12);
+  }
+}
+
+// ----- Toggles -----
+.eligibility-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+
+  input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--ui-accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+}
+
+// ----- Responsive -----
+@include down('lg') {
+  .eligibility-filters {
+    &__profile,
+    &__display {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &__actions {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@include down('sm') {
+  .eligibility-filters {
+    padding: 14px;
+
+    // One comfortable column — a four-accent row on a 360px line is the
+    // exact thing that reads as "desktop squeezed into a phone".
+    &__profile,
+    &__display {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    // Full-width thumb targets (44px floor from the app's touch rules).
+    // NOTE: the controls are .eligibility-field__* (a sibling block), so they
+    // must be named explicitly here — `&__input` would compile to
+    // `.eligibility-filters__input`, a class that exists nowhere.
+    .eligibility-field__input,
+    .eligibility-field__select,
+    &__more {
+      min-height: 44px;
+    }
+
+    &__actions {
+      & > * {
+        flex: 1;
+      }
+    }
+
+    &__advanced {
+      flex-direction: column;
+      gap: 12px;
+    }
+  }
+
+  .eligibility-toggle {
+    align-items: flex-start;
+  }
+}
