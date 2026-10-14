@@ -7,22 +7,24 @@ namespace JIITPlacement.Controllers
     /// <summary>
     /// CGPA Eligibility Dashboard API.
     ///
-    /// GET /api/eligibility?cgpa=8.2&course=CSE&program=B.Tech
+    /// GET /api/eligibility?cgpa=8.2&course=CSE&program=B.Tech&classx=85&classxii=82&gapyear=false
     ///
-    /// Evaluates every job against one student profile using the site's
-    /// established, deterministic business rules (inclusive cutoff, the &gt;10 =
-    /// percentage / &lt;=10 = CGPA unit rule, level-to-input mapping, branch
-    /// matching and deadline expiry). No chatbot service, parser or LLM is used,
-    /// and no database migration is performed — the query is a read-only SELECT
-    /// over the existing job tables.
+    /// ALL SIX inputs are mandatory — a profile is either complete or the
+    /// request is a 400. Evaluates every job against that one profile using the
+    /// site's established, deterministic business rules (inclusive cutoff, the
+    /// &gt;10 = percentage / &lt;=10 = CGPA unit rule with the 10-point parallel
+    /// scale, level-to-input mapping and branch matching). No chatbot service,
+    /// parser or LLM is used, and no database migration is performed — the
+    /// query is a read-only SELECT over the existing job tables.
     ///
-    /// The response marks each job Eligible / Ineligible / Unresolved and carries
-    /// the reason for every verdict, so the UI never has to guess.
+    /// The response marks each job Eligible or Ineligible (two buckets, no
+    /// window/deadline logic) and carries every recorded requirement and the
+    /// reason for each verdict, so the UI never has to guess.
     ///
     /// This controller is deliberately self-wiring: it builds its read-only data
-    /// accessor from IConfiguration and reads the clock directly, so the feature
-    /// requires NO Program.cs registration and stays fully independent of any
-    /// other in-flight work. ASP.NET Core discovers the controller automatically.
+    /// accessor from IConfiguration, so the feature requires NO Program.cs
+    /// registration and stays fully independent of any other in-flight work.
+    /// ASP.NET Core discovers the controller automatically.
     /// </summary>
     [ApiController]
     [Route("api")]
@@ -37,25 +39,92 @@ namespace JIITPlacement.Controllers
 
         /// <summary>
         /// Returns every job with an eligibility verdict for the given profile.
-        /// cgpa is optional (0–10); course/program are optional branch filters.
-        /// Missing inputs produce "Unresolved" verdicts rather than guesses.
+        /// Each mandatory input is validated before any database access:
+        ///   cgpa     0-10    classx 0-100    classxii 0-100    gapyear true|false
+        ///   course / program non-empty
+        /// Anything missing or out of range is a 400 — never silently coerced.
         /// </summary>
         [HttpGet("eligibility")]
-        public ActionResult Get([FromQuery] decimal? cgpa, [FromQuery] string? course, [FromQuery] string? program)
+        public ActionResult Get(
+            [FromQuery] decimal? cgpa,
+            [FromQuery] string? course,
+            [FromQuery] string? program,
+            [FromQuery] decimal? classx,
+            [FromQuery] decimal? classxii,
+            [FromQuery] bool? gapyear)
         {
             var response = new Common.ReturnResponse();
 
-            // Validate CGPA against the supported 0–10 scale. Never silently
-            // coerce an out-of-range value.
-            if (cgpa.HasValue && (cgpa < 0 || cgpa > 10))
+            // ---- Mandatory profile: validated before any database access ----
+            if (!cgpa.HasValue)
+            {
+                response.status = false;
+                response.Message = "CGPA is required (0-10).";
+                return BadRequest(response);
+            }
+            if (cgpa < 0 || cgpa > 10)
             {
                 response.status = false;
                 response.Message = "CGPA must be between 0 and 10.";
                 return BadRequest(response);
             }
 
-            var normalizedCourse = string.IsNullOrWhiteSpace(course) ? null : course.Trim();
-            var normalizedProgram = string.IsNullOrWhiteSpace(program) ? null : program.Trim();
+            if (string.IsNullOrWhiteSpace(course))
+            {
+                response.status = false;
+                response.Message = "Branch (course) is required.";
+                return BadRequest(response);
+            }
+
+            if (string.IsNullOrWhiteSpace(program))
+            {
+                response.status = false;
+                response.Message = "Program is required.";
+                return BadRequest(response);
+            }
+
+            if (!classx.HasValue)
+            {
+                response.status = false;
+                response.Message = "Class X percentage is required (0-100).";
+                return BadRequest(response);
+            }
+            if (classx < 0 || classx > 100)
+            {
+                response.status = false;
+                response.Message = "Class X must be between 0 and 100.";
+                return BadRequest(response);
+            }
+
+            if (!classxii.HasValue)
+            {
+                response.status = false;
+                response.Message = "Class XII percentage is required (0-100).";
+                return BadRequest(response);
+            }
+            if (classxii < 0 || classxii > 100)
+            {
+                response.status = false;
+                response.Message = "Class XII must be between 0 and 100.";
+                return BadRequest(response);
+            }
+
+            if (!gapyear.HasValue)
+            {
+                response.status = false;
+                response.Message = "Gap year is required (true or false).";
+                return BadRequest(response);
+            }
+
+            var query = new EligibilityQuery
+            {
+                Cgpa = cgpa.Value,
+                Course = course.Trim(),
+                Program = program.Trim(),
+                ClassX = classx.Value,
+                ClassXII = classxii.Value,
+                GapYear = gapyear.Value,
+            };
 
             try
             {
@@ -65,13 +134,17 @@ namespace JIITPlacement.Controllers
                 var evaluated = new List<EligibleJob>(rows.Count);
                 foreach (var row in rows)
                 {
-                    evaluated.Add(EligibilityEvaluator.Evaluate(row, cgpa, normalizedCourse, normalizedProgram, now));
+                    evaluated.Add(EligibilityEvaluator.Evaluate(row, query));
                 }
 
                 var result = new EligibilityResult
                 {
-                    Cgpa = cgpa,
-                    Course = normalizedCourse,
+                    Cgpa = query.Cgpa,
+                    Course = query.Course,
+                    Program = query.Program,
+                    ClassX = query.ClassX,
+                    ClassXII = query.ClassXII,
+                    GapYear = query.GapYear,
                     GeneratedAt = now,
                     DataAsOf = dataAsOf,
                     Jobs = evaluated,

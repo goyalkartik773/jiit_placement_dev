@@ -6,10 +6,19 @@ namespace JIITPlacement.Services.Eligibility
     /// Request/response contract for the CGPA Eligibility Dashboard.
     ///
     /// This feature is deliberately INDEPENDENT of the chatbot: it re-implements
-    /// the same documented business rules (inclusive cutoff, the &gt;10 = percentage
-    /// / &lt;=10 = CGPA unit rule, level-to-input mapping, course matching and
-    /// deadline expiry) against the authoritative job tables, and exposes them
-    /// through a plain JSON endpoint. No chatbot service, parser or LLM is used.
+    /// the same documented business rules against the authoritative job tables
+    /// and exposes them through a plain JSON endpoint. No chatbot service,
+    /// parser or LLM is used.
+    ///
+    /// The contract is built around ONE mandatory student profile:
+    ///   cgpa (0-10), course (branch), program, classx (0-100),
+    ///   classxii (0-100), gapyear (true|false).
+    ///
+    /// Every job gets exactly ONE of TWO verdicts — "Eligible" / "Ineligible":
+    /// any recorded criterion the profile fails (cutoff &gt; your value) puts the
+    /// job in Ineligible; when every recorded criterion passes (or is not
+    /// applicable to this profile's track, or nothing is recorded at all) it is
+    /// Eligible. There is no third bucket and no deadline/window logic.
     /// </summary>
 
     /// <summary>Why a job landed in its verdict bucket — shown verbatim in the UI.</summary>
@@ -25,10 +34,15 @@ namespace JIITPlacement.Services.Eligibility
         /// <summary>"eligibility marks" | "eligible courses".</summary>
         [JsonPropertyName("dimension")] public string Dimension { get; init; } = "";
 
-        /// <summary>Human label, e.g. "UG CGPA ≥ 6".</summary>
+        /// <summary>Requirement label, e.g. "CGPA ≥ 6", "Class X ≥ 60%".</summary>
         [JsonPropertyName("description")] public string Description { get; init; } = "";
 
-        /// <summary>Pass | Fail | MissingInput | MissingData | Unevaluable | NotApplicable.</summary>
+        /// <summary>
+        /// Pass    — recorded requirement met by this profile.
+        /// Fail    — recorded requirement NOT met (drives Ineligible).
+        /// NotApplicable — recorded for a different qualification track (e.g. ITI)
+        ///                 or not comparable; informational only, never a verdict.
+        /// </summary>
         [JsonPropertyName("state")] public string State { get; init; } = "";
 
         [JsonPropertyName("detail")] public string Detail { get; init; } = "";
@@ -48,26 +62,29 @@ namespace JIITPlacement.Services.Eligibility
 
         [JsonPropertyName("packageInfo")] public string PackageInfo { get; init; } = "";
         [JsonPropertyName("location")] public string Location { get; init; } = "";
-        [JsonPropertyName("deadline")] public DateTimeOffset? Deadline { get; init; }
-        [JsonPropertyName("status")] public string Status { get; init; } = "";
 
         /// <summary>Derived from placementcategory / jobprofile text (no authoritative
         /// placementtype column exists). "Internship" | "Full-time".</summary>
         [JsonPropertyName("jobType")] public string JobType { get; init; } = "Full-time";
 
-        /// <summary>Eligible | Ineligible | Unresolved — mutually exclusive.</summary>
-        [JsonPropertyName("verdict")] public string Verdict { get; init; } = "Unresolved";
+        /// <summary>"Eligible" | "Ineligible" — the only two verdicts.</summary>
+        [JsonPropertyName("verdict")] public string Verdict { get; init; } = "Ineligible";
 
-        /// <summary>Whether the application is still open (status + deadline).</summary>
-        [JsonPropertyName("isOpen")] public bool IsOpen { get; init; }
-
-        [JsonPropertyName("openDetail")] public string OpenDetail { get; init; } = "";
-
-        /// <summary>The job's UG CGPA cutoff for display (null when none recorded).</summary>
+        /// <summary>The job's UG CGPA cutoff for display (null when none recorded).
+        /// Percentage-scale UG criteria are converted via the site's 10-point
+        /// parallel scale (CGPA × 10 = %) so the column stays comparable.</summary>
         [JsonPropertyName("cgpaCutoff")] public decimal? CgpaCutoff { get; init; }
 
-        /// <summary>Display form of the cutoff, e.g. "≥ 6 CGPA" (null when none).</summary>
+        /// <summary>Display form, e.g. "≥ 6 CGPA" / "≥ 85% (≈ 8.5 CGPA)".</summary>
         [JsonPropertyName("cutoffDisplay")] public string? CutoffDisplay { get; init; }
+
+        /// <summary>
+        /// The job's recorded marks requirements that APPLY to this profile,
+        /// e.g. ["CGPA ≥ 7", "Class X ≥ 60%"]. Not-applicable lines (ITI track)
+        /// and the branch list are excluded — the branch check has its own
+        /// reason/detail. Empty = no applicable marks criteria recorded.
+        /// </summary>
+        [JsonPropertyName("requirements")] public IReadOnlyList<string> Requirements { get; init; } = [];
 
         [JsonPropertyName("reasons")] public IReadOnlyList<EligibilityReason> Reasons { get; init; } = [];
         [JsonPropertyName("criteria")] public IReadOnlyList<EligibilityCriterion> Criteria { get; init; } = [];
@@ -76,8 +93,15 @@ namespace JIITPlacement.Services.Eligibility
     /// <summary>GET /api/eligibility -> Data.</summary>
     public sealed class EligibilityResult
     {
-        [JsonPropertyName("cgpa")] public decimal? Cgpa { get; init; }
-        [JsonPropertyName("course")] public string? Course { get; init; }
+        [JsonPropertyName("cgpa")] public decimal Cgpa { get; init; }
+        [JsonPropertyName("course")] public string Course { get; init; } = "";
+        [JsonPropertyName("program")] public string Program { get; init; } = "";
+        [JsonPropertyName("classX")] public decimal ClassX { get; init; }
+        [JsonPropertyName("classXII")] public decimal ClassXII { get; init; }
+
+        /// <summary>Profile field only: the recorded criteria contain no structured
+        /// gap-year rules, so this never changes a verdict (stated in the UI).</summary>
+        [JsonPropertyName("gapYear")] public bool GapYear { get; init; }
 
         /// <summary>Server clock at the moment verdicts were computed.</summary>
         [JsonPropertyName("generatedAt")] public DateTimeOffset GeneratedAt { get; init; }
@@ -88,12 +112,29 @@ namespace JIITPlacement.Services.Eligibility
         [JsonPropertyName("jobs")] public IReadOnlyList<EligibleJob> Jobs { get; init; } = [];
     }
 
-    /// <summary>Normalised query for the evaluator (parsed + validated input).</summary>
+    /// <summary>
+    /// Normalised, fully-validated query for the evaluator. The controller only
+    /// builds this after every mandatory input has passed validation, so the
+    /// evaluator never sees null/absent input and never has to guess.
+    /// </summary>
     public sealed class EligibilityQuery
     {
-        public decimal? Cgpa { get; init; }
-        /// <summary>Canonical branch/course code (CSE / ECE / IT / …) or a verbatim course.</summary>
-        public string? Course { get; init; }
-        public string? Program { get; init; }
+        public decimal Cgpa { get; init; }
+
+        /// <summary>Canonical branch code (CSE / ECE / …), or the program itself
+        /// for programs without branches (MCA).</summary>
+        public string Course { get; init; } = "";
+
+        /// <summary>B.Tech | Integrated | MTech | MCA.</summary>
+        public string Program { get; init; } = "";
+
+        /// <summary>Class X percentage (0-100).</summary>
+        public decimal ClassX { get; init; }
+
+        /// <summary>Class XII percentage (0-100).</summary>
+        public decimal ClassXII { get; init; }
+
+        /// <summary>Profile field only — no recorded verdict effect (see above).</summary>
+        public bool GapYear { get; init; }
     }
 }

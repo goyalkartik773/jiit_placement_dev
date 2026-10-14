@@ -23,7 +23,10 @@ namespace JIITPlacement.Services.Eligibility
     public sealed class EligibilityDataAccess
     {
         // Read-only projection over the three authoritative tables. The DISTINCT
-        // sub-selects collapse the duplicated child rows.
+        // sub-selects collapse the duplicated child rows. Status, deadline and
+        // the job description are deliberately NOT selected: the dashboard's
+        // verdicts depend only on the recorded criteria, never on the
+        // application window (the product decision for this screen).
         private const string Sql = """
             SELECT j.id,
                    COALESCE(j.company, '')            AS company,
@@ -31,10 +34,7 @@ namespace JIITPlacement.Services.Eligibility
                    j.package,
                    COALESCE(j.packageinfo, '')        AS packageinfo,
                    COALESCE(j.location, '')           AS location,
-                   j.deadline,
-                   COALESCE(j.status, '')             AS status,
                    COALESCE(j.placementcategory, '')  AS placementcategory,
-                   COALESCE(j.jobdescription, '')     AS jobdescription,
                    j.updateddatetime,
                    COALESCE(m.marks, '[]')            AS marks,
                    COALESCE(c.courses, '[]')          AS courses
@@ -83,10 +83,7 @@ namespace JIITPlacement.Services.Eligibility
             int ordPackage = reader.GetOrdinal("package");
             int ordPackageInfo = reader.GetOrdinal("packageinfo");
             int ordLocation = reader.GetOrdinal("location");
-            int ordDeadline = reader.GetOrdinal("deadline");
-            int ordStatus = reader.GetOrdinal("status");
             int ordCategory = reader.GetOrdinal("placementcategory");
-            int ordDescription = reader.GetOrdinal("jobdescription");
             int ordUpdated = reader.GetOrdinal("updateddatetime");
             int ordMarks = reader.GetOrdinal("marks");
             int ordCourses = reader.GetOrdinal("courses");
@@ -97,7 +94,6 @@ namespace JIITPlacement.Services.Eligibility
                 if (string.IsNullOrWhiteSpace(id)) continue;
 
                 decimal? package = reader.IsDBNull(ordPackage) ? null : Convert.ToDecimal(reader.GetValue(ordPackage));
-                DateTimeOffset? deadline = reader.IsDBNull(ordDeadline) ? null : reader.GetFieldValue<DateTimeOffset>(ordDeadline);
                 DateTimeOffset? updated = reader.IsDBNull(ordUpdated) ? null : reader.GetFieldValue<DateTimeOffset>(ordUpdated);
 
                 if (updated.HasValue && updated.Value > (dataAsOf ?? DateTimeOffset.MinValue))
@@ -111,10 +107,7 @@ namespace JIITPlacement.Services.Eligibility
                     Package = package,
                     PackageInfo = reader.IsDBNull(ordPackageInfo) ? "" : reader.GetString(ordPackageInfo),
                     Location = reader.IsDBNull(ordLocation) ? "" : reader.GetString(ordLocation),
-                    Deadline = deadline,
-                    Status = reader.IsDBNull(ordStatus) ? "" : reader.GetString(ordStatus),
                     PlacementCategory = reader.IsDBNull(ordCategory) ? "" : reader.GetString(ordCategory),
-                    JobDescription = reader.IsDBNull(ordDescription) ? "" : reader.GetString(ordDescription),
                     Marks = ParseMarks(reader.IsDBNull(ordMarks) ? null : reader.GetString(ordMarks)),
                     Courses = ParseCourses(reader.IsDBNull(ordCourses) ? null : reader.GetString(ordCourses)),
                 });
