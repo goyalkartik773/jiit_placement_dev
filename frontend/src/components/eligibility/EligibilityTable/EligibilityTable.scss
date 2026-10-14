@@ -1,0 +1,316 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Results: verdict tabs + a real <table> (desktop) that becomes a stacked
+// card list on phones. The table is the primary surface because the reader is
+// COMPARING rows (cutoff vs. package vs. verdict), which is exactly what a
+// table encodes better than cards — the card form below is a re-flow of the
+// same markup, not a second component.
+// ============================================================================
+
+// ----- Tabs -----
+.eligibility-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 0 14px;
+
+  &__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 13px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-panel);
+    color: var(--ui-muted);
+    font-family: var(--ui-font);
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background $transition-fast, color $transition-fast, border-color $transition-fast;
+
+    &:hover {
+      color: var(--ui-ink);
+      background: var(--ui-pill);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: 2px;
+    }
+
+    &.is-active {
+      background: var(--ui-accent-soft);
+      border-color: var(--ui-accent);
+      color: var(--ui-accent);
+    }
+  }
+
+  &__count {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-pill);
+    color: var(--ui-muted);
+    font-size: 12px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  &__tab.is-active &__count {
+    background: var(--ui-accent);
+    color: #ffffff;
+  }
+}
+
+// ----- Table -----
+.eligibility-tablewrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.eligibility-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--ui-font);
+
+  th,
+  td {
+    padding: 13px 12px;
+    text-align: left;
+    vertical-align: top;
+    font-size: 13.5px;
+    color: var(--ui-ink);
+    border-bottom: 1px solid var(--ui-border-soft);
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--ui-panel);
+    color: var(--ui-muted);
+    font-size: 11.5px;
+    font-weight: 750;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    z-index: 1;
+    box-shadow: inset 0 -1px 0 var(--ui-border);
+  }
+
+  tbody tr {
+    transition: background $transition-fast;
+
+    &:hover {
+      background: var(--ui-quiet, #fafbfc);
+    }
+
+    &:last-child th,
+    &:last-child td {
+      border-bottom: 0;
+    }
+  }
+
+  .is-num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__company {
+    font-weight: 650;
+    max-width: 200px;
+    // Row header stays a single readable block rather than a long wrap.
+    line-height: 1.4;
+  }
+
+  &__job {
+    min-width: 210px;
+    max-width: 300px;
+  }
+
+  &__profile {
+    display: block;
+    line-height: 1.4;
+  }
+
+  &__meta {
+    display: block;
+    margin-top: 3px;
+    color: var(--ui-muted);
+    font-size: 12px;
+  }
+
+  &__cutoff {
+    font-weight: 600;
+  }
+
+  &__deadline {
+    display: block;
+    margin-top: 5px;
+    color: var(--ui-muted);
+    font-size: 11.5px;
+    white-space: normal;
+    max-width: 150px;
+  }
+
+  &__reason {
+    max-width: 300px;
+    color: var(--ui-muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+    // The full text is in `title`; clamp the cell so one long reason cannot
+    // stretch the row and push "Details" off screen.
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &__action {
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ui-accent);
+    font-size: 12.5px;
+    font-weight: 650;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+
+  // ----- Skeleton -----
+  &--skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+.eligibility-row {
+  &--skeleton {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 12px;
+    border-bottom: 1px solid var(--ui-border-soft);
+  }
+
+  &__skel {
+    display: block;
+    height: 14px;
+    border-radius: 6px;
+    flex: 1;
+    background: linear-gradient(90deg, var(--ui-pill) 25%, var(--ui-border-soft) 37%, var(--ui-pill) 63%);
+    background-size: 400% 100%;
+    animation: eligibility-shimmer 1.4s ease infinite;
+
+    &--lg {
+      flex: 2;
+    }
+    &--sm {
+      flex: 0.6;
+    }
+  }
+}
+
+@keyframes eligibility-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eligibility-row__skel {
+    animation: none;
+  }
+}
+
+// ----- Responsive: table → stacked cards -----
+// The reflow starts at lg (860px), not md: eight columns need ~1050px, so
+// between 640 and 860 a real table could only show Company/Job/Package with
+// the verdict scrolled out of sight — the one column the reader came for.
+@include down('lg') {
+  .eligibility-tablewrap {
+    overflow-x: visible;
+  }
+
+  .eligibility-table {
+    // Re-flow the same <table> markup into stacked cards using the table's
+    // own display properties — no second DOM tree to keep in sync.
+    thead {
+      // Column headers carry no meaning once each cell labels itself.
+      display: none;
+    }
+
+    tr {
+      display: block;
+      margin-bottom: 12px;
+      padding: 14px;
+      border: 1px solid var(--ui-border);
+      border-radius: $radius-lg;
+      background: var(--ui-panel);
+    }
+
+    th,
+    td {
+      display: block;
+      padding: 0;
+      border-bottom: 0;
+      max-width: none;
+      text-align: left;
+    }
+
+    &__company {
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    &__job {
+      margin-bottom: 12px;
+    }
+
+    // Package / cutoff / status / verdict / reason flow as label-value pairs.
+    td.is-num,
+    td:nth-of-type(3),
+    td:nth-of-type(4) {
+      text-align: left;
+      margin-bottom: 8px;
+    }
+
+    &__reason {
+      -webkit-line-clamp: unset;
+      margin-bottom: 10px;
+    }
+
+    &__action {
+      text-align: left;
+      padding-top: 10px;
+      border-top: 1px solid var(--ui-border-soft);
+    }
+
+    &__link {
+      font-size: 14px;
+    }
+  }
+}
