@@ -1,0 +1,16 @@
+## .NET build output (mirrors backend/.gitignore - the root .gitignore only
+## delegates to per-project files, and this project sits at the repo root)
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.dll
+*.exe
+*.pdb
+
+## The test build copies the backend content root into bin/, including
+## files that carry credentials - never commit those copies.
+credentials.json
+token.json
+appsettings.json
