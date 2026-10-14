@@ -1,0 +1,138 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Summary cards — four mutually-exclusive buckets. The headline number is the
+// COMPANY count; the job-record count sits beneath it as a separate, smaller
+// line so the two levels are never conflated. Tone colour is applied only to
+// the icon chip + value, keeping the cards calm and the numbers legible.
+// ============================================================================
+.eligibility-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  transition: opacity $transition-fast;
+
+  &.is-busy {
+    opacity: 0.55;
+  }
+}
+
+.eligibility-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: $radius-lg;
+  background: var(--ui-panel);
+  font-family: var(--ui-font);
+  min-width: 0;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__icon {
+    @include flex-center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: $radius-tab;
+    background: var(--ui-pill);
+    color: var(--ui-muted);
+  }
+
+  &__label {
+    color: var(--ui-muted);
+    font-size: 12.5px;
+    font-weight: 650;
+    line-height: 1.3;
+    min-width: 0;
+  }
+
+  &__value {
+    margin: 6px 0 0;
+    color: var(--ui-ink);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__jobs {
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__caption {
+    margin: 8px 0 0;
+    color: var(--ui-faint);
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  // ----- Tone: icon chip + value use the MEASURED ink/bg pairs -----
+  // (--ui-tint-*-ink is the design system's contrast-checked value for this
+  // exact pairing; the plain --ui-green/--ui-amber/--ui-red measure 2.98–3.40
+  // against their own soft background, i.e. under the 3:1 a 30px bold number
+  // needs — see the stat-tint notes in _ui.scss.)
+  &--success &__icon {
+    background: var(--ui-tint-green-bg);
+    color: var(--ui-tint-green-ink);
+  }
+  &--success &__value {
+    color: var(--ui-tint-green-ink);
+  }
+
+  &--danger &__icon {
+    background: var(--ui-tint-red-bg);
+    color: var(--ui-tint-red-ink);
+  }
+  &--danger &__value {
+    color: var(--ui-tint-red-ink);
+  }
+
+  &--warning &__icon {
+    background: var(--ui-tint-amber-bg);
+    color: var(--ui-tint-amber-ink);
+  }
+  &--warning &__value {
+    color: var(--ui-tint-amber-ink);
+  }
+}
+
+// ----- Responsive -----
+@include down('lg') {
+  .eligibility-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@include down('sm') {
+  .eligibility-summary {
+    // Two compact cards per line keeps all four buckets above the fold on a
+    // phone without a 400px-tall single column.
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .eligibility-card {
+    padding: 13px;
+
+    &__value {
+      font-size: 25px;
+    }
+
+    &__caption {
+      display: none; // secondary text — reclaim the space on small screens
+    }
+  }
+}
