@@ -17,7 +17,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-bottom: 7px;
+    margin-bottom: 5px;
     font-size: 10.5px;
     font-weight: $fw-bold;
     letter-spacing: $tracking-caps;
@@ -32,7 +32,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2px;
-    padding: 3px;
+    padding: 2px;
     background: var(--ui-track);
     border: 1px solid var(--ui-border-soft);
     border-radius: $radius-pill;
@@ -42,7 +42,7 @@
     @include flex-center;
     gap: 5px;
     min-width: 0;
-    height: 28px;
+    height: 26px;
     padding: 0 4px;
     font-family: inherit;
     font-size: 11.5px;

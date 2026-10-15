@@ -8,7 +8,10 @@
 .client-shell {
   display: flex;
   align-items: flex-start;
-  min-height: 100vh;
+  // 100dvh, not 100vh: on mobile browsers the dynamic toolbar makes 100vh
+  // taller than the visible viewport, which left a phantom strip of
+  // background under the last screenful.
+  min-height: 100dvh;
   background: var(--ui-bg);
 
   &__body {
@@ -16,7 +19,7 @@
     flex-direction: column;
     flex: 1;
     min-width: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   // ----- Bar: drawer trigger + product mark, BELOW the drawer breakpoint -----

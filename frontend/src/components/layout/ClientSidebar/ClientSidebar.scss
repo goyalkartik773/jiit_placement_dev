@@ -22,14 +22,21 @@
   z-index: 40;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: $space-3-5;
   width: 244px;
-  height: 100vh;
+  height: 100dvh;
   flex-shrink: 0;
-  padding: 20px 16px;
+  padding: $space-4;
   background: var(--ui-panel);
   border-right: 1px solid var(--ui-border);
   font-family: var(--ui-font);
+  // The rail is the ONE scroll box. Every child below is `flex-shrink: 0`, so
+  // a viewport shorter than the content scrolls the rail as a whole instead
+  // of squashing the groups box into the footer shelf. (The old `min-height:
+  // 0` on __groups let that box shrink below its own content while the items
+  // kept painting at full height — the nav rows overlapped the Appearance
+  // control with no scrollbar to escape.)
+  min-height: 0;
   overflow-y: auto;
 
   // The container takes programmatic focus when the drawer opens (see
@@ -44,6 +51,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    flex-shrink: 0; // the identity row never compresses — the rail scrolls instead
     min-width: 0;
     padding: 0 4px;
   }
@@ -102,20 +110,24 @@
   &__groups {
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    min-height: 0;
+    gap: $space-3;
+    // Never shrink below its content: on a short viewport the RAIL scrolls
+    // (see the note at the top) — a squashed groups box is what used to let
+    // the nav rows paint over the footer shelf. `min-height: 0` here would
+    // re-enable exactly that, so it must not come back.
+    flex-shrink: 0;
   }
 
   &__group {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
   }
 
   // --ui-muted (4.86:1 on white), not --ui-faint: at 10.5px this is a real
   // label carrying the group's meaning, and #9aa1b0 only reaches 2.58:1.
   &__group-label {
-    margin: 0 0 3px;
+    margin: 0 0 2px;
     padding: 0 11px;
     font-size: 10.5px;
     font-weight: 700;
@@ -139,8 +151,8 @@
     display: flex;
     align-items: center;
     gap: 10px; // icon + label: comfortably inside the 8px minimum
-    min-height: 34px;
-    padding: 7px 11px;
+    min-height: 32px;
+    padding: 6px 11px;
     // 10px, not 8: the active state's soft accent fill reads as a rounded
     // chip, and at 8px the corner was tighter than the 3px bar that marks it.
     border-radius: 10px;
@@ -207,14 +219,19 @@
     }
   }
 
-  // Footer shelf: the appearance control, then the session note. `margin: auto`
-  // is what pins it to the bottom of the rail whatever the nav grows to.
+  // Footer shelf: the appearance control, then the session note. `margin:
+  // auto` pins it to the bottom of the rail whatever the nav grows to; on a
+  // viewport too short to hold everything, the auto resolves to 0 and the
+  // rail scrolls — the shelf is reached by scrolling, never overlapped. The
+  // hairline keeps it visually separate from the last nav group.
   &__foot {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: $space-1-5;
+    flex-shrink: 0;
     margin: auto 0 0;
-    padding: 0 4px;
+    padding: $space-2-5 $space-1 0;
+    border-top: 1px solid var(--ui-border-soft);
   }
 
   &__session {
@@ -228,7 +245,7 @@
   // ----- Icon-only rail on small screens -----
   @include down('lg') {
     width: 76px;
-    padding: 20px 12px;
+    padding: $space-4 $space-3;
     align-items: stretch;
 
     &__brand {
@@ -248,7 +265,7 @@
     }
 
     &__foot {
-      padding: 0;
+      padding: $space-2-5 0 0; // keeps the hairline, drops the side insets
     }
 
     &__groups {
