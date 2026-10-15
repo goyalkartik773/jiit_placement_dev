@@ -62,31 +62,6 @@
     padding: 16px;
   }
 
-  // ----- Informational caveat (branch not selected) -----
-  &__notice {
-    display: flex;
-    align-items: flex-start;
-    gap: 9px;
-    margin: 0;
-    padding: 12px 14px;
-    border: 1px solid var(--ui-tint-amber-bg);
-    border-radius: $radius-tab;
-    background: var(--ui-tint-amber-bg);
-    color: var(--ui-tint-amber-ink);
-    font-size: 13px;
-    line-height: 1.5;
-
-    svg {
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-
-    strong {
-      font-weight: 700;
-      color: inherit;
-    }
-  }
-
   // ----- Provenance / freshness line -----
   &__footnote {
     margin: 0;
@@ -94,12 +69,5 @@
     font-size: 12px;
     line-height: 1.5;
     text-align: center;
-  }
-}
-
-// The notice's own container (it sits between the two surfaces).
-.eligibility-page__notice {
-  @include down('sm') {
-    font-size: 12.5px;
   }
 }

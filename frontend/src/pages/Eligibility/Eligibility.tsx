@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ErrorState } from '../../components/common/ErrorState/ErrorState';
-import { Icon } from '../../components/common/Icon/Icon';
 import {
   EligibilityFilters,
   isProfileComplete,
@@ -144,17 +143,6 @@ export function Eligibility() {
           applying={refreshing}
         />
       </div>
-
-      {/* ----- Honest note: the gap-year input never invents a rule ----- */}
-      <p className="eligibility-page__notice">
-        <Icon name="info" size={15} />
-        <span>
-          <strong>Gap year is part of your profile only.</strong> The recorded eligibility criteria contain no
-          structured gap-year rules, so your answer never changes a verdict — it is not silently converted into one
-          either. Every other field (CGPA, branch, program, Class X %, Class XII %) is evaluated against the recorded
-          criteria.
-        </span>
-      </p>
 
       {error ? (
         <ErrorState title="Could not load eligibility data" message={error.message} onRetry={reload} />
