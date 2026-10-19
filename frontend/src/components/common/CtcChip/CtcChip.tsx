@@ -1,4 +1,4 @@
-import { formatINR, formatLpa, isMonthlyStipendPosting, lpaFigure } from '../../../utils/format';
+import { formatINR, formatLpa, isMonthlyStipendPosting, monthlyStipendLabel } from '../../../utils/format';
 import { getPackageTier } from '../../../utils/tiers';
 import './CtcChip.scss';
 
@@ -48,13 +48,14 @@ export function CtcChip({
   // Verified stipend postings: the figure is a MONTHLY stipend, so the
   // annual-CTC wording ("1.5 LPA", "per annum") would misstate it. The tier
   // colouring is untouched — only the wording changes.
-  if (lpa && inr && isMonthlyStipendPosting(company, jobProfile)) {
+  const stipendLabel = monthlyStipendLabel(pkg);
+  if (stipendLabel && inr && isMonthlyStipendPosting(company, jobProfile)) {
     return (
       <span
         className={`ctc-chip ctc-chip--${tier.key} ctc-chip--${size}`}
         title={`${inr} per month (stipend)`}
       >
-        <span className="ctc-chip__amount">₹{lpaFigure(pkg)} L /month</span>
+        <span className="ctc-chip__amount">{stipendLabel}</span>
         {showTierWord ? <span className="ctc-chip__tier">{tier.label}</span> : null}
       </span>
     );

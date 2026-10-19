@@ -10,7 +10,7 @@ import {
   formatLpa,
   formatRelative,
   isMonthlyStipendPosting,
-  lpaFigure,
+  monthlyStipendLabel,
 } from '../../../utils/format';
 import { stripHtml } from '../../../utils/html';
 import { getPackageTier } from '../../../utils/tiers';
@@ -78,12 +78,14 @@ function JobCardComponent({ job }: JobCardProps) {
   // Only "Active" carries the green indicator; every other status stays muted.
   const isActive = (job.status ?? '').trim().toLowerCase() === 'active';
 
-  const packageValue = isMonthlyStipendPosting(job.company, job.jobprofile) && lpa
-    ? `₹${lpaFigure(job.package)} L /month`
+  const stipendPosting = isMonthlyStipendPosting(job.company, job.jobprofile);
+  const stipendLabel = stipendPosting ? monthlyStipendLabel(job.package) : null;
+  const packageValue = stipendLabel
+    ? stipendLabel
     : lpa
       ? `₹${lpa}`
       : job.packageinfo?.trim() || 'Not disclosed';
-  const packageTitle = isMonthlyStipendPosting(job.company, job.jobprofile) && formatINR(job.package)
+  const packageTitle = stipendPosting && formatINR(job.package)
     ? `${formatINR(job.package)} per month (stipend)`
     : lpa
       ? `${formatINR(job.package)} per annum · ${tier.range}`

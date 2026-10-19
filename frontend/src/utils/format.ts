@@ -97,16 +97,34 @@ export function formatLpa(value: number | null | undefined): string | null {
  * Verified monthly-stipend exceptions to the `package` column's annual-CTC
  * convention.
  *
- * eightfold.ai's "Agentic AI - Engineering Intern" records its stipend of
- * ₹1.5 lakh PER MONTH in `package` (confirmed by the placement cell), so the
- * generic formatter's "₹1.5 LPA" understates the figure twelve-fold. The row
- * carries no marker for this — `packageinfo` is empty — and other internship
- * rows freely mix annual CTCs with monthly stipends with no reliable signal
- * (Zomato's intern stores 56 LPA-analogue, Amazon's stores a ₹1.1L monthly
- * stipend, both as plain rupees). This is therefore a keyed, documented
- * exception — never a heuristic over package size or the word "intern".
+ * These internship postings store a MONTHLY stipend in the raw-rupees
+ * `package` column, so the generic formatter's "₹X LPA" reading is wrong.
+ * Evidence, per entry:
+ *   - Amazon SDE Intern: `packageinfo` states it outright — "Stipend during
+ *     six months internship: INR 1,10,000 PM". Its sibling Non-SDE rows sit
+ *     in the same programme and scale.
+ *   - eightfold.ai / Trilogy / Booking Holdings / Buyhatke / Cadence /
+ *     STMicroelectronics: no `packageinfo`, but the figures (₹40k–₹1.5L as
+ *     plain rupees) have no coherent annual reading — the lowest ANNUAL
+ *     packages elsewhere in the data are in lakhs.
+ *
+ * Counter-evidence matters too: HCLTech's "GET Intern" stores 450000, which
+ * is NOT a monthly figure — its packageinfo reads "Stipend offered during
+ * the internship: INR 15000 pm" and "4.5 LPA" for the post-PPO full-time
+ * role. It is deliberately NOT in this set. Never infer membership from the
+ * package size or the word "intern" alone; verify the posting first.
  */
-const MONTHLY_STIPEND_POSTINGS = new Set(['eightfold.ai|agentic ai - engineering intern']);
+const MONTHLY_STIPEND_POSTINGS = new Set([
+  'eightfold.ai|agentic ai - engineering intern',
+  'amazon|sde intern july26-dec26',
+  'amazon|non sde intern july26-dec26',
+  'amazon|non sde intern jan-jun2027',
+  'booking holdings|intern',
+  'trilogy innovations|sde intern',
+  'buyhatke internet private limited|campus ambassador - buyhatke nextgen 2026',
+  'cadence|intern',
+  'stmicroelectronics|intern',
+]);
 
 /** True only for the postings listed in `MONTHLY_STIPEND_POSTINGS` above. */
 export function isMonthlyStipendPosting(
@@ -115,6 +133,16 @@ export function isMonthlyStipendPosting(
 ): boolean {
   if (!company || !jobProfile) return false;
   return MONTHLY_STIPEND_POSTINGS.has(`${company.trim().toLowerCase()}|${jobProfile.trim().toLowerCase()}`);
+}
+
+/**
+ * The wording for a verified stipend posting: "₹1.5 L /month" at ₹1 lakh
+ * and above, "₹75K /month" below it — "₹0.75 L /month" would be unreadable.
+ * Null when the figure is missing/zero, same rule as `lpaFigure`.
+ */
+export function monthlyStipendLabel(value: number | null | undefined): string | null {
+  if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return null;
+  return value >= 100_000 ? `₹${lpaFigure(value)} L /month` : `₹${Math.round(value / 1000)}K /month`;
 }
 
 /**

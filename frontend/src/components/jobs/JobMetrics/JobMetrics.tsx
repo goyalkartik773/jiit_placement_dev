@@ -1,5 +1,5 @@
 import type { JobDetail } from '../../../types/job.types';
-import { formatDate, formatINR, formatLpa, formatRelative, isPast } from '../../../utils/format';
+import { formatDate, formatINR, formatLpa, formatRelative, isMonthlyStipendPosting, isPast, monthlyStipendLabel } from '../../../utils/format';
 import { getCriteriaTone, getPackageTier, type CriteriaTone } from '../../../utils/tiers';
 import './JobMetrics.scss';
 
@@ -29,6 +29,7 @@ const TONE_RANK: Record<CriteriaTone, number> = { unknown: 0, relaxed: 1, modera
 export function JobMetrics({ job }: JobMetricsProps) {
   const tier = getPackageTier(job.package);
   const lpa = formatLpa(job.package);
+  const stipendLabel = isMonthlyStipendPosting(job.company, job.jobprofile) ? monthlyStipendLabel(job.package) : null;
   const deadlinePassed = job.deadline ? isPast(job.deadline) : false;
   const deadlineRel = job.deadline ? formatRelative(job.deadline) : null;
   const postedAt = job.posteddatetime ?? job.createdat;
@@ -79,11 +80,19 @@ export function JobMetrics({ job }: JobMetricsProps) {
           className={['metrics__value', lpa ? `metrics__value--${tier.key}` : 'metrics__value--empty']
             .filter(Boolean)
             .join(' ')}
-          title={lpa ? `₹${lpa} per annum · ${tier.range}` : undefined}
+          title={
+            stipendLabel && formatINR(job.package)
+              ? `${formatINR(job.package)} per month (stipend)`
+              : lpa
+                ? `₹${lpa} per annum · ${tier.range}`
+                : undefined
+          }
         >
-          {lpa ? `₹${lpa}` : 'Not disclosed'}
+          {stipendLabel ?? (lpa ? `₹${lpa}` : 'Not disclosed')}
         </span>
-        <span className="metrics__sub">{lpa ? `${formatINR(job.package)} · ${tier.label}` : '—'}</span>
+        <span className="metrics__sub">
+          {stipendLabel ? `${formatINR(job.package)} · Stipend` : lpa ? `${formatINR(job.package)} · ${tier.label}` : '—'}
+        </span>
       </div>
 
       {/* Hiring category */}
