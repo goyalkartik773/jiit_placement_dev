@@ -32,7 +32,16 @@ export function JobOverview({ job }: JobOverviewProps) {
         <OverviewItem label="Location" value={job.location} />
         <OverviewItem
           label="Compensation"
-          value={<CtcChip package={job.package} packageinfo={job.packageinfo} size="sm" showTierWord />}
+          value={
+            <CtcChip
+              package={job.package}
+              packageinfo={job.packageinfo}
+              company={job.company}
+              jobProfile={job.jobprofile}
+              size="sm"
+              showTierWord
+            />
+          }
         />
         <OverviewItem label="Placement category" value={job.placementcategory} />
         <OverviewItem label="Placement type" value={job.placementtype} />

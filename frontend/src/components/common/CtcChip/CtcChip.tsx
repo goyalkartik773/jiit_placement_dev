@@ -1,4 +1,4 @@
-import { formatINR, formatLpa } from '../../../utils/format';
+import { formatINR, formatLpa, isMonthlyStipendPosting, lpaFigure } from '../../../utils/format';
 import { getPackageTier } from '../../../utils/tiers';
 import './CtcChip.scss';
 
@@ -10,13 +10,27 @@ interface CtcChipProps {
   size?: 'sm' | 'md';
   /** Details contexts show the tier word ("High") next to the amount. */
   showTierWord?: boolean;
+  /**
+   * Job identity — lets the chip honour the verified monthly-stipend
+   * postings (see `isMonthlyStipendPosting`). Optional: callers that pass
+   * only a figure keep the plain annual-CTC reading.
+   */
+  company?: string | null;
+  jobProfile?: string | null;
 }
 
 /**
  * The app's canonical money display: a tier-colored pill so users can
  * compare packages across cards at a glance (fixed 5-tier color coding).
  */
-export function CtcChip({ package: pkg, packageinfo, size = 'sm', showTierWord = false }: CtcChipProps) {
+export function CtcChip({
+  package: pkg,
+  packageinfo,
+  size = 'sm',
+  showTierWord = false,
+  company,
+  jobProfile,
+}: CtcChipProps) {
   const tier = getPackageTier(pkg);
   const lpa = formatLpa(pkg);
   const inr = formatINR(pkg);
@@ -27,6 +41,21 @@ export function CtcChip({ package: pkg, packageinfo, size = 'sm', showTierWord =
     return (
       <span className={`ctc-chip ctc-chip--undisclosed ctc-chip--${size}`} title={fallback || 'No package information'}>
         {text}
+      </span>
+    );
+  }
+
+  // Verified stipend postings: the figure is a MONTHLY stipend, so the
+  // annual-CTC wording ("1.5 LPA", "per annum") would misstate it. The tier
+  // colouring is untouched — only the wording changes.
+  if (lpa && inr && isMonthlyStipendPosting(company, jobProfile)) {
+    return (
+      <span
+        className={`ctc-chip ctc-chip--${tier.key} ctc-chip--${size}`}
+        title={`${inr} per month (stipend)`}
+      >
+        <span className="ctc-chip__amount">₹{lpaFigure(pkg)} L /month</span>
+        {showTierWord ? <span className="ctc-chip__tier">{tier.label}</span> : null}
       </span>
     );
   }

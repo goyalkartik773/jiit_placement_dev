@@ -9,6 +9,8 @@ import {
   formatINR,
   formatLpa,
   formatRelative,
+  isMonthlyStipendPosting,
+  lpaFigure,
 } from '../../../utils/format';
 import { stripHtml } from '../../../utils/html';
 import { getPackageTier } from '../../../utils/tiers';
@@ -76,8 +78,16 @@ function JobCardComponent({ job }: JobCardProps) {
   // Only "Active" carries the green indicator; every other status stays muted.
   const isActive = (job.status ?? '').trim().toLowerCase() === 'active';
 
-  const packageValue = lpa ? `₹${lpa}` : job.packageinfo?.trim() || 'Not disclosed';
-  const packageTitle = lpa ? `${formatINR(job.package)} per annum · ${tier.range}` : packageValue;
+  const packageValue = isMonthlyStipendPosting(job.company, job.jobprofile) && lpa
+    ? `₹${lpaFigure(job.package)} L /month`
+    : lpa
+      ? `₹${lpa}`
+      : job.packageinfo?.trim() || 'Not disclosed';
+  const packageTitle = isMonthlyStipendPosting(job.company, job.jobprofile) && formatINR(job.package)
+    ? `${formatINR(job.package)} per month (stipend)`
+    : lpa
+      ? `${formatINR(job.package)} per annum · ${tier.range}`
+      : packageValue;
 
   // Placement type, category and location collapse into ONE quiet line. They
   // used to occupy a dedicated facts row alongside the deadline; the deadline

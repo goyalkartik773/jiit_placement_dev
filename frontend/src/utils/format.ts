@@ -94,6 +94,30 @@ export function formatLpa(value: number | null | undefined): string | null {
 }
 
 /**
+ * Verified monthly-stipend exceptions to the `package` column's annual-CTC
+ * convention.
+ *
+ * eightfold.ai's "Agentic AI - Engineering Intern" records its stipend of
+ * ₹1.5 lakh PER MONTH in `package` (confirmed by the placement cell), so the
+ * generic formatter's "₹1.5 LPA" understates the figure twelve-fold. The row
+ * carries no marker for this — `packageinfo` is empty — and other internship
+ * rows freely mix annual CTCs with monthly stipends with no reliable signal
+ * (Zomato's intern stores 56 LPA-analogue, Amazon's stores a ₹1.1L monthly
+ * stipend, both as plain rupees). This is therefore a keyed, documented
+ * exception — never a heuristic over package size or the word "intern".
+ */
+const MONTHLY_STIPEND_POSTINGS = new Set(['eightfold.ai|agentic ai - engineering intern']);
+
+/** True only for the postings listed in `MONTHLY_STIPEND_POSTINGS` above. */
+export function isMonthlyStipendPosting(
+  company?: string | null,
+  jobProfile?: string | null,
+): boolean {
+  if (!company || !jobProfile) return false;
+  return MONTHLY_STIPEND_POSTINGS.has(`${company.trim().toLowerCase()}|${jobProfile.trim().toLowerCase()}`);
+}
+
+/**
  * The bare figure behind `formatLpa` — "11.67", no unit. Lets a stat tile
  * print the unit as its own smaller, muted span so the big number can never
  * wrap onto a second line. Same rounding as `formatLpa`, so the two never

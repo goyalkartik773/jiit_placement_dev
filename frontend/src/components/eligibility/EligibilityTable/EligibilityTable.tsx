@@ -154,7 +154,13 @@ export function EligibilityTable({
                         </span>
                       </td>
                       <td className="is-num">
-                        <CtcChip package={job.package} packageinfo={job.packageInfo} size="sm" />
+                        <CtcChip
+                          package={job.package}
+                          packageinfo={job.packageInfo}
+                          company={job.company}
+                          jobProfile={job.jobProfile}
+                          size="sm"
+                        />
                       </td>
                       <td className="is-num eligibility-table__cutoff">
                         {job.cutoffDisplay ?? <span title="No cutoff recorded">—</span>}
