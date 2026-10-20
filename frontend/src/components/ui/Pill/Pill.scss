@@ -12,7 +12,9 @@
   padding: 5px 12px; // >=12px each side so the label never crowds the edge
   border-radius: var(--ui-radius-pill);
   background: var(--ui-pill);
-  color: var(--ui-muted);
+  // --ui-tint-label, not --ui-muted: on --ui-pill the stock muted ink reaches
+  // only 4.36:1; the label ink holds 4.93:1 on the same fill.
+  color: var(--ui-tint-label);
   font-family: var(--ui-font);
   font-size: 13px;
   font-weight: 600;
@@ -29,18 +31,21 @@
     color: var(--ui-accent);
   }
 
+  // The three meaning tones use the shipped tint pairs: --ui-green / --ui-red
+  // / --ui-amber measure 2.98 / 3.84 / 3.40 on their own soft backgrounds,
+  // while the paired inks clear 4.85-6.17:1 (and invert correctly in dark).
   &--green {
-    background: var(--ui-green-soft);
-    color: var(--ui-green);
+    background: var(--ui-tint-green-bg);
+    color: var(--ui-tint-green-ink);
   }
 
   &--red {
-    background: var(--ui-red-soft);
-    color: var(--ui-red);
+    background: var(--ui-tint-red-bg);
+    color: var(--ui-tint-red-ink);
   }
 
   &--amber {
-    background: var(--ui-amber-soft);
-    color: var(--ui-amber);
+    background: var(--ui-tint-amber-bg);
+    color: var(--ui-tint-amber-ink);
   }
 }

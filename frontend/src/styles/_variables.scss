@@ -89,11 +89,19 @@ $success: var(--green); // --green
 // which fails for 11px pill labels; this mirrors --ui-tint-green-ink (4.9:1).
 $success-ink: var(--green-ink);
 $success-strong: #1b9e5a; // live dots — a graphic, never a text surface
+// The step marker's FILL — unlike $success-strong it DOES carry `$on-fill`
+// white numerals, and #1b9e5a only reaches 3.45:1 for an 11px bold numeral.
+// Pinned (identical in both themes) where white holds 5.3:1.
+$success-fill: #0f7a56;
 $success-soft: var(--green-soft);
 $success-border: var(--green-border);
 
 $warning: var(--amber); // --amber
-$warning-fill: #b9750c; // pinned — the step marker carries `$on-fill` text
+// Amber text: $warning is 3.74:1 on white and 3.40:1 on its own soft tint.
+$warning-ink: var(--amber-ink);
+// Pinned fill carrying `$on-fill` white: #b9750c reached only 3.74:1 for the
+// 11px numeral; the ink shade holds 5.9:1 in both themes.
+$warning-fill: #8a5a08;
 $warning-soft: var(--amber-soft);
 $warning-border: var(--amber-border);
 
@@ -171,10 +179,10 @@ $tier-undisclosed-border: $border;
 // ---------- Criteria strictness (relies on success / warning / danger) ----------
 // relaxed  ≤6 CGPA or ≤60%   ·   moderate  ≤7.5 or ≤75%   ·   strict  above
 $criteria-relaxed-bg: $success-soft;
-$criteria-relaxed-fg: $success;
+$criteria-relaxed-fg: $success-ink; // $success is 3.15:1 on this bg
 $criteria-relaxed-border: $success-border;
 $criteria-moderate-bg: $warning-soft;
-$criteria-moderate-fg: $warning;
+$criteria-moderate-fg: $warning-ink; // $warning is 3.40:1 on this bg
 $criteria-moderate-border: $warning-border;
 $criteria-strict-bg: $danger-soft;
 $criteria-strict-fg: $danger;

@@ -47,6 +47,9 @@
   --blue: #2e5eff;
   --blue-soft: #eef2ff;
   --blue-soft-hover: #dfe6ff;
+  // Ink for blue text on the blue surfaces: --blue only reaches 4.06:1 on
+  // --blue-soft-hover, under the 4.5:1 the panel-count numeral needs.
+  --blue-ink: #244bdb; // the already-shipped hover shade
   --blue-border: #d3dcff;
   --blue-border-strong: #b9c7ff;
   --indigo: #4b4fd1;
@@ -58,6 +61,9 @@
   --green-border: #bde7d0;
   --amber: #b9750c;
   --amber-soft: #fdf3e2;
+  // Ink for amber text: --amber is 3.74:1 on white / 3.40:1 on its own soft.
+  // Same value as --ui-tint-amber-ink (5.4:1 on the soft).
+  --amber-ink: #8a5a08;
   --amber-border: #f1ddb9;
   --purple: #7c4fe0;
   --purple-soft: #f3eefd;
@@ -148,6 +154,7 @@
   --blue: #6b8cff;
   --blue-soft: #1a2145;
   --blue-soft-hover: #212a55;
+  --blue-ink: #8fa8ff; // dark ink lifts like every other `*-ink` here (6:1+ on the soft)
   --blue-border: #2c3766;
   --blue-border-strong: #3b4a8c;
   --indigo: #9a9eff;
@@ -159,6 +166,7 @@
   --green-border: #1e4a37;
   --amber: #f0b45a;
   --amber-soft: #2b2113;
+  --amber-ink: #f0b45a; // the lifted amber already clears 9:1 — restated so both themes declare the pair
   --amber-border: #4a3a1c;
   --purple: #b79aff;
   --purple-soft: #241a44;

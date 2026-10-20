@@ -39,7 +39,7 @@
     margin: 0;
     font-size: 13px;
     line-height: 1.6;
-    color: var(--ui-muted);
+    color: var(--ui-tint-label); // 4.93:1 on the neutral tint (muted: 4.36)
   }
 
   strong {

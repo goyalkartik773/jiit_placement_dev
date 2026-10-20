@@ -59,7 +59,7 @@
     border: 0;
     border-radius: $radius-sm; // 6px — inside the 6–9px jobs scale
     background: var(--ui-pill);
-    color: var(--ui-muted);
+    color: var(--ui-tint-label); // 4.93:1 on --ui-pill (muted: 4.36)
     font-family: var(--ui-font);
     font-size: 11.5px;
     font-weight: 600;
@@ -69,14 +69,14 @@
     // Meaning-based: relaxed/moderate thresholds are the eligible cases…
     &--relaxed,
     &--moderate {
-      background: var(--ui-green-soft);
-      color: var(--ui-green);
+      background: var(--ui-tint-green-bg);
+      color: var(--ui-tint-green-ink); // 4.85:1 (--ui-green on this bg: 2.98)
     }
 
     // …while the "above" threshold is restrictive.
     &--strict {
-      background: var(--ui-red-soft);
-      color: var(--ui-red);
+      background: var(--ui-tint-red-bg);
+      color: var(--ui-tint-red-ink); // 6.17:1 (--ui-red on this bg: 3.84)
     }
   }
 }

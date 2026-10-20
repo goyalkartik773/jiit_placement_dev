@@ -223,7 +223,7 @@
     font-family: var(--ui-font);
     font-size: 13px;
     font-weight: 700;
-    color: var(--ui-muted);
+    color: var(--ui-tint-label); // 4.93:1 on --ui-track (muted: 4.32)
     white-space: nowrap;
     cursor: pointer;
     transition: color $transition-fast, background $transition-fast, box-shadow $transition-fast;

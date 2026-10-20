@@ -54,15 +54,18 @@
     padding: 1px 7px;
     border-radius: var(--ui-radius-pill);
     background: var(--ui-pill);
-    color: var(--ui-muted);
+    color: var(--ui-tint-label); // 4.93:1 on --ui-pill (muted: 4.36)
     font-size: 12px;
     font-weight: 750;
     font-variant-numeric: tabular-nums;
     text-align: center;
   }
 
+  // White numeral on the SOLID accent: --ui-accent lightens to #7d9bff in
+  // dark mode, where white on it collapses to 2.62:1. accent-solid is the
+  // pinned white-text fill in both themes (TabBar makes the same call).
   &__tab.is-active &__count {
-    background: var(--ui-accent);
+    background: var(--ui-accent-solid);
     color: #ffffff;
   }
 }

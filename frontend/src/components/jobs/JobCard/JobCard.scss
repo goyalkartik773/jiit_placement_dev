@@ -52,7 +52,7 @@
     text-overflow: ellipsis;
 
     &--active {
-      color: var(--ui-green);
+      color: var(--ui-tint-green-ink); // 5.33:1 on the panel (--ui-green: 3.27)
     }
 
     &--active &-dot {

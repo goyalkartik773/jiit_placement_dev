@@ -159,19 +159,22 @@
 
   &__hint {
     margin: 0;
-    color: var(--ui-faint);
+    // --ui-tint-label, not --ui-faint: this hint sits on --ui-bg where faint
+    // measures 2.44:1; the label ink holds 5.4:1 for copy that must be read.
+    color: var(--ui-tint-label);
     font-size: 11.5px;
   }
 
   &__error {
     margin: 0;
-    color: var(--ui-red, #d4383a);
+    // tint-red-ink: --ui-red is 4.07:1 on --ui-bg / 3.84:1 on its own tint.
+    color: var(--ui-tint-red-ink);
     font-size: 11.5px;
     font-weight: 600;
   }
 
   &__req {
-    color: var(--ui-red, #d4383a);
+    color: var(--ui-tint-red-ink);
     font-weight: 700;
   }
 
@@ -220,7 +223,7 @@
   }
 
   &__dash {
-    color: var(--ui-faint);
+    color: var(--ui-tint-label); // readable separator (faint: 2.44:1 on --ui-bg)
     flex-shrink: 0;
   }
 

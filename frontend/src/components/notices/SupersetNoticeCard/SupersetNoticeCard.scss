@@ -59,13 +59,13 @@
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.01em;
-    color: var(--ui-muted);
+    color: var(--ui-tint-label); // 4.93:1 on --ui-pill (muted: 4.36)
     background: var(--ui-pill);
     border-radius: var(--ui-radius-pill);
 
     &--active {
-      color: var(--ui-green);
-      background: var(--ui-green-soft);
+      color: var(--ui-tint-green-ink); // 4.85:1 (--ui-green on this bg: 2.98)
+      background: var(--ui-tint-green-bg);
     }
   }
 

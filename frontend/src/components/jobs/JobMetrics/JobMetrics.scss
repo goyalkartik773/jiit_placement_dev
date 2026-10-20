@@ -87,10 +87,10 @@
     // Strictness coding (utils/tiers.ts): relaxed green, moderate amber,
     // strict red — the same three words in the qualifier line below.
     &--relaxed {
-      color: $success;
+      color: $success-ink; // $success reaches only 3.45:1 on white at 19px/600
     }
     &--moderate {
-      color: $warning;
+      color: $warning-ink; // $warning reaches only 3.74:1 on white
     }
     &--strict {
       color: $rose-strong;

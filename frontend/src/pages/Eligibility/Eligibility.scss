@@ -65,7 +65,9 @@
   // ----- Provenance / freshness line -----
   &__footnote {
     margin: 0;
-    color: var(--ui-faint);
+    // --ui-tint-label, not --ui-faint: real provenance copy on --ui-bg where
+    // faint measures 2.44:1; the label ink holds 5.4:1.
+    color: var(--ui-tint-label);
     font-size: 12px;
     line-height: 1.5;
     text-align: center;
