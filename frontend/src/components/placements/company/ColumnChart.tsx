@@ -45,6 +45,14 @@ export function ColumnChart({
   const peak = Math.max(0, ...rows.map((row) => row.value));
   const scale = countScale(peak);
   const stride = labelStride(rows.length, Math.max(3, Math.floor(width / 78)));
+  // The buckets that carry a label. The bars variant keeps an (empty) cell
+  // for every bucket so its flex row stays registered with the plot; the
+  // timeline variant renders only these, absolutely positioned.
+  const labelled = rows.map((_, index) => index).filter((index) => index % stride === 0 || rows.length === 1);
+  // One bucket's width inside the plot (flex children with gaps), as calc()
+  // against the chart box — the timeline's anchored labels mirror this so
+  // each label sits exactly on its own bar.
+  const bucketWidth = `(100% - var(--co-gutter) - ${rows.length - 1} * var(--co-gap)) / ${rows.length}`;
 
   return (
     <div
@@ -80,11 +88,48 @@ export function ColumnChart({
       </div>
 
       <div className="co-colchart__labels" aria-hidden="true">
-        {rows.map((row, index) => (
-          <span className="co-colchart__label" key={`${row.label}-label-${index}`}>
-            {index % stride === 0 || rows.length === 1 ? row.label : ''}
-          </span>
-        ))}
+        {variant === 'timeline'
+          ? // Word-aware axis: each shown label owns its own absolute box on
+            // its bucket's centre (first/last anchored to the plot ends) and
+            // splits day/month explicitly. A bucket-wide cell — 14px on a
+            // phone — made break-word shatter "22 Jun" into stacked single
+            // characters and the 2-line clamp eat the month, while the
+            // 4-character house style "Sept" overran even the 22px desktop
+            // cell ("14 Se…") beside neighbours that happened to fit.
+            labelled.map((index) => {
+              const row = rows[index];
+              const isStart = index === labelled[0];
+              const isEnd = index === labelled[labelled.length - 1];
+              const space = row.label.indexOf(' ');
+              const left = isStart
+                ? 'var(--co-gutter)'
+                : isEnd
+                  ? 'calc(100% - var(--co-gutter))'
+                  : `calc(var(--co-gutter) + ${index} * (${bucketWidth} + var(--co-gap)) + ${bucketWidth} / 2)`;
+              return (
+                <span
+                  className="co-colchart__label co-colchart__label--anchored"
+                  data-edge={isStart ? 'start' : isEnd ? 'end' : undefined}
+                  key={`${row.label}-label-${index}`}
+                  style={{ left }}
+                >
+                  {space === -1 ? (
+                    row.label
+                  ) : (
+                    <>
+                      {row.label.slice(0, space)}
+                      <br />
+                      {row.label.slice(space + 1)}
+                    </>
+                  )}
+                </span>
+              );
+            })
+          : rows.map((row, index) => (
+              <span className="co-colchart__label" key={`${row.label}-label-${index}`}>
+                {index % stride === 0 || rows.length === 1 ? row.label : ''}
+              </span>
+            ))}
       </div>
     </div>
   );

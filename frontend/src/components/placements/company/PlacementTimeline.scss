@@ -92,11 +92,49 @@
       color: var(--ui-muted);
     }
 
+    // Word-aware axis. Each SHOWN label owns an absolute 30px box centred on
+    // its bucket (first/last anchored to the plot ends) instead of the
+    // one-bucket-wide flex cell it had: 30px is wider than any single token
+    // ("Sept" at the phone's 12px = 24.4px) and far inside the 78px stride
+    // labelStride guarantees between shown labels, so day and month always
+    // keep whole lines. The old cell was 14px on a phone — overflow-wrap
+    // broke "22 Jun" into stacked single characters and the 2-line clamp
+    // ate the month; at 1440 the 4-char house style "Sept" overran the 22px
+    // cell and ellipsised mid-word ("14 Se…") beside neighbours that fit.
+    .co-colchart__labels {
+      position: relative;
+      display: block;
+      font-size: 10px;
+      min-height: 2.6em; // exactly the two lines (day / month) the anchors draw
+    }
+
+    .co-colchart__label--anchored {
+      position: absolute;
+      top: 0;
+      width: 30px;
+      margin-left: -15px;
+      text-align: center;
+      // A token wider than the box clips at its edge instead of splitting;
+      // the column's native title tooltip carries the full label anyway.
+      overflow-wrap: normal;
+
+      &[data-edge='start'] {
+        margin-left: 0;
+        text-align: left;
+      }
+
+      &[data-edge='end'] {
+        margin-left: -30px;
+        text-align: right;
+      }
+    }
+
     // Phone: the month bucket and its count are the timeline's whole
     // content; 10px stopped being readable long before the bars got thin.
-    // The 2-line clamp stays, so the axis does not grow taller than the
-    // 190px plot below it.
+    // The label row stays two lines tall (min-height above), so the axis
+    // does not grow taller than the 190px plot below it.
     @include down('md') {
+      .co-colchart__labels,
       .co-colchart__label,
       .co-colchart__value {
         font-size: 12px;
