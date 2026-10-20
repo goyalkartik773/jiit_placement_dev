@@ -363,16 +363,19 @@
     color: var(--ews-muted);
   }
 
+  // The palette's file-type pairs: the light values match the old
+  // hardcodes (pdf identical, sheet the same deep green), and dark gets
+  // the themed glyphs instead of light-theme hues sitting on #151920.
   &__file--pdf .nd__file-tile {
-    color: #c0392b;
+    color: var(--file-pdf-fg);
   }
 
   &__file--sheet .nd__file-tile {
-    color: #1f7a4d;
+    color: var(--file-sheet-fg);
   }
 
   &__file--doc .nd__file-tile {
-    color: var(--ews-accent);
+    color: var(--file-doc-fg);
   }
 
   &__file-name {

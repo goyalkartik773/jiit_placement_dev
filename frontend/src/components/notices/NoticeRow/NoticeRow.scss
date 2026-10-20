@@ -109,8 +109,10 @@
     color: var(--ews-muted);
 
     &.is-urgent {
-      background: color-mix(in srgb, #d4483f 12%, var(--ews-panel));
-      color: #b3372f;
+      // One token drives the pill ink AND its wash, so both themes pick
+      // their own red (the raw #b3372f pair sat at 2.6:1 on the dark mix).
+      background: color-mix(in srgb, var(--ews-danger) 12%, var(--ews-panel));
+      color: var(--ews-danger);
     }
   }
 
