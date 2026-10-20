@@ -11,6 +11,7 @@ import { JobRequirements } from '../../components/jobs/JobRequirements/JobRequir
 import { JobSelectionProcess } from '../../components/jobs/JobSelectionProcess/JobSelectionProcess';
 import { JobDetailsSkeleton } from './JobDetailsSkeleton';
 import { useJobDetails } from '../../hooks/useJobDetails';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './JobDetails.scss';
 
 /**
@@ -22,6 +23,7 @@ import './JobDetails.scss';
  * 1080px. Every value comes from GET /api/jobs/{id}.
  */
 export function JobDetails() {
+  useDocumentTitle('Job Details');
   const { jobId } = useParams<{ jobId: string }>();
   const { job, loading, error, notFound, reload } = useJobDetails(jobId);
 

@@ -19,6 +19,7 @@ import { TrafficChart } from '../../components/admin/analytics/TrafficChart';
 import { RankedTable, type RankedColumn } from '../../components/admin/analytics/RankedTable';
 import { formatCount, formatDuration, formatShare } from '../../components/admin/analytics/format';
 import type { AnalyticsQuery, TrafficMetric } from '../../types/analytics.types';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './AdminAnalytics.scss';
 
 /**
@@ -81,6 +82,7 @@ function accumulate(previous: string[], incoming: string[]): string[] {
 }
 
 export function AdminAnalytics() {
+  useDocumentTitle('Admin Analytics');
   const [token, setToken] = useState<string | null>(() => getAdminToken());
   const [range, setRange] = useState<SelectedRange>('30');
   const [customFrom, setCustomFrom] = useState(() => dayISO(-29));

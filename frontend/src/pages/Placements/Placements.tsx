@@ -12,6 +12,7 @@ import { CompanyCard } from '../../components/placements/CompanyCard/CompanyCard
 import { BranchStats } from '../../components/placements/BranchStats/BranchStats';
 import { Card } from '../../components/ui/Card/Card';
 import type { CompanyRow } from '../../types/dashboard.types';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './Placements.scss';
 
 const DEFAULT_PAGE_SIZE = 100; // API max - one request loads the complete company list.
@@ -24,6 +25,7 @@ type SortKey = 'placed' | 'name';
  * labelled as global when the single 100-per-page request holds every company.
  */
 export function Placements() {
+  useDocumentTitle('Placements');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState('');

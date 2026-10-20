@@ -15,6 +15,7 @@ import { disclosedPackage, usePlacementSummary } from '../../hooks/usePlacementS
 import type { BranchTotal } from '../../hooks/usePlacementSummary';
 import { formatDate, formatLpa, lpaFigure } from '../../utils/format';
 import type { CompanyRow } from '../../types/dashboard.types';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './Dashboard.scss';
 
 /** Tint of a bar fill — one per package band, so the bands stay tellable apart. */
@@ -124,6 +125,7 @@ function donutSegments(branchTotals: BranchTotal[], studentsPlaced: number) {
  * is estimated, extrapolated or hand-entered.
  */
 export function Dashboard() {
+  useDocumentTitle('Dashboard');
   const { summary, loading, error, reload } = usePlacementSummary();
 
   if (error && !summary) {

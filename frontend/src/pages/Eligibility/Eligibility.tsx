@@ -21,6 +21,7 @@ import {
   type EligibilityFilters as Filters,
   type EligibilityTab,
 } from '../../utils/eligibility';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './Eligibility.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -35,6 +36,7 @@ const INITIAL_DRAFT: EligibilityDraft = {
 };
 
 export function Eligibility() {
+  useDocumentTitle('CGPA Eligibility');
   // ----- Draft inputs: edited freely, sent to the server only on Apply -----
   const [draft, setDraft] = useState<EligibilityDraft>(INITIAL_DRAFT);
   // The evaluated profile; null until the first complete profile is applied —

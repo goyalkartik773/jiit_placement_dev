@@ -13,6 +13,7 @@ import { Pagination } from '../../components/jobs/Pagination/Pagination';
 import { EmailNoticeCard } from '../../components/notices/EmailNoticeCard/EmailNoticeCard';
 import { EmailNoticeDialog } from '../../components/notices/EmailNoticeDialog/EmailNoticeDialog';
 import { classificationLabelOf, type NoticeMarks } from '../../components/notices/NoticeRow/NoticeRow';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './EmailNotices.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -47,6 +48,7 @@ const DEFAULT_PAGE_SIZE = 20;
  *     archived — no notice can disappear without a visible way back.
  */
 export function EmailNotices() {
+  useDocumentTitle('Email Notices');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState('');

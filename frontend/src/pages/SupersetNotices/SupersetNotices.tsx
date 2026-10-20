@@ -9,6 +9,7 @@ import { ListSkeleton } from '../../components/common/ListSkeleton/ListSkeleton'
 import { SearchField } from '../../components/common/SearchField/SearchField';
 import { Pagination } from '../../components/jobs/Pagination/Pagination';
 import { SupersetNoticeCard } from '../../components/notices/SupersetNoticeCard/SupersetNoticeCard';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './SupersetNotices.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -18,6 +19,7 @@ const DEFAULT_PAGE_SIZE = 20;
  * noticeService -> apiClient; the cards expand the full body on demand.
  */
 export function SupersetNotices() {
+  useDocumentTitle('Superset Notices');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState('');

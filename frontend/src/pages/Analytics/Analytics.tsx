@@ -14,6 +14,7 @@ import { CompaniesTab } from './CompaniesTab';
 import { DistributionTab } from './DistributionTab';
 import { TimelineTab } from './TimelineTab';
 import { count, lpa, percent } from './analyticsFormat';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './Analytics.scss';
 
 /**
@@ -39,6 +40,7 @@ const TABS: TabDescriptor[] = [
 ];
 
 export function Analytics() {
+  useDocumentTitle('Placement Analytics');
   const [data, setData] = useState<BranchStatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);

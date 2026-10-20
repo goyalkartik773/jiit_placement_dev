@@ -18,6 +18,7 @@ import {
 import { formatINR, formatDate } from '../../utils/format';
 import { advertisedCtcFromPosting } from '../../utils/packageInfo';
 import type { StudentOffer, StudentSearchRow } from '../../types/dashboard.types';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './StudentSearch.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -111,6 +112,7 @@ function BranchCell({ row }: { row: StudentSearchRow }) {
  * ordering all belong to `fn_api_select_student_search_v1`.
  */
 export function StudentSearch() {
+  useDocumentTitle('Student Search');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState('');

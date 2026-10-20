@@ -9,6 +9,7 @@ import { useActivity } from '../../hooks/useActivity';
 import { useAdminOverview } from '../../hooks/useAdminOverview';
 import { adminLogout, clearAdminToken, getAdminToken, getAdminUsername } from '../../services/adminService';
 import type { AdminWorkerId } from '../../types/admin.types';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './Admin.scss';
 
 /** Two-letter monogram of the signed-in admin — read from the session, never invented. */
@@ -28,6 +29,7 @@ function monogram(username: string | null): string {
  * only this page's log stream, and logging out never touches a service.
  */
 export function Admin() {
+  useDocumentTitle('Admin Console');
   const { showToast } = useToast();
   const [token, setToken] = useState<string | null>(() => getAdminToken());
   const [selectedWorker, setSelectedWorker] = useState<AdminWorkerId>('imap');

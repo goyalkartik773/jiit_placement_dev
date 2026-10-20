@@ -11,6 +11,7 @@ import { JobsToolbar } from '../../components/jobs/JobsToolbar/JobsToolbar';
 import { Pagination } from '../../components/jobs/Pagination/Pagination';
 import { TierLegend } from '../../components/jobs/TierLegend/TierLegend';
 import { DEFAULT_FILTERS, applyFilters, extractFilterOptions, hasActiveFilters, type JobFilters } from '../../utils/jobList';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './Jobs.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -27,6 +28,7 @@ const DEFAULT_PAGE_SIZE = 20;
  * 100 while the table held 105, so that gate never opened.
  */
 export function Jobs() {
+  useDocumentTitle('Jobs');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState('');

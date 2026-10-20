@@ -15,6 +15,7 @@ import { useCompanyPlacement } from '../../hooks/useCompanyPlacement';
 import { useCompanyRoster } from '../../hooks/useCompanyRoster';
 import { ctcByRole } from '../../components/placements/company/companyView';
 import { CompanyPlacementSkeleton } from './CompanyPlacementSkeleton';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './CompanyPlacement.scss';
 
 /**
@@ -57,6 +58,9 @@ function routeKey(value: string | undefined): string {
 export function CompanyPlacement() {
   const { company } = useParams<{ company: string }>();
   const key = routeKey(company);
+
+  // Tab identity is the company itself: "Amazon · JIIT Placement".
+  useDocumentTitle(company || 'Placements');
 
   const { row, loading, notFound, error, reload } = useCompanyPlacement(key);
   const jobIds = useMemo(() => (row?.jobs ?? []).map((job) => job.id), [row]);
