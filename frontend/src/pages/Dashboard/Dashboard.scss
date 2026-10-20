@@ -472,6 +472,10 @@
 
   &__link {
     min-width: 0;
+    // Grid items are blockified, so min-height applies: 20px of line box
+    // was a pointer-only target, 24px is the WCAG 2.5.8 floor, and the
+    // ranked rows' 30px avatar still sets the row height above it.
+    min-height: 24px;
     font-size: 13.5px;
     font-weight: 700;
     color: var(--ui-ink);

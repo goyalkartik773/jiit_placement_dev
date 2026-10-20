@@ -148,6 +148,10 @@
     letter-spacing: -0.01em;
 
     a {
+      // 22px of line box was a pointer-only target: 2px of vertical padding
+      // takes the rect past WCAG 2.5.8's 24px floor. Inline padding does not
+      // alter the line box, so the header layout is untouched.
+      padding: 2px 0;
       color: var(--ui-ink);
       font-weight: inherit;
 
@@ -346,6 +350,10 @@
     align-items: center;
     gap: 3px;
     flex-shrink: 0;
+    // 20px of line box was a mouse target; 24px is the WCAG 2.5.8 floor and
+    // the footer's other cells already sit at that height (the phone variant
+    // below takes the 44px thumb floor instead).
+    min-height: 24px;
     color: var(--ui-accent);
     font-size: 13px;
     font-weight: 700;

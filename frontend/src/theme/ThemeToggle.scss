@@ -145,13 +145,14 @@
         @include visually-hidden;
       }
 
-      // The rail is 76px wide with 12px of padding: 52px of content, minus
-      // 4px of group padding and its 2px border leaves 46 for three 14px
-      // glyphs. Zero gap and zero segment padding are what make that add up —
-      // at the previous 2px/4px they resolved to 13px segments and the
-      // glyphs overflowed their buttons.
+      // The rail's 52px of content cannot hold three side-by-side segments
+      // at WCAG 2.5.8's 24px floor (3×24 = 72), so the collapsed variant
+      // STACKS: every segment takes the full 46px × 30px — over the floor
+      // in both axes — while the labels stay visually-hidden (their
+      // accessible names are preserved above).
       &__group {
-        gap: 0;
+        grid-template-columns: 1fr;
+        gap: 2px;
         padding: 2px;
       }
 

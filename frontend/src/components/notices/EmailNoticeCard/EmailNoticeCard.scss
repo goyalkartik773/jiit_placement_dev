@@ -198,10 +198,11 @@
   // The one control on the card. Same treatment as the Superset card's
   // disclosure: uppercase, accent, pushed to the end of the meta line, with
   // the padding bought back by a matching negative margin so the hit area
-  // grows without the line moving.
+  // grows without the line moving. 5px buys the 24px WCAG 2.5.8 floor (the
+  // 3px pair measured 23px).
   &__read {
-    margin: -3px -6px -3px auto;
-    padding: 3px 6px;
+    margin: -5px -6px -5px auto;
+    padding: 5px 6px;
     border: 0;
     background: transparent;
     font: inherit;

@@ -238,6 +238,9 @@
 .eligibility-radio {
   display: inline-flex;
   align-items: center;
+  // The LABEL wraps the 16px input, so the label box is the real target:
+  // 24px puts it on the WCAG 2.5.8 floor while the row keeps its rhythm.
+  min-height: 24px;
   gap: 8px;
   color: var(--ui-ink);
   font-size: 13px;

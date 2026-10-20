@@ -17,6 +17,9 @@
     display: inline-flex;
     align-items: center;
     gap: $space-2;
+    // 18px of uppercase text was a pointer-only target; 24px is the WCAG
+    // 2.5.8 floor (the phone tier below takes the 44px thumb floor).
+    min-height: 24px;
     color: $text-secondary;
     font-size: $fs-xs;
     font-weight: $fw-bold;

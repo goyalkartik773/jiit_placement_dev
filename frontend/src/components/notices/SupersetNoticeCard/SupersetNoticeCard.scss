@@ -120,10 +120,11 @@
 
   // The disclosure control — same shape as the email notice's "Read more",
   // so both notice screens open the same way. Padding sits against a
-  // matching negative margin: the hit area grows, the meta line does not move.
+  // matching negative margin: the hit area grows, the meta line does not
+  // move. 5px buys the 24px WCAG 2.5.8 floor (the 3px pair measured 23px).
   &__hint {
-    margin: -3px -6px -3px auto;
-    padding: 3px 6px;
+    margin: -5px -6px -5px auto;
+    padding: 5px 6px;
     border: 0;
     background: transparent;
     font: inherit;
