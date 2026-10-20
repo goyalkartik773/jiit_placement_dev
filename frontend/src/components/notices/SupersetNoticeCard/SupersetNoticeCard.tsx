@@ -27,9 +27,11 @@ export function SupersetNoticeCard({ notice }: SupersetNoticeCardProps) {
   const body = useMemo(() => htmlToPlainText(notice.content), [notice.content]);
   const isRevised = Boolean(notice.updateddatetime && notice.updateddatetime !== notice.posteddatetime);
   const active = notice.status.toLowerCase() === 'active';
-  // "Recently updated" only means *this* morning or last night - anything
-  // older is already covered by the plain "Updated <date>" on the meta line.
-  const fresh = isTodayOrYesterday(notice.updateddatetime);
+  // "Recently updated" = genuinely REVISED (updated differs from posted) and
+  // edited this morning or last night. A notice merely POSTED today was not
+  // updated, and anything older is already covered by the meta line's plain
+  // "Updated <date>".
+  const fresh = isRevised && isTodayOrYesterday(notice.updateddatetime);
 
   return (
     <article className="superset-notice">

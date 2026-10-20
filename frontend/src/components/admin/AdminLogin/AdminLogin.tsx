@@ -87,7 +87,7 @@ export function AdminLogin({ onLogin }: AdminLoginProps) {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               disabled={submitting}
-              placeholder="••••••••"
+              placeholder="Enter your password"
             />
           </div>
 

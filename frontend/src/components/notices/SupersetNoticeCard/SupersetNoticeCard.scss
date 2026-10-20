@@ -115,7 +115,10 @@
   }
 
   &__sep {
-    color: #c9ced8;
+    // Meta-line ink: the raw #c9ced8 was a light-theme-only hex that sat at
+    // 1.58:1 in light while reaching 10.9:1 in dark - two different dots for
+    // one decoration.
+    color: var(--ui-muted);
   }
 
   // The disclosure control — same shape as the email notice's "Read more",

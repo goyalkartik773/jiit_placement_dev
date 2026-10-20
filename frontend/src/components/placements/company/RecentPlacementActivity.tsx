@@ -146,7 +146,7 @@ export function RecentPlacementActivity({
           <div className="co-activity__foot">
             <p className="co-activity__note">
               Showing the {rows.length} most recent of {students.length.toLocaleString('en-IN')} records
-              {partial ? ' — some job postings could not be read.' : ''} Rows are ordered by the time the offer
+              {partial ? ' — some job postings could not be read.' : '.'} Rows are ordered by the time the offer
               email arrived.
             </p>
             <button type="button" className="co-activity__more" onClick={onViewAll}>

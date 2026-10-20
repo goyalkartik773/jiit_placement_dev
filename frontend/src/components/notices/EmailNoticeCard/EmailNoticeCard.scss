@@ -168,7 +168,10 @@
   }
 
   &__sep {
-    color: var(--ui-border);
+    // Meta-line ink, not the border token: the dot is decoration, but it
+    // still has to read as part of the line it separates (border only
+    // reached 1.21:1 in light).
+    color: var(--ui-muted);
   }
 
   &__sender {
