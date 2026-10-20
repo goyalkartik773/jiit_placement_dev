@@ -123,6 +123,7 @@ export function SupersetNotices() {
           totalCount={data.totalCount}
           itemCount={items.length}
           disabled={refreshing}
+          noun="notice"
           onPageChange={setPage}
           onPageSizeChange={(size) => {
             setPageSize(size);

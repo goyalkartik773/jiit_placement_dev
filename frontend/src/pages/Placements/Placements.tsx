@@ -233,6 +233,8 @@ export function Placements() {
           totalCount={data.totalCount}
           itemCount={items.length}
           disabled={refreshing}
+          noun="company"
+          nounPlural="companies"
           onPageChange={setPage}
           onPageSizeChange={(size) => {
             setPageSize(size);

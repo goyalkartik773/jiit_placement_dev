@@ -12,6 +12,9 @@ interface PaginationProps {
   disabled?: boolean;
   /** Noun for the summary line — the control is shared, the items are not. */
   noun?: string;
+  /** `noun` in its plural form. Defaults to noun + "s"; pass it explicitly
+   *  for irregular plurals ("company" → "companies"). */
+  nounPlural?: string;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
 }
@@ -30,6 +33,7 @@ export function Pagination({
   itemCount,
   disabled = false,
   noun = 'job',
+  nounPlural,
   onPageChange,
   onPageSizeChange,
 }: PaginationProps) {
@@ -38,17 +42,18 @@ export function Pagination({
   const pages = pageWindow(page, totalPages);
   const canPrev = page > 1 && !disabled;
   const canNext = page < totalPages && !disabled;
+  const plural = nounPlural ?? `${noun}s`;
 
   return (
     <nav className="pagination" aria-label={`${noun} list pagination`}>
       <p className="pagination__summary">
         {totalCount > 0 ? (
           <>
-            Showing <strong>{from}–{to}</strong> of <strong>{totalCount}</strong> {noun}
-            {totalCount === 1 ? '' : 's'}
+            Showing <strong>{from}–{to}</strong> of <strong>{totalCount}</strong>{' '}
+            {totalCount === 1 ? noun : plural}
           </>
         ) : (
-          `No ${noun}s to show`
+          `No ${plural} to show`
         )}
       </p>
 
