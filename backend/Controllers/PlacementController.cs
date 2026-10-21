@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text.Json;
+using JIITPlacement.Models;
 using JIITPlacement.Models.App_Code;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,10 +9,18 @@ namespace JIITPlacement.Controllers
     /// <summary>
     /// Public, read-only dashboard APIs (same { status, Message, Data } envelope
     /// as the job APIs):
-    ///   GET /api/placements/company-wise?page&amp;pageSize&amp;search
-    ///   GET /api/placements/students?page&amp;pageSize&amp;search
-    ///   GET /api/placements/branch-stats
+    ///   GET /api/placements/company-wise?season=&amp;page&amp;pageSize&amp;search
+    ///   GET /api/placements/students?season=&amp;page&amp;pageSize&amp;search
+    ///   GET /api/placements/branch-stats?season=
     ///   GET /api/placements/jobs/{jobId}/placed-students
+    ///   GET /api/placements/companies/{company}/placed-students?season=  (historical)
+    ///
+    /// SEASONS. Every read except the job-roster accepts an optional `season`
+    /// query param. Absent or "202627" (the live season) keeps the ORIGINAL
+    /// behaviour — the same live fn over the live tables, unchanged. "202526"
+    /// routes to the hist-backed `fn_api_hist_*` functions, which read only the
+    /// isolated `hist` schema and return the SAME envelope. Any other value is
+    /// a 400. The live data is never mixed with historical data.
     ///
     /// Both read job_placed_students, which is only ever written by the
     /// admin-triggered POST /api/admin/jobs/sync-offer-students.
@@ -29,22 +38,47 @@ namespace JIITPlacement.Controllers
             _logger = logger;
         }
 
+        /// <summary>
+        /// Rejects any season other than the live or historical id. Returns false
+        /// (and populates <paramref name="error"/>) for an unknown value so the
+        /// caller can short-circuit with a 400 before touching the database.
+        /// </summary>
+        private bool TryValidateSeason(string? season, Common.ReturnResponse response, out ActionResult? error)
+        {
+            if (PlacementSeason.IsValid(season))
+            {
+                error = null;
+                return true;
+            }
+
+            response.status = false;
+            response.Message =
+                $"Invalid season '{season}'. Allowed: '{PlacementSeason.Live}' (live) or '{PlacementSeason.Historical}' (archived).";
+            error = BadRequest(response);
+            return false;
+        }
+
         /// <summary>GET /api/placements/company-wise - one row per company that has a job.</summary>
         [HttpGet("placements/company-wise")]
         public ActionResult GetCompanyWise(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
-            [FromQuery] string search = "")
+            [FromQuery] string search = "",
+            [FromQuery] string season = "")
         {
             var response = new Common.ReturnResponse();
+            if (!TryValidateSeason(season, response, out var invalid)) return invalid!;
+            bool historical = PlacementSeason.IsHistorical(season);
             try
             {
                 page = Math.Max(page, 1);
                 pageSize = Math.Min(Math.Max(pageSize, 1), 100);
                 search = (search ?? string.Empty).Trim();
 
-                DataTable dt = _dataEntity.ExecuteDataTableFN(
-                    "fn_api_select_company_placements_v1", page, pageSize, search);
+                DataTable dt = historical
+                    ? _dataEntity.ExecuteDataTableFNParam("fn_api_hist_company_v1",
+                        ("season", PlacementSeason.Historical), ("page", page), ("pagesize", pageSize), ("search", search))
+                    : _dataEntity.ExecuteDataTableFN("fn_api_select_company_placements_v1", page, pageSize, search);
 
                 if (dt.Rows.Count > 0)
                 {
@@ -79,17 +113,22 @@ namespace JIITPlacement.Controllers
         public ActionResult SearchStudents(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
-            [FromQuery] string search = "")
+            [FromQuery] string search = "",
+            [FromQuery] string season = "")
         {
             var response = new Common.ReturnResponse();
+            if (!TryValidateSeason(season, response, out var invalid)) return invalid!;
+            bool historical = PlacementSeason.IsHistorical(season);
             try
             {
                 page = Math.Max(page, 1);
                 pageSize = Math.Min(Math.Max(pageSize, 1), 100);
                 search = (search ?? string.Empty).Trim();
 
-                DataTable dt = _dataEntity.ExecuteDataTableFN(
-                    "fn_api_select_student_search_v1", page, pageSize, search);
+                DataTable dt = historical
+                    ? _dataEntity.ExecuteDataTableFNParam("fn_api_hist_students_v1",
+                        ("season", PlacementSeason.Historical), ("page", page), ("pagesize", pageSize), ("search", search))
+                    : _dataEntity.ExecuteDataTableFN("fn_api_select_student_search_v1", page, pageSize, search);
 
                 if (dt.Rows.Count > 0)
                 {
@@ -123,12 +162,17 @@ namespace JIITPlacement.Controllers
         /// denominators taken from the reference repo's BATCH_CONFIGS.
         /// </summary>
         [HttpGet("placements/branch-stats")]
-        public ActionResult GetBranchStats()
+        public ActionResult GetBranchStats([FromQuery] string season = "")
         {
             var response = new Common.ReturnResponse();
+            if (!TryValidateSeason(season, response, out var invalid)) return invalid!;
+            bool historical = PlacementSeason.IsHistorical(season);
             try
             {
-                DataTable dt = _dataEntity.ExecuteDataTableFN("fn_api_select_branch_stats_v1");
+                DataTable dt = historical
+                    ? _dataEntity.ExecuteDataTableFNParam("fn_api_hist_branchstats_v1",
+                        ("season", PlacementSeason.Historical))
+                    : _dataEntity.ExecuteDataTableFN("fn_api_select_branch_stats_v1");
 
                 if (dt.Rows.Count > 0)
                 {
@@ -195,6 +239,76 @@ namespace JIITPlacement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to load placed students for job {JobId}", jobId);
+                response.status = false;
+                response.Message = "Error: " + ex.Message;
+                return StatusCode(500, response);
+            }
+        }
+
+        /// <summary>
+        /// GET /api/placements/companies/{company}/placed-students?season=202526 -
+        /// placed-student roster for ONE COMPANY of the ARCHIVED season. The live
+        /// roster is keyed by jobId (its rows are rebuilt by the offer-student sync),
+        /// but the 2025-26 snapshot has no live job postings — so the historical
+        /// roster is addressed by company name. Returns the same { job, placedCount,
+        /// students } payload shape; posting/dates/branch/campus/email fields are
+        /// honest nulls. A live-season call is rejected with guidance to use the
+        /// job-keyed endpoint instead.
+        /// </summary>
+        [HttpGet("placements/companies/{company}/placed-students")]
+        public ActionResult GetCompanyPlacedStudents(string company, [FromQuery] string season = "")
+        {
+            var response = new Common.ReturnResponse();
+            if (!TryValidateSeason(season, response, out var invalid)) return invalid!;
+
+            if (!PlacementSeason.IsHistorical(season))
+            {
+                response.status = false;
+                response.Message =
+                    "This endpoint serves the archived season. For the live season use /api/placements/jobs/{jobId}/placed-students.";
+                return BadRequest(response);
+            }
+
+            if (string.IsNullOrWhiteSpace(company))
+            {
+                response.status = false;
+                response.Message = "Company is required";
+                return BadRequest(response);
+            }
+
+            try
+            {
+                DataTable dt = _dataEntity.ExecuteDataTableFNParam(
+                    "fn_api_hist_roster_v1", ("company", company.Trim()), ("season", PlacementSeason.Historical));
+
+                if (dt.Rows.Count == 0)
+                {
+                    response.status = false;
+                    response.Message = "Company not found";
+                    return NotFound(response);
+                }
+
+                var result = Common.ParseJson(dt.Rows[0][0].ToString());
+                if (!IsSuccess(result, out string message))
+                {
+                    response.status = false;
+                    response.Message = message;
+                    return NotFound(response);
+                }
+
+                response.status = true;
+                response.Message = "Placed students fetched successfully";
+                response.Data = new
+                {
+                    job = GetProperty(result, "job"),
+                    placedCount = GetInt32(result, "placedCount"),
+                    students = GetProperty(result, "students")
+                };
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load historical roster for company {Company}", company);
                 response.status = false;
                 response.Message = "Error: " + ex.Message;
                 return StatusCode(500, response);
