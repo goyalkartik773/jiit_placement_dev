@@ -19,6 +19,8 @@ import { formatINR, formatDate } from '../../utils/format';
 import { advertisedCtcFromPosting } from '../../utils/packageInfo';
 import type { StudentOffer, StudentSearchRow } from '../../types/dashboard.types';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { ArchivedNote } from '../../season/SeasonLabels';
+import { LIVE_SEASON, useSeason } from '../../season/SeasonProvider';
 import './StudentSearch.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -121,6 +123,7 @@ export function StudentSearch() {
   const search = debouncedSearch.trim();
 
   const { data, initialLoading, refreshing, error, reload } = useStudentSearch(page, pageSize, search);
+  const { isHistorical, setSeason } = useSeason();
 
   const items = useMemo(() => data?.items ?? [], [data]);
 
@@ -147,6 +150,9 @@ export function StudentSearch() {
           </p>
         </div>
       </section>
+
+      {/* The archive says so in words before a single figure is read. */}
+      {isHistorical ? <ArchivedNote onSwitchToLive={() => setSeason(LIVE_SEASON)} /> : null}
 
       {/* ----- Toolbar ----- */}
       <section className="stu-page__toolbar" aria-label="Search students">

@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ErrorState } from '../../components/common/ErrorState/ErrorState';
 import { ListSkeleton } from '../../components/common/ListSkeleton/ListSkeleton';
-import { PageHeader, SESSION_EYEBROW } from '../../components/ui/PageHeader/PageHeader';
+import { PageHeader } from '../../components/ui/PageHeader/PageHeader';
 import { HeroStat } from '../../components/ui/HeroStat/HeroStat';
 import { MetricStrip, type MetricStripItem } from '../../components/ui/MetricStrip/MetricStrip';
 import { TabBar, type TabDescriptor } from '../../components/ui/TabBar/TabBar';
 import { usePlacementSummary } from '../../hooks/usePlacementSummary';
 import { fetchBranchStats } from '../../services/placementService';
 import { isAbortError } from '../../services/apiClient';
-import { useSeason } from '../../season/SeasonProvider';
+import { LIVE_SEASON, useSeason, useSessionEyebrow } from '../../season/SeasonProvider';
+import { ArchivedNote } from '../../season/SeasonLabels';
 import type { BranchStatsData } from '../../types/dashboard.types';
 import { BranchesTab } from './BranchesTab';
 import { CompaniesTab } from './CompaniesTab';
@@ -48,7 +49,8 @@ export function Analytics() {
   const [tab, setTab] = useState<TabId>('branches');
 
   const { summary } = usePlacementSummary();
-  const { season } = useSeason();
+  const { season, isHistorical, setSeason } = useSeason();
+  const sessionEyebrow = useSessionEyebrow();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -188,12 +190,15 @@ export function Analytics() {
 
   return (
     <div className="page analytics-page">
+      {/* The archive says so in words before a single figure is read. */}
+      {isHistorical ? <ArchivedNote onSwitchToLive={() => setSeason(LIVE_SEASON)} /> : null}
+
       {/* The report masthead: no accent card, no left bar — a plain meta line
           closed by a hairline. Dashboard keeps the accent card, so the two
           pages announce themselves differently from the very first line. */}
       <PageHeader
         variant="report"
-        eyebrow={SESSION_EYEBROW}
+        eyebrow={sessionEyebrow}
         title="Analytics"
         summary={
           loading && !data ? (

@@ -13,6 +13,8 @@ import { RolesTable } from '../../components/placements/company/RolesTable';
 import { PlacedStudentsDialog } from '../../components/placements/PlacedStudents/PlacedStudentsDialog';
 import { useCompanyPlacement } from '../../hooks/useCompanyPlacement';
 import { useCompanyRoster } from '../../hooks/useCompanyRoster';
+import { ArchivedNote } from '../../season/SeasonLabels';
+import { LIVE_SEASON, useSeason } from '../../season/SeasonProvider';
 import { ctcByRole } from '../../components/placements/company/companyView';
 import { CompanyPlacementSkeleton } from './CompanyPlacementSkeleton';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -63,8 +65,11 @@ export function CompanyPlacement() {
   useDocumentTitle(company || 'Placements');
 
   const { row, loading, notFound, error, reload } = useCompanyPlacement(key);
+  const { isHistorical, setSeason } = useSeason();
   const jobIds = useMemo(() => (row?.jobs ?? []).map((job) => job.id), [row]);
-  const roster = useCompanyRoster(jobIds);
+  // The roster is keyed by jobId live, but by COMPANY on the archive (the
+  // snapshot has no live job postings) — the hook picks the right route.
+  const roster = useCompanyRoster(jobIds, row?.company);
 
   // Role -> the CTC this screen prints for that seat. Offer data first, the
   // company's own posting second (see `ctcByRole`): most congratulation mails
@@ -131,6 +136,9 @@ export function CompanyPlacement() {
 
   return (
     <div className="page page--company">
+      {/* The archive says so in words before a single figure is read. */}
+      {isHistorical ? <ArchivedNote onSwitchToLive={() => setSeason(LIVE_SEASON)} /> : null}
+
       <CompanyHero row={row} onExploreStudents={openStudents} onViewJobs={openJobs} />
 
       <CompanyKpis row={row} />

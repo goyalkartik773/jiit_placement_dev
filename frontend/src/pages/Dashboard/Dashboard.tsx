@@ -13,6 +13,8 @@ import { Pill } from '../../components/ui/Pill/Pill';
 import { StatCard } from '../../components/ui/StatCard/StatCard';
 import { disclosedPackage, usePlacementSummary } from '../../hooks/usePlacementSummary';
 import type { BranchTotal } from '../../hooks/usePlacementSummary';
+import { ArchivedNote } from '../../season/SeasonLabels';
+import { useSeason, LIVE_SEASON } from '../../season/SeasonProvider';
 import { formatDate, formatLpa, lpaFigure } from '../../utils/format';
 import type { CompanyRow } from '../../types/dashboard.types';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -127,6 +129,7 @@ function donutSegments(branchTotals: BranchTotal[], studentsPlaced: number) {
 export function Dashboard() {
   useDocumentTitle('Dashboard');
   const { summary, loading, error, reload } = usePlacementSummary();
+  const { isHistorical, label: seasonLabel, setSeason } = useSeason();
 
   if (error && !summary) {
     return (
@@ -188,6 +191,10 @@ export function Dashboard() {
           session label lives in the banner, so it is stated once. */}
       <PageHeader title="Placement Dashboard" />
 
+      {/* The archive says so in words before a single figure is read — a
+          frozen snapshot must never pass for the live feed. */}
+      {isHistorical ? <ArchivedNote onSwitchToLive={() => setSeason(LIVE_SEASON)} /> : null}
+
       {/* ---------------------------------------------------------------- */}
       {/* THE FOCAL POINT. The product identity, promoted from a muted line  */}
       {/* under the title to a hero in its own right — it used to compete     */}
@@ -201,7 +208,7 @@ export function Dashboard() {
       {/* ---------------------------------------------------------------- */}
       <section className="dash-banner" aria-labelledby="dash-banner-title">
         <div className="dash-banner__body">
-          <p className="dash-banner__eyebrow">Placement Cell · Session 2026–27</p>
+          <p className="dash-banner__eyebrow">Placement Cell · Session {seasonLabel}</p>
           {/* A hairline that a soft highlight travels along on a slow loop.
               It states nothing and claims no timestamp — it exists purely so
               the block reads as a surface something is arriving on, rather
@@ -219,12 +226,23 @@ export function Dashboard() {
             "last updated" this component could print honestly — and a
             fabricated one would be the one thing on this page that lies.
             The indicator instead says what is true and shows it: the dot
-            pings, the rail sweeps, and the source is named. */}
-        <p className="dash-banner__live">
+            pings, the rail sweeps, and the source is named. On the archive
+            it says the opposite of "live": a frozen snapshot that is NOT
+            pulling anything. */}
+        <p className={isHistorical ? 'dash-banner__live is-archived' : 'dash-banner__live'}>
           <span className="dash-banner__live-dot" aria-hidden="true" />
           <span className="dash-banner__live-text">
-            <span className="dash-banner__live-label">Live feed</span>
-            <span className="dash-banner__live-sub">Pulling new placements</span>
+            {isHistorical ? (
+              <>
+                <span className="dash-banner__live-label">Archived snapshot</span>
+                <span className="dash-banner__live-sub">Final {seasonLabel} figures</span>
+              </>
+            ) : (
+              <>
+                <span className="dash-banner__live-label">Live feed</span>
+                <span className="dash-banner__live-sub">Pulling new placements</span>
+              </>
+            )}
           </span>
         </p>
       </section>
@@ -434,32 +452,38 @@ export function Dashboard() {
       {/* heads up top, rupees here, and no bar chart sharing a row with     */}
       {/* another chart on a different scale.                                */}
       {/* ---------------------------------------------------------------- */}
-      <Card as="section" className="dash-panel" ariaLabel="Placements by package band">
-        <h2 className="dash-panel__title">Placements by package band</h2>
-        <p className="dash-panel__sub">Students placed, grouped by the package of their best offer.</p>
-        <ul className="dash-bars">
-          {summary.bands.map((band, index) => (
-            <BarRow
-              key={band.label}
-              label={band.label}
-              value={band.students.toLocaleString()}
-              pct={Math.round((band.students / maxBand) * 100)}
-              /* Ascending ramp: the four bands step teal → accent → indigo →
-                 green as the package rises, so a colour alone locates a bar
-                 on the scale. Green is the same green as the "Highest
-                 package" tile — the top band and the record are the idea. */
-              tone={(['teal', 'accent', 'indigo', 'green'] as const)[index] ?? 'accent'}
-            />
-          ))}
-        </ul>
-        {summary.undisclosedStudents > 0 ? (
-          <p className="dash-panel__foot">
-            {summary.undisclosedStudents.toLocaleString()} placed{' '}
-            {summary.undisclosedStudents === 1 ? 'student sits' : 'students sit'} with no disclosed package and are
-            not counted in a band.
-          </p>
-        ) : null}
-      </Card>
+      {/* The package bands keep the full-width money treatment below. On the
+          ARCHIVE this panel is dropped rather than faked: a band breakdown
+          cannot be drawn at the authoritative 734-student headline without
+          inventing data, so it is absent instead of contradictory. */}
+      {summary.bands.length > 0 ? (
+        <Card as="section" className="dash-panel" ariaLabel="Placements by package band">
+          <h2 className="dash-panel__title">Placements by package band</h2>
+          <p className="dash-panel__sub">Students placed, grouped by the package of their best offer.</p>
+          <ul className="dash-bars">
+            {summary.bands.map((band, index) => (
+              <BarRow
+                key={band.label}
+                label={band.label}
+                value={band.students.toLocaleString()}
+                pct={Math.round((band.students / maxBand) * 100)}
+                /* Ascending ramp: the four bands step teal → accent → indigo →
+                   green as the package rises, so a colour alone locates a bar
+                   on the scale. Green is the same green as the "Highest
+                   package" tile — the top band and the record are the idea. */
+                tone={(['teal', 'accent', 'indigo', 'green'] as const)[index] ?? 'accent'}
+              />
+            ))}
+          </ul>
+          {summary.undisclosedStudents > 0 ? (
+            <p className="dash-panel__foot">
+              {summary.undisclosedStudents.toLocaleString()} placed{' '}
+              {summary.undisclosedStudents === 1 ? 'student sits' : 'students sit'} with no disclosed package and are
+              not counted in a band.
+            </p>
+          ) : null}
+        </Card>
+      ) : null}
 
       {/* ---------------------------------------------------------------- */}
       {/* Highlight strip — recently placed + top offers                   */}
@@ -512,15 +536,32 @@ export function Dashboard() {
 
       {/* Footnote in plain words: it exists to stop the two counts on this
           page from being read as each other, so it says what each one counts
-          and where it came from rather than describing the query. */}
+          and where it came from rather than describing the query. The archive
+          gets its own wording because its headline and its detail feed are
+          genuinely two different populations — the source documents that, so
+          the page does too rather than papering over it. */}
       <p className="dash-footnote">
-        Students placed counts a student once, even when they hold offers from more than one company —{' '}
-        {summary.studentsPlaced.toLocaleString()} students hold {summary.offersPlaced.toLocaleString()} offers in
-        total. The branch split counts each student in their own branch. The package bands, the average and the
-        highest package use each student&apos;s best offer, and a student whose offers name no figure is left out of
-        those three rather than counted as zero. Top 5 companies and Recently placed come from the company-wise feed
-        behind the <Link to="/placements">Company-Wise screen</Link>. Head to{' '}
-        <Link to="/email-notices">Email Notices</Link> for the source emails.
+        {isHistorical ? (
+          <>
+            Headline figures are the official {seasonLabel} season summary —{' '}
+            {summary.studentsPlaced.toLocaleString()} students placed holding {summary.offersPlaced.toLocaleString()}{' '}
+            offers — and the branch split is the snapshot&apos;s own per-branch count, which adds up to that same total.
+            Top offers come from the detailed placement list behind the{' '}
+            <Link to="/placements">Company-Wise screen</Link>. Package bands and offer dates are not part of the
+            archived summary, so they are left off rather than estimated. Head to{' '}
+            <Link to="/email-notices">Email Notices</Link> for the source emails.
+          </>
+        ) : (
+          <>
+            Students placed counts a student once, even when they hold offers from more than one company —{' '}
+            {summary.studentsPlaced.toLocaleString()} students hold {summary.offersPlaced.toLocaleString()} offers in
+            total. The branch split counts each student in their own branch. The package bands, the average and the
+            highest package use each student&apos;s best offer, and a student whose offers name no figure is left out of
+            those three rather than counted as zero. Top 5 companies and Recently placed come from the company-wise feed
+            behind the <Link to="/placements">Company-Wise screen</Link>. Head to{' '}
+            <Link to="/email-notices">Email Notices</Link> for the source emails.
+          </>
+        )}
       </p>
     </div>
   );

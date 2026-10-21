@@ -150,3 +150,13 @@ export function useSeason(): SeasonContextValue {
   if (!context) throw new Error('useSeason must be used inside <SeasonProvider>');
   return context;
 }
+
+/**
+ * The `PageHeader` eyebrow for the current season ("Placement Cell · Session
+ * 2026–27" live, "…2025–26" archived). Replaces the hardcoded `SESSION_EYEBROW`
+ * const so a header can never announce the wrong session after a switch.
+ */
+export function useSessionEyebrow(): string {
+  const { label } = useSeason();
+  return `Placement Cell · Session ${label}`;
+}

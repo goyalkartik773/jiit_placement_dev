@@ -11,6 +11,8 @@ import { Pagination } from '../../components/jobs/Pagination/Pagination';
 import { CompanyCard } from '../../components/placements/CompanyCard/CompanyCard';
 import { BranchStats } from '../../components/placements/BranchStats/BranchStats';
 import { Card } from '../../components/ui/Card/Card';
+import { ArchivedNote } from '../../season/SeasonLabels';
+import { LIVE_SEASON, useSeason } from '../../season/SeasonProvider';
 import type { CompanyRow } from '../../types/dashboard.types';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import './Placements.scss';
@@ -26,6 +28,7 @@ type SortKey = 'placed' | 'name';
  */
 export function Placements() {
   useDocumentTitle('Placements');
+  const { isHistorical, setSeason } = useSeason();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState('');
@@ -99,6 +102,9 @@ export function Placements() {
           </p>
         </div>
       </section>
+
+      {/* The archive says so in words before a single figure is read. */}
+      {isHistorical ? <ArchivedNote onSwitchToLive={() => setSeason(LIVE_SEASON)} /> : null}
 
       {/* ----- Summary strip (summed over the loaded rows only) ----- */}
       <Card as="section" className="placements-page__stats" ariaLabel="Placement summary">

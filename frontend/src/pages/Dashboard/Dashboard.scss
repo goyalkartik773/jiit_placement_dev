@@ -195,6 +195,17 @@
     color: #8b95a9;
   }
 
+  // The archive is the opposite of "live": a frozen snapshot that is pulling
+  // nothing. The dot goes amber and — crucially — STOPS pinging, because a
+  // radar ring would claim a freshness this data does not have.
+  &__live.is-archived &__live-dot {
+    background: var(--amber, #b9750c);
+
+    &::after {
+      display: none;
+    }
+  }
+
   // Below lg the banner is too narrow for the eyebrow and the status to sit
   // on one line without crowding, so the status returns to flow. It is the
   // last element in the DOM for exactly this reason: in flow it lands below
