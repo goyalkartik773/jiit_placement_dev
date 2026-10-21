@@ -20,8 +20,18 @@ touches the live 2026-27 tables: the importer writes only `hist.*`, and every li
   - `POST /api/admin/hist/import` (admin JWT) — body
     `{"sourcePath": "<server-local folder with csv/ and raw/>", "seasonId": "202526"}`
   - `GET  /api/admin/hist/imports` (admin JWT) — audit trail
-  - `GET  /api/placements/hist/overview|company-wise|branch-stats|companies/{company}/placed-students`
-    (public, `?season=202526`)
+  - `GET  /api/placements/hist/overview?season=202526` (public) — the ONLY
+    endpoint for the authoritative season headline (734 placed / 946 offers);
+    the live season has no equivalent, so this is historical-only by design.
+
+The other historical reads are season-scoped on the regular placement
+endpoints (see `migration_hist_season_api.sql` + `PlacementController`), which
+take an optional `season` query param and return the SAME envelope as live:
+  - `GET /api/placements/company-wise?season=202526`
+  - `GET /api/placements/students?season=202526`
+  - `GET /api/placements/branch-stats?season=202526`
+  - `GET /api/placements/companies/{company}/placed-students?season=202526`
+Absent season or `202627` = live (unchanged); any other value = 400.
 
 ## Expected 2025-26 numbers (source snapshot 2026-10-20)
 
@@ -38,18 +48,24 @@ documenting this.
    `pg_dump -Fc -f /home/ubuntu/backup/jiit_placement_pre_hist_YYYYMMDD.dump jiit_placement`
 2. **Apply the migration** (safe to re-run):
    `cd /home/ubuntu/jiit_placement_alerts && docker compose exec -T db psql -U postgres -d jiit_placement -f - < backend/SQL/migration_hist_202526.sql`
-3. **Transfer the snapshot** to the EC2 host (server-local path required by the API).
-4. **Import**: `POST /api/admin/hist/import` with an admin JWT
+3. **Apply the season-API migration** (safe to re-run; adds the same-shape
+   `fn_api_hist_*` read functions the `?season=` endpoints call — live tables
+   untouched):
+   `cd /home/ubuntu/jiit_placement_alerts && docker compose exec -T db psql -U postgres -d jiit_placement -f - < backend/SQL/migration_hist_season_api.sql`
+4. **Transfer the snapshot** to the EC2 host (server-local path required by the API).
+5. **Import**: `POST /api/admin/hist/import` with an admin JWT
    (`POST /api/admin/login` first). The call is synchronous; retrying is safe —
    the whole run is one transaction, and a re-run replaces the season's rows.
-5. **Verify**:
+6. **Verify**:
    - `GET /api/admin/hist/imports` → latest row `SUCCESS`, counts as above,
      `validation` all `true`.
    - `SELECT public.fn_hist_overview_v1('202526');` → `status: SUCCESS`, headline 734/946.
-   - Live invariance: `jobs`, `offers`, `job_placed_students`, `offer_students`,
-     `companies` counts unchanged from the pre-import backup snapshot.
-6. **Rollback** (historical data only, never touches live tables):
-   `DROP SCHEMA hist CASCADE;` — the four `fn_hist_*` functions drop with it.
+   - `GET /api/placements/company-wise?season=202526` → same envelope, archived
+     rows; `?season=202627` and a no-season call stay identical to the
+     pre-change live baseline.
+7. **Rollback** (historical data only, never touches live tables):
+   drop the `public.fn_api_hist_*` functions, then `DROP SCHEMA hist CASCADE;`
+   (the live `fn_api_*` functions and all live tables are untouched).
 
 ## Notes
 
