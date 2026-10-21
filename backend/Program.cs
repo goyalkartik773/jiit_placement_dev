@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using JIITPlacement.Models.App_Code;
 using JIITPlacement.Models;
 using JIITPlacement.Services;
+using JIITPlacement.Services.Historical;
 using JIITPlacement.Services.WorkerHosts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -171,6 +172,11 @@ builder.Services.AddHostedService<WorkerRuntimeHostedService>();
 
 // Admin job deletion (records first, then the stored documents on disk)
 builder.Services.AddScoped<IJobCleanupService, JobCleanupService>();
+
+// Historical placement seasons (2025-26 archived snapshot, isolated `hist` schema).
+// The importer writes ONLY to hist.* -- the live 2026-27 tables and their
+// Gmail/IMAP + Superset ingestion are never read or written by it.
+builder.Services.AddScoped<IHistoricalImportService, HistoricalImportService>();
 
 // Gmail integration services
 builder.Services.AddScoped<IGmailService, GmailSyncService>();
