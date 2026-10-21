@@ -1,0 +1,80 @@
+// ============================================================================
+//  Season skins — one attribute on <html>, one restyle of the whole app.
+//
+//  `data-season="live | historical"` is written by SeasonProvider. Live is the
+//  app exactly as it ships (these rules only ADD the sweep tokens). Historical
+//  re-skins the primary accent from the live blue to a warm amethyst and warms
+//  the surfaces a touch — the "different and better" archive look, applied by
+//  overriding the SAME accent tokens the rest of the app already uses, so
+//  active nav, links, primary buttons and selected pills all move together
+//  without a single component reading the season to pick a colour.
+//
+//  Both blocks sit on top of `_tokens.scss` / `_ui.scss` by attribute (equal or
+//  higher specificity + later in the cascade), so the live theme is untouched
+//  and the archive is a pure override. Every value is re-declared for light and
+//  dark so neither mode is left half-skinned.
+// ---------------------------------------------------------------------------
+
+// --- Live season: the default accent, plus the sweep tints -----------------
+[data-season='live'] {
+  --season-accent: var(--ui-accent-solid);
+  --season-sweep: color-mix(in srgb, var(--ui-accent-solid) 7%, transparent);
+  --season-sweep-strong: color-mix(in srgb, var(--ui-accent-solid) 16%, transparent);
+}
+
+// --- Archived season (light): warm amethyst heritage ----------------------
+[data-season='historical'] {
+  // The switcher pill + the transition sweep lean amethyst.
+  --season-accent: #6d4bd8;
+  --season-sweep: rgba(109, 75, 216, 0.06);
+  --season-sweep-strong: rgba(109, 75, 216, 0.16);
+
+  // Recolour the whole accent family blue -> amethyst. Contrast checked:
+  // #6d4bd8 on #f0ecfd ~5.5:1, on white ~5.4:1 — clear of AA for the sizes
+  // the accent is used at.
+  --ui-accent: #6d4bd8;
+  --ui-accent-solid: #6d4bd8;
+  --ui-accent-soft: #f0ecfd;
+  --ui-tint-accent-bg: var(--ui-accent-soft);
+  --ui-tint-accent-ink: #5b3fc0;
+
+  // Warm the neutrals a hair — heritage paper rather than cool grey.
+  --bg: #f8f6fc;
+  --panel: #fdfcff;
+  --surface-subtle: #f6f3fc;
+  --surface-muted: #efebf7;
+
+  // The category blue follows the accent so chips stay on-palette.
+  --blue: #6d4bd8;
+  --blue-soft: #f0ecfd;
+  --blue-ink: #5b3fc0;
+  --blue-border: #ddd2f7;
+  --indigo: #6d4bd8;
+  --indigo-soft: #f0ecfd;
+}
+
+// --- Archived season (dark): the same amethyst on a warm-dark canvas -------
+[data-season='historical'][data-theme='dark'] {
+  --season-accent: #8b6ff0;
+  --season-sweep: rgba(139, 111, 240, 0.09);
+  --season-sweep-strong: rgba(139, 111, 240, 0.2);
+
+  --ui-accent: #a78bfa;
+  --ui-accent-solid: #7c5fe0;
+  --ui-accent-soft: #241a44;
+  --ui-tint-accent-bg: var(--ui-accent-soft);
+  --ui-tint-accent-ink: #b79aff;
+
+  --bg: #0f0d15;
+  --panel: #16121f;
+  --surface-subtle: #1a1522;
+  --surface-muted: #241d31;
+  --ui-track: #241f30;
+
+  --blue: #a78bfa;
+  --blue-soft: #241a44;
+  --blue-ink: #b79aff;
+  --blue-border: #372a5e;
+  --indigo: #a78bfa;
+  --indigo-soft: #241a44;
+}

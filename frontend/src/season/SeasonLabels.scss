@@ -1,0 +1,127 @@
+@use '../styles/variables' as *;
+@use '../styles/mixins' as *;
+
+// ============================================================================
+//  Season labels — the compact header chip and the archive banner.
+//
+//  Live is a calm green dot; the archive is a warm amber, the same "this is a
+//  frozen record" language the notices palette already uses. Both states carry
+//  a dot AND a word, so the label is never colour-only.
+// ============================================================================
+
+.season-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: $radius-pill;
+  font-size: 11px;
+  font-weight: $fw-semibold;
+  letter-spacing: 0.2px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+
+  &__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  &__tag {
+    font-weight: $fw-bold;
+  }
+
+  &__sep {
+    opacity: 0.5;
+  }
+
+  &.is-live {
+    color: var(--green-ink, #0f7a56);
+    background: var(--green-soft, #e9f8ef);
+    border-color: var(--green-border, #bde7d0);
+
+    .season-badge__dot {
+      background: var(--green, #1b9e5a);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--green, #1b9e5a) 18%, transparent);
+    }
+  }
+
+  &.is-archived {
+    color: var(--amber-ink, #8a5a08);
+    background: var(--amber-soft, #fdf3e2);
+    border-color: var(--amber-border, #f1ddb9);
+
+    .season-badge__dot {
+      background: var(--amber, #b9750c);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+//  Archive banner — one quiet strip above the data.
+// ---------------------------------------------------------------------------
+.archived-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 18px;
+  border-radius: $radius-lg;
+  background: var(--amber-soft, #fdf3e2);
+  border: 1px solid var(--amber-border, #f1ddb9);
+
+  &__icon {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--amber-ink, #8a5a08);
+  }
+
+  &__text {
+    flex: 1;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-2, #2f333b);
+
+    strong {
+      color: var(--amber-ink, #8a5a08);
+      font-weight: $fw-bold;
+    }
+  }
+
+  &__action {
+    @include flex-center;
+    gap: 5px;
+    flex-shrink: 0;
+    align-self: center;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: $fw-semibold;
+    color: var(--amber-ink, #8a5a08);
+    background: transparent;
+    border: 1px solid var(--amber-border, #f1ddb9);
+    border-radius: $radius-pill;
+    cursor: pointer;
+    transition: background $transition-fast, color $transition-fast;
+
+    &:hover {
+      background: color-mix(in srgb, var(--amber, #b9750c) 12%, transparent);
+    }
+
+    &:focus-visible {
+      @include focus-ring(2px);
+    }
+  }
+}
+
+@include down('sm') {
+  .archived-note {
+    flex-wrap: wrap;
+
+    &__action {
+      margin-left: 26px;
+    }
+  }
+}

@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { BrandMark } from '../../common/BrandMark/BrandMark';
 import { Icon, type IconName } from '../../common/Icon/Icon';
+import { SeasonSwitcher } from '../../../season/SeasonSwitcher';
+import { useSeason } from '../../../season/SeasonProvider';
 import { ThemeToggle } from '../../../theme/ThemeToggle';
 import './ClientSidebar.scss';
 
@@ -79,6 +81,7 @@ interface ClientSidebarProps {
  */
 export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
   const { pathname } = useLocation();
+  const { label: seasonLabel } = useSeason();
   const navRef = useRef<HTMLElement>(null);
 
   // A drawer must never outlive the navigation that opened it.
@@ -198,13 +201,14 @@ export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
         })}
       </div>
 
-      {/* Footer = the settings shelf: appearance first, session note last.
-          Exactly where the products this rail imitates put it — at the end of
-          the navigation, never inline with it, because appearance is a
-          preference and not a destination. */}
+      {/* Footer = the settings shelf: season first, appearance next, session
+          note last. Exactly where the products this rail imitates put it — at
+          the end of the navigation, never inline with it, because the season
+          and the appearance are lenses you look through, not destinations. */}
       <div className="client-nav__foot">
+        <SeasonSwitcher />
         <ThemeToggle />
-        <p className="client-nav__session">Placement cell · session 2026–27</p>
+        <p className="client-nav__session">Placement cell · session {seasonLabel}</p>
       </div>
     </nav>
   );
