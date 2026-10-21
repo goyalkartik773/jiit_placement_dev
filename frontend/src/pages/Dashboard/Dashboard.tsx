@@ -548,8 +548,8 @@ export function Dashboard() {
             offers — and the branch split is the snapshot&apos;s own per-branch count, which adds up to that same total.
             Top offers come from the detailed placement list behind the{' '}
             <Link to="/placements">Company-Wise screen</Link>. Package bands and offer dates are not part of the
-            archived summary, so they are left off rather than estimated. Head to{' '}
-            <Link to="/email-notices">Email Notices</Link> for the source emails.
+            archived summary, so they are left off rather than estimated. The archived season has no mailbox or Superset
+            feed behind it, so the Email and Superset notices screens are live-only.
           </>
         ) : (
           <>

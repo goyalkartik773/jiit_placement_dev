@@ -2,44 +2,42 @@
 @use '../styles/mixins' as *;
 
 // ============================================================================
-//  Season selector — a two-way segmented control with a SLIDING PILL.
+//  Season selector — a two-way segmented control with a SLIDING PILL, docked
+//  at the TOP-RIGHT of the shell.
 //
-//  The appearance toggle proved the segmented-radiogroup shape; this takes it
-//  one step further because a season switch is a bigger, more felt gesture than
-//  a theme pick. Instead of filling the chosen segment in place, a single pill
-//  glides between the two options on a transform, so the eye follows the change
-//  and the control feels physical — the "impressive" beat the switch deserves.
+//  A season switch is a bigger, more felt gesture than a theme pick, so instead
+//  of filling the chosen segment in place, a single pill glides between the two
+//  options on a transform — the eye follows the change and the control feels
+//  physical, the "impressive" beat the user asked for.
 //
 //  The pill colour is `--season-accent`, which _season.scss points at the live
 //  accent for 2026–27 and at a warm amethyst for the archived 2025–26, so the
 //  switcher itself announces which season is active.
 // ============================================================================
 
-.season-switcher {
-  &__label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 5px;
-    font-size: 10.5px;
-    font-weight: $fw-bold;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
-    // Muted, not faint: a 10.5px caption has to stay readable — it is the only
-    // thing naming what the two segments choose.
-    color: var(--ui-muted);
-  }
+// The fixed top-right host. It sits on the same row as the sticky top bar (56px
+// + safe-area), to the right of the content. z-index clears the bar's 30 so it
+// reads as part of the bar, but stays under the nav scrim (35) so an open mobile
+// drawer correctly covers it.
+.season-dock {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  right: 16px;
+  z-index: 32;
+}
 
-  &__group {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 3px;
-    padding: 3px;
-    background: var(--ui-track);
-    border: 1px solid var(--ui-border-soft);
-    border-radius: $radius-pill;
-  }
+.season-switcher {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  background: var(--ui-track);
+  border: 1px solid var(--ui-border-soft);
+  border-radius: $radius-pill;
+  // A whisper of shadow so the docked control lifts off the page rather than
+  // floating as a flat, weightless chip.
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 
   // The gliding pill. Transform-only so it rides the compositor. `--season-index`
   // is 0 or 1 (set inline from the active option); the distance it travels is one
@@ -54,7 +52,7 @@
     background: var(--season-accent, var(--ui-accent-solid));
     // A faint inner gloss so the pill reads as a raised, lit chip rather than a
     // flat swatch — the detail that separates a good switcher from a plain one.
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
     transform: translateX(calc(var(--season-index, 0) * (100% + 3px)));
     transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), background 300ms ease;
     will-change: transform;
@@ -78,7 +76,7 @@
     gap: 6px;
     min-width: 0;
     height: 38px;
-    padding: 0 6px;
+    padding: 0 10px;
     font-family: inherit;
     background: transparent;
     border: 0;
@@ -141,51 +139,25 @@
   }
 }
 
-// Phone: below `md` the rail is a DRAWER with room for words and a 44px thumb
-// floor — the season shelf there is a real setting, not rail chrome.
+// Phone: nudge the dock inward and give the segments a taller thumb floor — the
+// switch is now a primary control, not buried rail chrome.
 @include down('md') {
+  .season-dock {
+    right: 10px;
+  }
+
   .season-switcher {
     &__option {
-      height: 46px;
+      height: 42px;
+      padding: 0 8px;
     }
 
     &__year {
-      font-size: 13px;
+      font-size: 11px;
     }
 
     &__status {
-      font-size: 10px;
-    }
-
-    &__label {
-      font-size: 11.5px;
-      margin-bottom: 8px;
-    }
-  }
-}
-
-// The rail collapses to ICONS between `md` and `lg`. Two side-by-side "2026–27"
-// segments cannot fit a ~76px rail, so — exactly like the appearance toggle —
-// the switcher sheds its text (keeping it VISUALLY hidden so the buttons keep
-// their names) and keeps two icon segments with the pill still gliding between
-// them. The zap / archive glyphs carry the meaning once the words are gone.
-@include down('lg') {
-  @include up('md') {
-    .season-switcher {
-      &__label {
-        @include visually-hidden;
-        justify-content: center;
-        margin-bottom: 5px;
-      }
-
-      &__text {
-        @include visually-hidden;
-      }
-
-      &__option {
-        height: 30px;
-        padding: 0;
-      }
+      font-size: 8.5px;
     }
   }
 }

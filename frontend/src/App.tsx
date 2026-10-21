@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/common/Toast/Toast';
 import { AdminShell } from './components/layout/AdminShell/AdminShell';
 import { MainLayout } from './components/layout/MainLayout/MainLayout';
+import { LiveSeasonOnly } from './season/LiveSeasonOnly';
 import { SeasonProvider } from './season/SeasonProvider';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { Admin } from './pages/Admin/Admin';
@@ -56,35 +57,48 @@ export default function App() {
     // layer and both shells render inside it, so a toast or a dialog raised
     // from either shell still resolves `data-theme` from <html> and never
     // outlives the theme. It owns no routing and no fetches.
+    //
+    // SeasonProvider sits INSIDE BrowserRouter (but wrapping Routes) because
+    // the top-right SeasonDock reads the route to hide itself on the admin
+    // console — everything inside Routes can still `useSeason`.
     <ThemeProvider>
-      <SeasonProvider>
-        <ToastProvider>
-          <BrowserRouter>
-          <Routes>
-            <Route element={<AdminShell />}>
-              <Route path="/admin" element={<Admin />} />
-              {/* The console's one sibling screen. Same shell, same JWT gate —
-                  the page renders the admin sign-in itself, and every
-                  `/api/admin/analytics/*` call is [Authorize] server-side. */}
-              <Route path="/admin/analytics" element={<AdminAnalytics />} />
-            </Route>
-            <Route element={<MainLayout />}>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/analytics" element={<Analytics />} />
-              <Route path="/jobs" element={<Jobs />} />
-              <Route path="/eligibility" element={<Eligibility />} />
-              <Route path="/jobs/:jobId" element={<JobDetails />} />
-              <Route path="/placements" element={<Placements />} />
-              <Route path="/placements/:company" element={<CompanyPlacement />} />
-              <Route path="/students" element={<StudentSearch />} />
-              <Route path="/email-notices" element={<EmailNotices />} />
-              <Route path="/superset-notices" element={<SupersetNotices />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Routes>
+      <ToastProvider>
+        <BrowserRouter>
+          <SeasonProvider>
+            <Routes>
+              <Route element={<AdminShell />}>
+                <Route path="/admin" element={<Admin />} />
+                {/* The console's one sibling screen. Same shell, same JWT gate —
+                    the page renders the admin sign-in itself, and every
+                    `/api/admin/analytics/*` call is [Authorize] server-side. */}
+                <Route path="/admin/analytics" element={<AdminAnalytics />} />
+              </Route>
+              <Route element={<MainLayout />}>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/analytics" element={<Analytics />} />
+                <Route path="/jobs" element={<Jobs />} />
+                <Route path="/eligibility" element={<Eligibility />} />
+                <Route path="/jobs/:jobId" element={<JobDetails />} />
+                <Route path="/placements" element={<Placements />} />
+                <Route path="/placements/:company" element={<CompanyPlacement />} />
+                <Route path="/students" element={<StudentSearch />} />
+                {/* Live-only: the archived 2025–26 snapshot has no mailbox or
+                    Superset feed behind it, so these are omitted from the
+                    archive — the nav hides them and a direct URL redirects. */}
+                <Route
+                  path="/email-notices"
+                  element={<LiveSeasonOnly><EmailNotices /></LiveSeasonOnly>}
+                />
+                <Route
+                  path="/superset-notices"
+                  element={<LiveSeasonOnly><SupersetNotices /></LiveSeasonOnly>}
+                />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Routes>
+          </SeasonProvider>
         </BrowserRouter>
-        </ToastProvider>
-      </SeasonProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

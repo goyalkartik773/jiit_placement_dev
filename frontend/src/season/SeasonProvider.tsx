@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { HISTORICAL_SEASON, LIVE_SEASON, type SeasonId } from './seasonConstants';
+import { SeasonDock } from './SeasonDock';
 import { SeasonTransition } from './SeasonTransition';
 
 export { HISTORICAL_SEASON, LIVE_SEASON, type SeasonId };
@@ -140,6 +141,11 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
   return (
     <SeasonContext.Provider value={value}>
       {children}
+      {/* The top-right dock (and the sweep overlay below) render here so the
+          whole app gets them from one place. SeasonDock reads the route to hide
+          itself on the admin console, so this provider MUST sit inside
+          <BrowserRouter> (see App.tsx). */}
+      <SeasonDock />
       <SeasonTransition active={switching} />
     </SeasonContext.Provider>
   );

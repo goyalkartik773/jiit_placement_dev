@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { BrandMark } from '../../common/BrandMark/BrandMark';
 import { Icon, type IconName } from '../../common/Icon/Icon';
-import { SeasonSwitcher } from '../../../season/SeasonSwitcher';
 import { useSeason } from '../../../season/SeasonProvider';
 import { ThemeToggle } from '../../../theme/ThemeToggle';
 import './ClientSidebar.scss';
@@ -81,7 +80,7 @@ interface ClientSidebarProps {
  */
 export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
   const { pathname } = useLocation();
-  const { label: seasonLabel } = useSeason();
+  const { label: seasonLabel, isHistorical } = useSeason();
   const navRef = useRef<HTMLElement>(null);
 
   // A drawer must never outlive the navigation that opened it.
@@ -172,7 +171,10 @@ export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
       </div>
 
       <div className="client-nav__groups">
-        {NAV_GROUPS.map((group) => {
+        {/* The "Signals" group (Email + Superset notices) is a LIVE-only view:
+            the archived 2025–26 snapshot has no mailbox or Superset feed behind
+            it, so rather than two dead links the whole group is omitted. */}
+        {NAV_GROUPS.filter((group) => !(isHistorical && group.label === 'Signals')).map((group) => {
           const labelId = `nav-group-${group.label.toLowerCase().replace(/\s+/g, '-')}`;
           return (
             <div className="client-nav__group" key={group.label}>
@@ -201,12 +203,11 @@ export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
         })}
       </div>
 
-      {/* Footer = the settings shelf: season first, appearance next, session
-          note last. Exactly where the products this rail imitates put it — at
-          the end of the navigation, never inline with it, because the season
-          and the appearance are lenses you look through, not destinations. */}
+      {/* Footer = the settings shelf: appearance first, session note last. The
+          season switch moved to the top-right of the shell (SeasonDock) — a
+          season/workspace switch needs to be visible on every screen, not
+          buried at the end of the rail. */}
       <div className="client-nav__foot">
-        <SeasonSwitcher />
         <ThemeToggle />
         <p className="client-nav__session">Placement cell · session {seasonLabel}</p>
       </div>
