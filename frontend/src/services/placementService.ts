@@ -1,4 +1,5 @@
 import { getJson } from './apiClient';
+import { LIVE_SEASON, type SeasonId } from '../season/seasonConstants';
 import type { ApiEnvelope } from '../types/job.types';
 import type {
   BranchStat,
@@ -58,6 +59,16 @@ function toPositiveInt(value: unknown, fallback: number): number {
  * (sorted server-side by placed students DESC, then company ASC).
  * Defensive against null/missing API fields.
  */
+/**
+ * Attach `season` only for the ARCHIVED season. A live request (or none at all)
+ * stays byte-for-byte what it was before seasons existed — the backend treats an
+ * absent season as live — so the live path is provably unchanged and matches the
+ * pre-change baseline rather than merely returning the same data.
+ */
+function withSeason(query: URLSearchParams, season?: SeasonId | string): void {
+  if (season && season !== LIVE_SEASON) query.set('season', season);
+}
+
 export async function fetchCompanyPlacements(
   params: CompanyWiseParams = {},
   signal?: AbortSignal,
@@ -69,6 +80,7 @@ export async function fetchCompanyPlacements(
   query.set('page', String(page));
   query.set('pageSize', String(pageSize));
   if (params.search?.trim()) query.set('search', params.search.trim());
+  withSeason(query, params.season);
 
   const envelope = await getJson<ApiEnvelope<CompanyWiseListData>>(
     `/api/placements/company-wise?${query.toString()}`,
@@ -128,6 +140,8 @@ export interface StudentSearchParams {
   pageSize?: number;
   /** Free text: student name, roll number, email or company (server-side). */
   search?: string;
+  /** Placement season — omitted for live so the live request is unchanged. */
+  season?: SeasonId | string;
 }
 
 /**
@@ -147,6 +161,7 @@ export async function fetchStudentSearch(
   query.set('page', String(page));
   query.set('pageSize', String(pageSize));
   if (params.search?.trim()) query.set('search', params.search.trim());
+  withSeason(query, params.season);
 
   const envelope = await getJson<ApiEnvelope<StudentSearchListData>>(
     `/api/placements/students?${query.toString()}`,
@@ -362,30 +377,42 @@ function toDailyPoint(value: unknown): BranchTimelineDayPoint | null {
  * every normaliser before a single figure could be printed. Same 60-second
  * window as the company feed: come back inside a minute and the page is
  * already painted with data rather than a skeleton.
+ *
+ * Keyed by season: the live and archived payloads are DIFFERENT data, so they
+ * must never share a slot — switching seasons must always refetch, never serve
+ * the other season's cached block.
  */
-let branchStatsCache: { value: BranchStatsData; at: number } | null = null;
+const branchStatsCache = new Map<string, { value: BranchStatsData; at: number }>();
 const BRANCH_STATS_TTL_MS = 60_000;
 
 /**
- * Fetches the branch-wise statistics block for the graduating batch.
+ * Fetches the branch-wise statistics block for a season (live by default).
  * Normalises every field defensively: the section must render honest zeroes
  * and em-dashes rather than "undefined" if the payload is ever incomplete.
  */
-export async function fetchBranchStats(signal?: AbortSignal): Promise<BranchStatsData> {
-  if (branchStatsCache && Date.now() - branchStatsCache.at < BRANCH_STATS_TTL_MS) {
-    return branchStatsCache.value;
+export async function fetchBranchStats(season?: string, signal?: AbortSignal): Promise<BranchStatsData> {
+  const key = season || LIVE_SEASON;
+  const hit = branchStatsCache.get(key);
+  if (hit && Date.now() - hit.at < BRANCH_STATS_TTL_MS) {
+    return hit.value;
   }
 
-  const value = await requestBranchStats(signal);
+  const value = await requestBranchStats(season, signal);
   // Only a COMPLETED read is kept. An abort throws before this line, so the
   // cache stays empty and the next mount tries again instead of serving a
   // half-cancelled payload.
-  branchStatsCache = { value, at: Date.now() };
+  branchStatsCache.set(key, { value, at: Date.now() });
   return value;
 }
 
-async function requestBranchStats(signal?: AbortSignal): Promise<BranchStatsData> {
-  const envelope = await getJson<ApiEnvelope<BranchStatsData>>('/api/placements/branch-stats', { signal });
+async function requestBranchStats(season?: string, signal?: AbortSignal): Promise<BranchStatsData> {
+  const query = new URLSearchParams();
+  withSeason(query, season);
+  const qs = query.toString();
+  const envelope = await getJson<ApiEnvelope<BranchStatsData>>(
+    `/api/placements/branch-stats${qs ? `?${qs}` : ''}`,
+    { signal },
+  );
   const data = envelope.Data;
 
   const branches = (Array.isArray(data?.branches) ? data.branches : [])
@@ -414,5 +441,99 @@ async function requestBranchStats(signal?: AbortSignal): Promise<BranchStatsData
     timeline,
     branchtimeline,
     daily,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Archived-season reads                                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The placed-student roster for ONE company of the ARCHIVED season. The live
+ * roster is keyed by jobId, but the 2025-26 snapshot has no live job postings —
+ * so it is addressed by company name and returns the same { job, placedCount,
+ * students } shape the live dialog already renders (posting/dates/branch fields
+ * are honest nulls).
+ */
+export async function fetchCompanyRoster(
+  company: string,
+  season: string,
+  signal?: AbortSignal,
+): Promise<FetchedPlacedStudents> {
+  const envelope = await getJson<ApiEnvelope<PlacedStudentsData>>(
+    `/api/placements/companies/${encodeURIComponent(company)}/placed-students?season=${encodeURIComponent(season)}`,
+    { signal },
+  );
+
+  const data = envelope.Data;
+  if (!data || !data.job || typeof data.job !== 'object') {
+    throw new Error(envelope.Message || 'Company not found');
+  }
+
+  const students = Array.isArray(data.students) ? data.students.filter((row) => row && typeof row === 'object') : [];
+  const placedCount =
+    typeof data.placedCount === 'number' && Number.isFinite(data.placedCount) ? data.placedCount : students.length;
+
+  return { job: data.job, placedCount, students };
+}
+
+/** The authoritative season headline (placed / offers / companies / packages). */
+export interface SeasonOverview {
+  season: string;
+  label: string;
+  batchYear: number;
+  headline: {
+    placed: number;
+    batchTotal: number;
+    pct: number;
+    avgPackage: number | null;
+    medianPackage: number | null;
+    highestPackage: number | null;
+    totalOffers: number;
+    uniqueStudentsWithOffers: number;
+    companiesTotal: number;
+    companiesWithData: number;
+  } | null;
+}
+
+function toNullable(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * GET /api/placements/hist/overview — the ONLY source of the authoritative
+ * archived-season headline (734 placed / 946 offers). The live season has no
+ * equivalent endpoint, so this is historical-only by design.
+ */
+export async function fetchSeasonOverview(season: string, signal?: AbortSignal): Promise<SeasonOverview> {
+  const envelope = await getJson<ApiEnvelope<Record<string, unknown>>>(
+    `/api/placements/hist/overview?season=${encodeURIComponent(season)}`,
+    { signal },
+  );
+  const data = envelope.Data ?? {};
+
+  const rawHeadline = (data.headline ?? null) as Record<string, unknown> | null;
+  const headline = rawHeadline && typeof rawHeadline === 'object'
+    ? {
+        placed: Number(rawHeadline.placed ?? 0) || 0,
+        batchTotal: Number(rawHeadline.batchTotal ?? 0) || 0,
+        pct: Number(rawHeadline.pct ?? 0) || 0,
+        avgPackage: toNullable(rawHeadline.avgPackage),
+        medianPackage: toNullable(rawHeadline.medianPackage),
+        highestPackage: toNullable(rawHeadline.highestPackage),
+        totalOffers: Number(rawHeadline.totalOffers ?? 0) || 0,
+        uniqueStudentsWithOffers: Number(rawHeadline.uniqueStudentsWithOffers ?? 0) || 0,
+        companiesTotal: Number(rawHeadline.companiesTotal ?? 0) || 0,
+        companiesWithData: Number(rawHeadline.companiesWithData ?? 0) || 0,
+      }
+    : null;
+
+  return {
+    season: typeof data.season === 'string' ? data.season : season,
+    label: typeof data.label === 'string' ? data.label : season,
+    batchYear: Number(data.batchYear ?? 0) || 0,
+    headline,
   };
 }

@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/common/Toast/Toast';
 import { AdminShell } from './components/layout/AdminShell/AdminShell';
 import { MainLayout } from './components/layout/MainLayout/MainLayout';
+import { SeasonProvider } from './season/SeasonProvider';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { Admin } from './pages/Admin/Admin';
 import { AdminAnalytics } from './pages/Admin/AdminAnalytics';
@@ -56,8 +57,9 @@ export default function App() {
     // from either shell still resolves `data-theme` from <html> and never
     // outlives the theme. It owns no routing and no fetches.
     <ThemeProvider>
-      <ToastProvider>
-        <BrowserRouter>
+      <SeasonProvider>
+        <ToastProvider>
+          <BrowserRouter>
           <Routes>
             <Route element={<AdminShell />}>
               <Route path="/admin" element={<Admin />} />
@@ -81,7 +83,8 @@ export default function App() {
             </Route>
           </Routes>
         </BrowserRouter>
-      </ToastProvider>
+        </ToastProvider>
+      </SeasonProvider>
     </ThemeProvider>
   );
 }

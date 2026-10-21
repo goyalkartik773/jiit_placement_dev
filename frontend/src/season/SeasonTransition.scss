@@ -1,0 +1,70 @@
+// ============================================================================
+//  Season switch transition overlay.
+//
+//  A fixed, pointer-events-none layer that plays ONE sweep when the season
+//  changes and then sits invisible. It adds no layout and never intercepts a
+//  click — it exists only so the switch reads as a deliberate gesture.
+// ============================================================================
+
+.season-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 60; // above content, below any modal dialog (dialogs sit at 100+)
+  pointer-events: none;
+  opacity: 0;
+}
+
+// The band itself: a wide, soft, diagonal gradient that starts off-screen
+// left and travels past the right edge. Transform-only (translateX) so it runs
+// on the compositor and never janks the refetch happening underneath.
+.season-transition__sweep {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 60vw;
+  transform: translateX(-120%) skewX(-12deg);
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    var(--season-sweep, rgba(109, 75, 216, 0.06)) 35%,
+    var(--season-sweep-strong, rgba(109, 75, 216, 0.14)) 50%,
+    var(--season-sweep, rgba(109, 75, 216, 0.06)) 65%,
+    transparent 100%
+  );
+  will-change: transform;
+}
+
+.season-transition.is-active {
+  opacity: 1;
+}
+
+.season-transition.is-active .season-transition__sweep {
+  animation: season-sweep 540ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes season-sweep {
+  from {
+    transform: translateX(-120%) skewX(-12deg);
+    opacity: 0.4;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(190%) skewX(-12deg);
+    opacity: 0;
+  }
+}
+
+// Respect a reader who asked the OS for less motion: the sweep is a nicety,
+// never the only signal — the data, the badge and the switcher all change
+// regardless.
+@media (prefers-reduced-motion: reduce) {
+  .season-transition.is-active .season-transition__sweep {
+    animation: none;
+  }
+  .season-transition {
+    display: none;
+  }
+}

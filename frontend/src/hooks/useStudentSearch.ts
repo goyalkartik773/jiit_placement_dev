@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, isAbortError } from '../services/apiClient';
 import { fetchStudentSearch, type FetchedStudentSearch } from '../services/placementService';
+import { useSeason } from '../season/SeasonProvider';
 
 export interface UseStudentSearchState {
   data: FetchedStudentSearch | null;
@@ -23,6 +24,7 @@ export function useStudentSearch(
   pageSize: number,
   search: string,
 ): UseStudentSearchState & { reload: () => void } {
+  const { season } = useSeason();
   const [state, setState] = useState<UseStudentSearchState>({
     data: null,
     initialLoading: true,
@@ -44,7 +46,7 @@ export function useStudentSearch(
       error: null,
     }));
 
-    fetchStudentSearch({ page, pageSize, search }, controller.signal)
+    fetchStudentSearch({ page, pageSize, search, season }, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
         setState({ data, initialLoading: false, refreshing: false, error: null });
@@ -56,7 +58,7 @@ export function useStudentSearch(
       });
 
     return () => controller.abort();
-  }, [page, pageSize, search, retryToken]);
+  }, [page, pageSize, search, season, retryToken]);
 
   const reload = useCallback(() => setRetryToken((token) => token + 1), []);
 

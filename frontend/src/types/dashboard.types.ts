@@ -32,6 +32,8 @@ export interface CompanyWiseParams {
   page?: number;
   pageSize?: number;
   search?: string;
+  /** Placement season — omitted for live so the live request is unchanged. */
+  season?: string;
 }
 
 /** One job row nested under a company (jobs table subset). */

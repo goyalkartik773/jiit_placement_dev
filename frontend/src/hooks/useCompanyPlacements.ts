@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, isAbortError } from '../services/apiClient';
 import { fetchCompanyPlacements, type FetchedCompanyPlacements } from '../services/placementService';
+import { useSeason } from '../season/SeasonProvider';
 
 export interface UseCompanyPlacementsState {
   data: FetchedCompanyPlacements | null;
@@ -21,6 +22,7 @@ export function useCompanyPlacements(
   pageSize: number,
   search: string,
 ): UseCompanyPlacementsState & { reload: () => void } {
+  const { season } = useSeason();
   const [state, setState] = useState<UseCompanyPlacementsState>({
     data: null,
     initialLoading: true,
@@ -42,7 +44,7 @@ export function useCompanyPlacements(
       error: null,
     }));
 
-    fetchCompanyPlacements({ page, pageSize, search }, controller.signal)
+    fetchCompanyPlacements({ page, pageSize, search, season }, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
         setState({ data, initialLoading: false, refreshing: false, error: null });
@@ -54,7 +56,7 @@ export function useCompanyPlacements(
       });
 
     return () => controller.abort();
-  }, [page, pageSize, search, retryToken]);
+  }, [page, pageSize, search, season, retryToken]);
 
   const reload = useCallback(() => setRetryToken((token) => token + 1), []);
 

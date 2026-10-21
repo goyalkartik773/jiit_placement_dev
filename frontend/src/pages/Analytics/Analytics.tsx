@@ -8,6 +8,7 @@ import { TabBar, type TabDescriptor } from '../../components/ui/TabBar/TabBar';
 import { usePlacementSummary } from '../../hooks/usePlacementSummary';
 import { fetchBranchStats } from '../../services/placementService';
 import { isAbortError } from '../../services/apiClient';
+import { useSeason } from '../../season/SeasonProvider';
 import type { BranchStatsData } from '../../types/dashboard.types';
 import { BranchesTab } from './BranchesTab';
 import { CompaniesTab } from './CompaniesTab';
@@ -47,6 +48,7 @@ export function Analytics() {
   const [tab, setTab] = useState<TabId>('branches');
 
   const { summary } = usePlacementSummary();
+  const { season } = useSeason();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -54,7 +56,7 @@ export function Analytics() {
 
     setLoading(true);
     setError(null);
-    fetchBranchStats(controller.signal)
+    fetchBranchStats(season, controller.signal)
       .then((result) => {
         if (!live) return;
         setData(result);
@@ -70,7 +72,7 @@ export function Analytics() {
       live = false;
       controller.abort();
     };
-  }, []);
+  }, [season]);
 
   const totals = data?.totals;
 

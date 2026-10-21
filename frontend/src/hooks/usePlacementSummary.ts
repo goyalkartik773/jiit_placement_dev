@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../services/apiClient';
-import { fetchCompanyPlacements, fetchStudentSearch } from '../services/placementService';
+import {
+  fetchBranchStats,
+  fetchCompanyPlacements,
+  fetchSeasonOverview,
+  fetchStudentSearch,
+} from '../services/placementService';
+import { useSeason } from '../season/SeasonProvider';
+import { LIVE_SEASON } from '../season/seasonConstants';
 import type { CompanyRow, StudentOffer, StudentSearchRow } from '../types/dashboard.types';
 import { advertisementsFor, advertisedCtcFromPosting, firstMoneyFigure, roleKey } from '../utils/packageInfo';
 import { branchFromRoll } from '../utils/branchFromRoll';
@@ -381,18 +388,19 @@ export interface UsePlacementSummaryState {
  */
 const CACHE_TTL_MS = 60_000;
 
-let cachedSummary: { value: PlacementSummary; at: number } | null = null;
+/** Cached summaries keyed by season — live and archived are DIFFERENT data. */
+const summaryCache = new Map<string, { value: PlacementSummary; at: number }>();
+/** In-flight loads keyed by season, shared by every caller waiting on the same rows. */
+const inflight = new Map<string, Promise<PlacementSummary>>();
 
-/** The in-flight load, shared by every caller waiting on the same rows. */
-let inflight: Promise<PlacementSummary> | null = null;
-
-function freshSummary(): PlacementSummary | null {
-  if (!cachedSummary) return null;
-  if (Date.now() - cachedSummary.at >= CACHE_TTL_MS) {
-    cachedSummary = null;
+function freshSummary(season: string): PlacementSummary | null {
+  const entry = summaryCache.get(season);
+  if (!entry) return null;
+  if (Date.now() - entry.at >= CACHE_TTL_MS) {
+    summaryCache.delete(season);
     return null;
   }
-  return cachedSummary.value;
+  return entry.value;
 }
 
 /**
@@ -437,37 +445,116 @@ async function readSummaryPages(): Promise<PlacementSummary> {
   return summarize(companies.items, companies.totalCount, students.items);
 }
 
-function loadSummary(): Promise<PlacementSummary> {
-  const hit = freshSummary();
+/**
+ * The ARCHIVED season's summary.
+ *
+ * The live summary folds two feeds into headline numbers. The archive cannot do
+ * that honestly: its detailed student list names MORE students (1062) than the
+ * authoritative season headline (734 placed / 946 offers), and the mandate is
+ * that the headline is the truth and the two are never reconciled. So the
+ * headline numbers (placed / offers / companies / money) come from the
+ * OVERVIEW endpoint, the branch split comes from the snapshot's own per-branch
+ * aggregates (which sum exactly to 734), and only the company strips (top
+ * offers) come from the detail feed — offer-level facts, the same kind the live
+ * company strip already shows.
+ *
+ * `bands` is left empty: a package-band breakdown cannot be drawn at the 734
+ * population without inventing data, so the Dashboard hides that panel for the
+ * archive rather than print a chart that contradicts its own headline.
+ */
+async function readHistoricalSummary(season: string): Promise<PlacementSummary> {
+  const [overview, branchStats, companyFeed] = await Promise.all([
+    fetchSeasonOverview(season),
+    fetchBranchStats(season),
+    readAllPages((page) => fetchCompanyPlacements({ page, pageSize: PAGE_SIZE, season })),
+  ]);
+
+  const headline = overview.headline;
+  // Headline packages are stated in LPA; every figure this hook returns is
+  // annual INR, exactly like the live path.
+  const toInr = (lpa: number | null): number | null => (typeof lpa === 'number' ? Math.round(lpa * 100_000) : null);
+
+  // Company-derived fields, identical in spirit to `summarize`'s company half.
+  const byCompany = new Map<string, CompanyRow>();
+  for (const row of companyFeed.items) {
+    if (!row || typeof row.company !== 'string') continue;
+    if (!byCompany.has(row.company)) byCompany.set(row.company, row);
+  }
+  const unique = [...byCompany.values()];
+
+  const topOffers = unique
+    .filter((row) => (Number(row.placedstudents) || 0) > 0 && disclosedPackage(row) > 0)
+    .sort((a, b) => disclosedPackage(b) - disclosedPackage(a));
+  const top = topOffers[0] ?? null;
+  const record = top
+    ? { company: top.company, figure: disclosedPackage(top), students: Number(top.placedstudents) || 0 }
+    : null;
+
+  // The branch split, from the snapshot's own per-branch placed counts (sum 734).
+  const branchTotals: BranchTotal[] = (branchStats.branches ?? [])
+    .map((branch) => ({ branch: branch.branch, students: Number(branch.placedstudents) || 0 }))
+    .sort((a, b) => b.students - a.students || a.branch.localeCompare(b.branch));
+
+  return {
+    companiesTotal: headline?.companiesTotal ?? companyFeed.totalCount,
+    companiesRead: unique.length,
+    studentsPlaced: headline?.placed ?? 0,
+    offersPlaced: headline?.totalOffers ?? 0,
+    companiesPlacing: headline?.companiesWithData ?? 0,
+    record,
+    highestPackage: toInr(headline?.highestPackage ?? null),
+    averagePackage: toInr(headline?.avgPackage ?? null) ?? 0,
+    undisclosedStudents: 0,
+    streamsCovered: branchStats.branches?.length ?? 0,
+    // No per-student campus in the snapshot — honest zero, never invented.
+    campusesCovered: 0,
+    bands: [],
+    branchTotals,
+    topOffers,
+    // The snapshot has no placement dates, so there is nothing to order "recent" by.
+    recentCompanies: [],
+  };
+}
+
+function loadSummary(season: string): Promise<PlacementSummary> {
+  const hit = freshSummary(season);
   if (hit) return Promise.resolve(hit);
 
-  if (!inflight) {
-    inflight = readSummaryPages()
+  let pending = inflight.get(season);
+  if (!pending) {
+    const read = season === LIVE_SEASON ? readSummaryPages() : readHistoricalSummary(season);
+    pending = read
       .then((summary) => {
-        cachedSummary = { value: summary, at: Date.now() };
+        summaryCache.set(season, { value: summary, at: Date.now() });
         return summary;
       })
       .finally(() => {
-        inflight = null;
+        inflight.delete(season);
       });
+    inflight.set(season, pending);
   }
-  return inflight;
+  return pending;
 }
 
 export function usePlacementSummary(): UsePlacementSummaryState & { reload: () => void } {
-  // Seed from a warm cache so a second visit renders the figures on its very
-  // first paint instead of flashing a loading state and correcting it.
+  const { season } = useSeason();
+
+  // Seed from the warm cache for THIS season so a return visit renders on its
+  // very first paint instead of flashing a skeleton and correcting itself.
   const [state, setState] = useState<UsePlacementSummaryState>(() => {
-    const hit = freshSummary();
+    const hit = freshSummary(season);
     return { summary: hit, loading: hit === null, error: null };
   });
   const [retryToken, setRetryToken] = useState(0);
 
   useEffect(() => {
     let live = true;
-    setState((prev) => ({ summary: prev.summary, loading: prev.summary === null, error: null }));
+    // Reset to THIS season's cache (null on a first visit) — never carry the
+    // previous season's figures on screen while the new ones load.
+    const hit = freshSummary(season);
+    setState({ summary: hit, loading: hit === null, error: null });
 
-    loadSummary().then(
+    loadSummary(season).then(
       (summary) => {
         if (live) setState({ summary, loading: false, error: null });
       },
@@ -481,12 +568,12 @@ export function usePlacementSummary(): UsePlacementSummaryState & { reload: () =
     return () => {
       live = false;
     };
-  }, [retryToken]);
+  }, [season, retryToken]);
 
   const reload = useCallback(() => {
-    cachedSummary = null;
+    summaryCache.delete(season);
     setRetryToken((token) => token + 1);
-  }, []);
+  }, [season]);
 
   return { ...state, reload };
 }

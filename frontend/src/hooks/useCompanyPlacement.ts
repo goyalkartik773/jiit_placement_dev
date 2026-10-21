@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, isAbortError } from '../services/apiClient';
 import { fetchCompanyPlacements } from '../services/placementService';
+import { useSeason } from '../season/SeasonProvider';
 import type { CompanyRow } from '../types/dashboard.types';
 
 /**
@@ -69,6 +70,7 @@ interface PlacementState {
 export type UseCompanyPlacementState = PlacementState & { reload: () => void };
 
 export function useCompanyPlacement(company: string | undefined): UseCompanyPlacementState {
+  const { season } = useSeason();
   const [state, setState] = useState<PlacementState>({
     row: null,
     loading: true,
@@ -87,7 +89,7 @@ export function useCompanyPlacement(company: string | undefined): UseCompanyPlac
     const controller = new AbortController();
     setState((prev) => ({ row: prev.row, loading: prev.row === null, notFound: false, error: null }));
 
-    fetchCompanyPlacements({ page: 1, pageSize: PAGE_SIZE, search: key }, controller.signal)
+    fetchCompanyPlacements({ page: 1, pageSize: PAGE_SIZE, search: key, season }, controller.signal)
       .then((page) => {
         if (controller.signal.aborted) return;
         const row = pickCompany(page.items, key);
@@ -109,7 +111,7 @@ export function useCompanyPlacement(company: string | undefined): UseCompanyPlac
       });
 
     return () => controller.abort();
-  }, [key, retryToken]);
+  }, [key, season, retryToken]);
 
   const reload = useCallback(() => setRetryToken((token) => token + 1), []);
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchBranchStats } from '../../../services/placementService';
+import { useSeason } from '../../../season/SeasonProvider';
 import { Button } from '../../common/Button/Button';
 import { Icon } from '../../common/Icon/Icon';
 import { ListSkeleton } from '../../common/ListSkeleton/ListSkeleton';
@@ -80,6 +81,7 @@ export function BranchStats() {
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [chartBranch, setChartBranch] = useState('');
+  const { season } = useSeason();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -87,7 +89,7 @@ export function BranchStats() {
 
     setLoading(true);
     setError(null);
-    fetchBranchStats(controller.signal)
+    fetchBranchStats(season, controller.signal)
       .then((result) => {
         if (alive) setData(result);
       })
@@ -105,7 +107,7 @@ export function BranchStats() {
       alive = false;
       controller.abort();
     };
-  }, [attempt]);
+  }, [attempt, season]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
