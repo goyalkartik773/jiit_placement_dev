@@ -6,6 +6,7 @@ export type IconName =
   | 'briefcase'
   | 'calendar'
   | 'clock'
+  | 'history'
   | 'rupee'
   | 'paperclip'
   | 'building'
@@ -82,6 +83,15 @@ const paths: Record<IconName, JSX.Element> = {
     <>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3.5 2" />
+    </>
+  ),
+  // Counterclockwise "history" arrow: the universal "previous / again" glyph.
+  // A circular arrow with an arrowhead, deliberately WITHOUT clock hands so it
+  // never reads as a deadline or a "recent" marker.
+  history: (
+    <>
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
     </>
   ),
   rupee: <path d="M6 3h12M6 8h12m-12 5 8.5 8M6 13h3c4.5 0 6.75-4.5 3-7.5" />,

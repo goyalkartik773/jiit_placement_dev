@@ -83,49 +83,72 @@
     @include truncate;
   }
 
-  // ----- "prior season" chip (live view only) -----------------------------
-  // A warm bronze pill that echoes the archive's heritage skin: it hints "this
-  // firm also appears in 2025-26" without borrowing the live accent or ever
-  // mixing the two seasons' figures. Purely a hint — the tooltip carries the
-  // full sentence, and it only renders when the caller confirms a match.
+  // ----- "back in '25-26" chip (live view only) -----------------------------
+  // A warm gold pill that echoes the archive's heritage skin: it flags a live
+  // firm that ALSO appears in 2025-26 ("we have its history") without borrowing
+  // the live accent or ever mixing the two seasons' figures. The counterclockwise
+  // history arrow carries the "previous / again" meaning; the full sentence sits
+  // in the tooltip. On hover a light glint sweeps across the pill — a small
+  // moment of polish on an otherwise data-dense card.
   &__prior {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     flex-shrink: 0;
-    padding: 2px 9px 2px 7px;
+    overflow: hidden;
+    padding: 3px 11px 3px 8px;
     border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 11.5px;
+    font-weight: 800;
     letter-spacing: 0.01em;
     line-height: 1.5;
     white-space: nowrap;
-    color: #8a5310;
-    background: linear-gradient(180deg, #fbeeda, #f4dfc0);
-    border: 1px solid rgba(154, 95, 22, 0.3);
-    box-shadow: 0 1px 2px rgba(154, 95, 22, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    color: #7a4a0d;
+    background: linear-gradient(135deg, #f9e7c2 0%, #efd09a 48%, #f6e0bb 100%);
+    border: 1px solid rgba(154, 95, 22, 0.42);
+    box-shadow: 0 1px 2px rgba(154, 95, 22, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.65);
     transition: transform $transition-fast, box-shadow $transition-fast;
 
     > svg {
       color: #9a5f16;
     }
+
+    // The glint: a skewed highlight parked off to the left, swept across on hover.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, 0.8) 50%, transparent 68%);
+      transform: translateX(-130%);
+      transition: transform 0.55s ease;
+      pointer-events: none;
+    }
   }
 
-  // A little lift on hover — the one "surprise and delight" beat on this card.
+  // Lift + glint when the row is hovered or keyboard-focused.
   .company-card__head:hover &__prior,
   .company-card__head:focus-visible &__prior {
     transform: translateY(-1px);
-    box-shadow: 0 2px 6px rgba(154, 95, 22, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    box-shadow: 0 3px 9px rgba(154, 95, 22, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+    &::after {
+      transform: translateX(130%);
+    }
   }
 
   [data-theme='dark'] &__prior {
-    color: #f0c483;
-    background: linear-gradient(180deg, #2c2013, #211708);
-    border-color: rgba(224, 164, 88, 0.4);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    color: #f5d199;
+    background: linear-gradient(135deg, #35270f 0%, #241a0b 55%, #35270f 100%);
+    border-color: rgba(224, 164, 88, 0.48);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
     > svg {
       color: #e0a458;
+    }
+
+    &::after {
+      background: linear-gradient(105deg, transparent 32%, rgba(240, 196, 131, 0.28) 50%, transparent 68%);
     }
   }
 

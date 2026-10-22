@@ -68,10 +68,10 @@ export function CompanyCard({ row, alsoPrior }: CompanyCardProps) {
               {alsoPrior ? (
                 <span
                   className="company-card__prior"
-                  title={`${row.company} also hired students in the 2025–26 season — history available in the archive`}
+                  title={`${row.company} also hired students back in the 2025–26 season — switch to the archive to see that history`}
                 >
-                  <Icon name="clock" size={12} aria-hidden="true" />
-                  &rsquo;25&ndash;26
+                  <Icon name="history" size={13} aria-hidden="true" />
+                  Back in &rsquo;25&ndash;26
                 </span>
               ) : null}
             </span>
