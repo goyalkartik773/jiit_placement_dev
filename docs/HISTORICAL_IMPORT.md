@@ -31,7 +31,17 @@ take an optional `season` query param and return the SAME envelope as live:
   - `GET /api/placements/students?season=202526`
   - `GET /api/placements/branch-stats?season=202526`
   - `GET /api/placements/companies/{company}/placed-students?season=202526`
+  - `GET /api/jobs?season=202526` — the snapshot's frozen job feed (93 rows);
+    the archived detail `GET /api/jobs/{id}?season=202526` serves the
+    snapshot's own ids (a live id answers 404 there, and vice versa, so the
+    two seasons can never cross-contaminate)
+  - `GET /api/eligibility?cgpa=…&course=…&program=…&classx=…&classxii=…
+    &gapyear=…&season=202526` — the SAME evaluator over the snapshot's
+    recorded rules (hist.jobs + hist.job_eligibility + hist.job_eligibility_courses);
+    only the data source changes, never the business rules
 Absent season or `202627` = live (unchanged); any other value = 400.
+Document downloads stay live-only by nature: the archived job detail returns
+an empty `documents` array (nothing downloadable survives the snapshot).
 
 ## Expected 2025-26 numbers (source snapshot 2026-10-20)
 

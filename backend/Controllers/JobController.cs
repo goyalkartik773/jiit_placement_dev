@@ -1,11 +1,27 @@
 using System.Data;
 using System.Text.Json;
+using JIITPlacement.Models;
 using JIITPlacement.Models.App_Code;
 using JIITPlacement.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JIITPlacement.Controllers
 {
+    /// <summary>
+    /// Job postings API.
+    ///
+    /// SEASONS. Both reads accept an optional `season` query param. Absent or
+    /// "202627" (live) keeps the ORIGINAL behaviour — the same live functions
+    /// over the live tables, byte-for-byte unchanged. "202526" routes to the
+    /// hist-backed `fn_api_hist_jobs_*` functions over the isolated `hist`
+    /// schema (the snapshot's frozen job feed). Any other value is a 400. The
+    /// two seasons never mix: a live id cannot resolve in the archive and an
+    /// archived id cannot resolve in the live feed.
+    ///
+    /// Document downloads are live-only by nature (they stream files synced to
+    /// the live server); the archived detail answers with an empty documents
+    /// array, so no download link is ever rendered for a 2025-26 posting.
+    /// </summary>
     [ApiController]
     [Route("api")]
     public class JobController : ControllerBase
@@ -19,22 +35,47 @@ namespace JIITPlacement.Controllers
             _fileStorageService = fileStorageService;
         }
 
+        /// <summary>
+        /// Rejects any season other than the live or historical id, answering a
+        /// 400 before any database access — same contract as PlacementController.
+        /// </summary>
+        private bool TryValidateSeason(string? season, Common.ReturnResponse response, out ActionResult? error)
+        {
+            if (PlacementSeason.IsValid(season))
+            {
+                error = null;
+                return true;
+            }
+
+            response.status = false;
+            response.Message = PlacementSeason.InvalidSeasonMessage(season);
+            error = BadRequest(response);
+            return false;
+        }
+
         [HttpGet("jobs")]
         public ActionResult GetJobs(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
             [FromQuery] string company = "",
-            [FromQuery] string search = "")
+            [FromQuery] string search = "",
+            [FromQuery] string season = "")
         {
             Common.ReturnResponse response = new Common.ReturnResponse();
+            if (!TryValidateSeason(season, response, out var invalid)) return invalid!;
+            bool historical = PlacementSeason.IsHistorical(season);
             try
             {
                 pageSize = Math.Min(pageSize, 100);
 
-                DataTable dt = _dataEntity.ExecuteDataTableFN(
-                    "fn_api_select_jobs_v1",
-                    page, pageSize, company, search
-                );
+                DataTable dt = historical
+                    ? _dataEntity.ExecuteDataTableFNParam("fn_api_hist_jobs_v1",
+                        ("season", PlacementSeason.Historical), ("page", page), ("pagesize", pageSize),
+                        ("company", company ?? string.Empty), ("search", search ?? string.Empty))
+                    : _dataEntity.ExecuteDataTableFN(
+                        "fn_api_select_jobs_v1",
+                        page, pageSize, company, search
+                    );
 
                 if (dt.Rows.Count > 0)
                 {
@@ -61,15 +102,20 @@ namespace JIITPlacement.Controllers
         }
 
         [HttpGet("jobs/{id}")]
-        public ActionResult GetJob(string id)
+        public ActionResult GetJob(string id, [FromQuery] string season = "")
         {
             Common.ReturnResponse response = new Common.ReturnResponse();
+            if (!TryValidateSeason(season, response, out var invalid)) return invalid!;
+            bool historical = PlacementSeason.IsHistorical(season);
             try
             {
-                DataTable dt = _dataEntity.ExecuteDataTableFN(
-                    "fn_api_select_jobdetail_v1",
-                    id
-                );
+                DataTable dt = historical
+                    ? _dataEntity.ExecuteDataTableFNParam("fn_api_hist_jobdetail_v1",
+                        ("jobid", id), ("season", PlacementSeason.Historical))
+                    : _dataEntity.ExecuteDataTableFN(
+                        "fn_api_select_jobdetail_v1",
+                        id
+                    );
 
                 if (dt.Rows.Count > 0)
                 {

@@ -32,5 +32,13 @@ namespace JIITPlacement.Models
 
         /// <summary>Only the two known seasons are accepted; anything else is a 400.</summary>
         public static bool IsValid(string? season) => IsLive(season) || IsHistorical(season);
+
+        /// <summary>
+        /// The 400 message for an unknown season id — shared verbatim by every
+        /// season-aware controller (placements, jobs, eligibility) so the API
+        /// answers with one consistent wording.
+        /// </summary>
+        public static string InvalidSeasonMessage(string? season)
+            => $"Invalid season '{season}'. Allowed: '{Live}' (live) or '{Historical}' (archived).";
     }
 }

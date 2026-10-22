@@ -52,8 +52,7 @@ namespace JIITPlacement.Controllers
             }
 
             response.status = false;
-            response.Message =
-                $"Invalid season '{season}'. Allowed: '{PlacementSeason.Live}' (live) or '{PlacementSeason.Historical}' (archived).";
+            response.Message = PlacementSeason.InvalidSeasonMessage(season);
             error = BadRequest(response);
             return false;
         }

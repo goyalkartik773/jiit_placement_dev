@@ -1,3 +1,4 @@
+using JIITPlacement.Models;
 using JIITPlacement.Models.App_Code;
 using JIITPlacement.Services.Eligibility;
 using Microsoft.AspNetCore.Mvc;
@@ -43,6 +44,14 @@ namespace JIITPlacement.Controllers
         ///   cgpa     0-10    classx 0-100    classxii 0-100    gapyear true|false
         ///   course / program non-empty
         /// Anything missing or out of range is a 400 — never silently coerced.
+        ///
+        /// SEASONS. An optional `season` query param selects the job catalogue
+        /// the verdicts are computed over. Absent or "202627" (live) keeps the
+        /// ORIGINAL behaviour — the live tables, unchanged. "202526" evaluates
+        /// the archived snapshot's rules (hist.jobs + hist.job_eligibility +
+        /// hist.job_eligibility_courses) with the SAME evaluator — only the
+        /// data source changes, never the business rules. Any other value is a
+        /// 400. The seasons never mix.
         /// </summary>
         [HttpGet("eligibility")]
         public ActionResult Get(
@@ -51,9 +60,20 @@ namespace JIITPlacement.Controllers
             [FromQuery] string? program,
             [FromQuery] decimal? classx,
             [FromQuery] decimal? classxii,
-            [FromQuery] bool? gapyear)
+            [FromQuery] bool? gapyear,
+            [FromQuery] string season = "")
         {
             var response = new Common.ReturnResponse();
+
+            // ---- Season: rejected before any database access (same 400 as the
+            // placement + jobs endpoints, wording from PlacementSeason) ----
+            if (!PlacementSeason.IsValid(season))
+            {
+                response.status = false;
+                response.Message = PlacementSeason.InvalidSeasonMessage(season);
+                return BadRequest(response);
+            }
+            bool historical = PlacementSeason.IsHistorical(season);
 
             // ---- Mandatory profile: validated before any database access ----
             if (!cgpa.HasValue)
@@ -128,7 +148,9 @@ namespace JIITPlacement.Controllers
 
             try
             {
-                var (rows, dataAsOf) = _dataAccess.LoadJobs();
+                var (rows, dataAsOf) = historical
+                    ? _dataAccess.LoadHistoricalJobs(PlacementSeason.Historical)
+                    : _dataAccess.LoadJobs();
                 DateTimeOffset now = DateTimeOffset.UtcNow;
 
                 var evaluated = new List<EligibleJob>(rows.Count);

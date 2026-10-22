@@ -271,6 +271,150 @@ $$;
 
 
 -- ---------------------------------------------------------------------------
+--  fn_api_hist_jobs_v1 — ACTIVE JOB LISTING for the archived season.
+--  Same envelope + item shape as public.fn_api_select_jobs_v1, read ONLY from
+--  hist.jobs (the snapshot's frozen job feed) with hist.job_eligibility marks.
+--  HONEST NULLS. The snapshot preserves no job content, description, package
+--  info text, placement type, posted/updated stamps or attachments — those
+--  fields are JSON null (documents is []: nothing downloadable survives the
+--  snapshot). status is 'Archived', the same convention the hist roster and
+--  company rows already use. These are last season's postings, never the
+--  live feed: the ids come from the snapshot and cannot collide with live
+--  rows (the live function never reads hist.*).
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.fn_api_hist_jobs_v1(
+        _season text, _page integer, _pagesize integer, _company text, _search text)
+RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _page_i integer; _size_i integer; _off integer; _co text; _q text; _result json;
+BEGIN
+    _page_i := GREATEST(COALESCE(_page,1),1);
+    _size_i := LEAST(GREATEST(COALESCE(_pagesize,20),1),100);
+    _off    := (_page_i-1)*_size_i;
+    _co     := COALESCE(_company,'');
+    _q      := COALESCE(_search,'');
+
+    IF NOT EXISTS (SELECT 1 FROM hist.seasons WHERE season_id = _season) THEN
+        RETURN json_build_object('status','ERROR','message','Unknown season: '||_season)::text;
+    END IF;
+
+    WITH page AS (
+        SELECT j.*, COUNT(*) OVER () AS totalcount
+        FROM hist.jobs j
+        WHERE j.season_id = _season
+          AND (_co = '' OR j.company ILIKE '%'||_co||'%')
+          AND (_q  = '' OR j.job_profile ILIKE '%'||_q||'%' OR j.company ILIKE '%'||_q||'%')
+        ORDER BY j.created_at DESC NULLS LAST, j.job_id
+        LIMIT _size_i OFFSET _off
+    )
+    SELECT json_build_object(
+        'Items', COALESCE(json_agg(json_build_object(
+            'id', p.job_id,
+            'supersetjobidentifier', NULL,
+            'company', p.company,
+            'jobprofile', p.job_profile,
+            'placementcategory', p.placement_category,
+            'placementcategorycode', p.placement_category_code,
+            'content', NULL,
+            'createdat', p.created_at,
+            'deadline', p.deadline,
+            'location', p.location,
+            'package', p.package_rupees,
+            'packageinfo', NULL,
+            'jobdescription', NULL,
+            'placementtype', NULL,
+            'status', 'Archived',
+            'posteddatetime', NULL,
+            'updateddatetime', NULL,
+            'eligiblitymarks', (SELECT COALESCE(json_agg(json_build_object(
+                    'id', NULL, 'sysjobuuid', NULL, 'level', m.level,
+                    'criteria', m.criteria, 'status', 'Archived',
+                    'posteddatetime', NULL, 'updateddatetime', NULL)), '[]'::json)
+                FROM (SELECT DISTINCT e.level,
+                             trim(trailing '.' from trim(trailing '0' from e.criteria::text)) AS criteria
+                        FROM hist.job_eligibility e
+                       WHERE e.season_id = _season AND e.job_id = p.job_id) m),
+            'documents', '[]'::json)
+            ORDER BY p.created_at DESC NULLS LAST, p.job_id), '[]'::json),
+        'TotalCount', COALESCE(MAX(p.totalcount), 0),
+        'Page', _page_i,
+        'PageSize', _size_i,
+        'TotalPages', COALESCE(CEIL(MAX(p.totalcount)::numeric / _size_i), 0))
+    INTO _result
+    FROM page p;
+
+    RETURN _result::text;
+END;
+$$;
+
+
+-- ---------------------------------------------------------------------------
+--  fn_api_hist_jobdetail_v1 — job detail for the archived season.
+--  Same envelope + data shape as public.fn_api_select_jobdetail_v1, read from
+--  hist.jobs + hist.job_eligibility(_courses). eligiblitycourses carries the
+--  snapshot's real course names; allowedgenders / requiredskills / hiringflow
+--  are null and documents is [] (not captured in the snapshot — never faked).
+--  The id is the snapshot's own job_id, so a live id cannot resolve here.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.fn_api_hist_jobdetail_v1(_jobid text, _season text)
+RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _job json;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM hist.seasons WHERE season_id = _season) THEN
+        RETURN json_build_object('status','ERROR','message','Unknown season: '||_season)::text;
+    END IF;
+
+    SELECT json_build_object(
+        'status', 'SUCCESS',
+        'data', json_build_object(
+            'id', j.job_id,
+            'supersetjobidentifier', NULL,
+            'company', j.company,
+            'jobprofile', j.job_profile,
+            'placementcategory', j.placement_category,
+            'placementcategorycode', j.placement_category_code,
+            'content', NULL,
+            'createdat', j.created_at,
+            'deadline', j.deadline,
+            'location', j.location,
+            'package', j.package_rupees,
+            'packageinfo', NULL,
+            'jobdescription', NULL,
+            'placementtype', NULL,
+            'status', 'Archived',
+            'posteddatetime', NULL,
+            'updateddatetime', NULL,
+            'eligiblitymarks', (SELECT COALESCE(json_agg(json_build_object(
+                    'id', NULL, 'sysjobuuid', NULL, 'level', m.level,
+                    'criteria', m.criteria, 'status', 'Archived',
+                    'posteddatetime', NULL, 'updateddatetime', NULL)), '[]'::json)
+                FROM (SELECT DISTINCT e.level,
+                             trim(trailing '.' from trim(trailing '0' from e.criteria::text)) AS criteria
+                        FROM hist.job_eligibility e
+                       WHERE e.season_id = _season AND e.job_id = j.job_id) m),
+            'eligiblitycourses', (SELECT COALESCE(json_agg(json_build_object(
+                    'id', NULL, 'sysjobuuid', NULL, 'coursename', c.coursename,
+                    'status', 'Archived', 'posteddatetime', NULL, 'updateddatetime', NULL)), '[]'::json)
+                FROM (SELECT DISTINCT c2.course_name AS coursename
+                        FROM hist.job_eligibility_courses c2
+                       WHERE c2.season_id = _season AND c2.job_id = j.job_id) c),
+            'allowedgenders', NULL,
+            'requiredskills', NULL,
+            'hiringflow', NULL,
+            'documents', '[]'::json))
+    INTO _job
+    FROM hist.jobs j
+    WHERE j.season_id = _season AND j.job_id = _jobid
+    LIMIT 1;
+
+    IF _job IS NULL THEN
+        RETURN json_build_object('status','ERROR','message','Job not found')::text;
+    END IF;
+    RETURN _job::text;
+END;
+$$;
+
+
+-- ---------------------------------------------------------------------------
 --  fn_api_hist_roster_v1 — placed-student roster for one company (live envelope).
 --  Returns { status, message?, job, placedCount, students[...] }. The synthetic
 --  `job` carries status 'Archived' and null posting fields (the snapshot has no
