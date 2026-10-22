@@ -101,7 +101,8 @@ export function formatLpa(value: number | null | undefined): string | null {
  * `package` column, so the generic formatter's "₹X LPA" reading is wrong.
  * Evidence, per entry:
  *   - Amazon SDE Intern: `packageinfo` states it outright — "Stipend during
- *     six months internship: INR 1,10,000 PM". Its sibling Non-SDE rows sit
+ *     six months internship: INR 1,10,000 PM" (July26-Dec26) and INR 1,30,000 PM
+ *     (Jan2027-June2027, listed 22 Oct 2026). Its sibling Non-SDE rows sit
  *     in the same programme and scale.
  *   - eightfold.ai / Trilogy / Booking Holdings / Buyhatke / Cadence /
  *     STMicroelectronics: no `packageinfo`, but the figures (₹40k–₹1.5L as
@@ -117,6 +118,7 @@ export function formatLpa(value: number | null | undefined): string | null {
 const MONTHLY_STIPEND_POSTINGS = new Set([
   'eightfold.ai|agentic ai - engineering intern',
   'amazon|sde intern july26-dec26',
+  'amazon|sde intern jan2027-june2027',
   'amazon|non sde intern july26-dec26',
   'amazon|non sde intern jan-jun2027',
   'booking holdings|intern',
