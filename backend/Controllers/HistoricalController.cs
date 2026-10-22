@@ -125,6 +125,17 @@ namespace JIITPlacement.Controllers
         public ActionResult GetHiredWithoutPosting([FromQuery] string season = "202526")
             => ReadFn("fn_hist_hired_no_posting_v1", "Hired-without-posting list fetched successfully", ("season", season));
 
+        /// <summary>
+        /// GET /api/placements/hist/company-names?season=202526 — the plain list of company
+        /// names with a placement record for the season. Historical-only. The LIVE Placements
+        /// screen cross-references this lightweight list to badge a live company that also
+        /// appears in the archived season ("this firm hired last year too") — a read-only
+        /// annotation that never mixes the two seasons' figures.
+        /// </summary>
+        [HttpGet("placements/hist/company-names")]
+        public ActionResult GetCompanyNames([FromQuery] string season = "202526")
+            => ReadFn("fn_hist_company_names_v1", "Company names fetched successfully", ("season", season));
+
         // ==================================================================
         //  Shared read helper — calls a fn_hist_* function and unwraps JSON.
         // ==================================================================

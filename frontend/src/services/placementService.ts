@@ -575,3 +575,20 @@ export async function fetchHiredWithoutPosting(
     rolecount: toNullable(row.rolecount),
   })).filter((row) => row.company);
 }
+
+/**
+ * GET /api/placements/hist/company-names — the plain list of company names with a
+ * placement record for the archived season. Historical-only. The LIVE Placements
+ * screen cross-references this (client-side) to badge a live company that also hired
+ * last season; the live API response is never altered, and the badge only states the
+ * company is present in last season's records — never blending the figures.
+ */
+export async function fetchHistCompanyNames(season: string, signal?: AbortSignal): Promise<string[]> {
+  const envelope = await getJson<ApiEnvelope<string[] | null>>(
+    `/api/placements/hist/company-names?season=${encodeURIComponent(season)}`,
+    { signal },
+  );
+  const names = envelope.Data;
+  if (!Array.isArray(names)) return [];
+  return names.filter((n): n is string => typeof n === 'string' && n.trim() !== '');
+}

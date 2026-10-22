@@ -63,14 +63,70 @@
     min-width: 0;
   }
 
+  // The name is a flex row so the optional "prior season" chip can sit inline
+  // after the company name; the TEXT still truncates, the chip never does.
   &__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
     font-family: var(--ui-font);
     font-size: 17px;
     font-weight: 700;
     line-height: 1.25;
     letter-spacing: -0.01em;
     color: var(--ui-ink);
+  }
+
+  &__name-text {
+    min-width: 0;
     @include truncate;
+  }
+
+  // ----- "prior season" chip (live view only) -----------------------------
+  // A warm bronze pill that echoes the archive's heritage skin: it hints "this
+  // firm also appears in 2025-26" without borrowing the live accent or ever
+  // mixing the two seasons' figures. Purely a hint — the tooltip carries the
+  // full sentence, and it only renders when the caller confirms a match.
+  &__prior {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 2px 9px 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.5;
+    white-space: nowrap;
+    color: #8a5310;
+    background: linear-gradient(180deg, #fbeeda, #f4dfc0);
+    border: 1px solid rgba(154, 95, 22, 0.3);
+    box-shadow: 0 1px 2px rgba(154, 95, 22, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transition: transform $transition-fast, box-shadow $transition-fast;
+
+    > svg {
+      color: #9a5f16;
+    }
+  }
+
+  // A little lift on hover — the one "surprise and delight" beat on this card.
+  .company-card__head:hover &__prior,
+  .company-card__head:focus-visible &__prior {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(154, 95, 22, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  [data-theme='dark'] &__prior {
+    color: #f0c483;
+    background: linear-gradient(180deg, #2c2013, #211708);
+    border-color: rgba(224, 164, 88, 0.4);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+    > svg {
+      color: #e0a458;
+    }
   }
 
   // One readable sentence instead of one chip per fact:

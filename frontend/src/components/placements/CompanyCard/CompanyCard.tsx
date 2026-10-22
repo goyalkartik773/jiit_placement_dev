@@ -14,6 +14,14 @@ import './CompanyCard.scss';
 
 interface CompanyCardProps {
   row: CompanyRow;
+  /**
+   * True when this LIVE company also appears in the archived (2025-26) season,
+   * so a subtle "prior season" chip can hint that we hold history for it. The
+   * caller (Placements) computes this by cross-referencing a lightweight
+   * hist-only name list; the live API response is never altered. Never set on
+   * the archive itself (there every company IS last season's).
+   */
+  alsoPrior?: boolean;
 }
 
 /**
@@ -23,7 +31,7 @@ interface CompanyCardProps {
  * table nested inside this card (four levels deep, with no room left for
  * its columns).
  */
-export function CompanyCard({ row }: CompanyCardProps) {
+export function CompanyCard({ row, alsoPrior }: CompanyCardProps) {
   const [open, setOpen] = useState(false);
   const [roster, setRoster] = useState<{ job: CompanyJob; trigger: HTMLElement | null } | null>(null);
   const panelId = useId();
@@ -55,7 +63,18 @@ export function CompanyCard({ row }: CompanyCardProps) {
           <Avatar name={row.company} size={44} radius={12} />
 
           <span className="company-card__identity">
-            <span className="company-card__name">{row.company}</span>
+            <span className="company-card__name">
+              <span className="company-card__name-text">{row.company}</span>
+              {alsoPrior ? (
+                <span
+                  className="company-card__prior"
+                  title={`${row.company} also hired students in the 2025–26 season — history available in the archive`}
+                >
+                  <Icon name="clock" size={12} aria-hidden="true" />
+                  &rsquo;25&ndash;26
+                </span>
+              ) : null}
+            </span>
             <span className="company-card__meta">
               <span className="company-card__jobcount" title={`${row.jobcount} job(s), ${row.activejobs} active`}>
                 {jobLabel}

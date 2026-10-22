@@ -239,9 +239,21 @@ BEGIN
             FROM hist.stats_summary s
             WHERE s.season_id = _season
         ),
+        -- TIMELINE. hist.stats_timeline stores the season THREE times over: a
+        -- cumulative monthly series (seq 1-17, ending exactly on the
+        -- authoritative 946 offers / 734 students), a cumulative daily series,
+        -- and a monthly delta series. The old behaviour dumped ALL of them and
+        -- took LAG deltas across the seams, which spiked negative at every
+        -- series boundary and rendered 151 interleaved bars as an unreadable
+        -- pile. We keep ONLY the cumulative monthly series — the rows whose
+        -- running total never falls, which is precisely the block that reaches
+        -- stats_summary.total_offers — re-derive each month's offer/student
+        -- delta over that clean run, and label the bucket ISO YYYY-MM so the
+        -- chart parses it exactly like the live season's timeline. One series,
+        -- per-month bars, honest numbers that still foot to the headline.
         'timeline', (
             SELECT COALESCE(json_agg(json_build_object(
-                'month', t.date_label,
+                'month', t.month_iso,
                 'offers', t.delta_offers,
                 'students', t.delta_students,
                 'companies', NULL,
@@ -254,12 +266,21 @@ BEGIN
                 'cumaveragepackage', t.avg_package,
                 'cummedianpackage', t.median_package)
                 ORDER BY t.seq), '[]'::json)
-            FROM (SELECT tl.seq, tl.date_label, tl.total_offers, tl.unique_students,
-                         tl.avg_package, tl.median_package,
-                         tl.total_offers - COALESCE(LAG(tl.total_offers)   OVER (ORDER BY tl.seq), 0) AS delta_offers,
-                         tl.unique_students - COALESCE(LAG(tl.unique_students) OVER (ORDER BY tl.seq), 0) AS delta_students
-                    FROM hist.stats_timeline tl
-                   WHERE tl.season_id = _season) t
+            FROM (SELECT c.seq,
+                         to_char(to_date(c.date_label, 'Mon FMYYYY'), 'YYYY-MM') AS month_iso,
+                         c.total_offers, c.unique_students, c.avg_package, c.median_package,
+                         c.total_offers    - COALESCE(LAG(c.total_offers)    OVER (ORDER BY c.seq), 0) AS delta_offers,
+                         c.unique_students - COALESCE(LAG(c.unique_students) OVER (ORDER BY c.seq), 0) AS delta_students
+                    FROM (SELECT m.seq, m.date_label, m.total_offers, m.unique_students,
+                                 m.avg_package, m.median_package
+                            FROM (SELECT tl.*,
+                                         MAX(tl.total_offers) OVER (ORDER BY tl.seq
+                                               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS run_max_prev
+                                    FROM hist.stats_timeline tl
+                                   WHERE tl.season_id = _season
+                                     AND tl.date_label ~ '^[A-Z][a-z]{2} \d{4}$') m
+                           WHERE m.total_offers >= COALESCE(m.run_max_prev, -1)
+                           ORDER BY m.seq) c) t
         ),
         'daily',          '[]'::json,
         'branchtimeline', '[]'::json
@@ -532,6 +553,39 @@ BEGIN
         SELECT 1 FROM hist.jobs j
         WHERE j.season_id = _season AND j.company = c.name
       );
+
+    RETURN _result::text;
+END;
+$$;
+
+
+-- ---------------------------------------------------------------------------
+--  fn_hist_company_names_v1 — the plain list of company names with a placement
+--  record for the season (from hist.companies). Historical-only. The LIVE
+--  Placements screen cross-references this lightweight list to badge a live
+--  company that ALSO appears in the archived season ("this firm hired in
+--  2025-26 too"). It is a read-only annotation: the live API response is never
+--  altered, and the badge only states that the company is present in last
+--  season's records — it never blends the two seasons' figures.
+--
+--  Returns a bare JSON array of names (so the shared ReadFn passes it straight
+--  through as Data), or {"status":"ERROR",...} for an unknown season.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.fn_hist_company_names_v1(_season text)
+RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _result json;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM hist.seasons WHERE season_id = _season) THEN
+        RETURN json_build_object('status','ERROR','message','Unknown season: '||_season)::text;
+    END IF;
+
+    SELECT COALESCE(json_agg(d.name ORDER BY d.name), '[]'::json)
+      INTO _result
+      FROM (SELECT DISTINCT btrim(c.name) AS name
+              FROM hist.companies c
+             WHERE c.season_id = _season
+               AND c.name IS NOT NULL
+               AND btrim(c.name) <> '') d;
 
     RETURN _result::text;
 END;

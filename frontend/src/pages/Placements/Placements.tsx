@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useCompanyPlacements } from '../../hooks/useCompanyPlacements';
 import { useDebounce } from '../../hooks/useDebounce';
+import { normalizeCompany, usePriorSeasonCompanies } from '../../hooks/usePriorSeasonCompanies';
 import { Button } from '../../components/common/Button/Button';
 import { EmptyState } from '../../components/common/EmptyState/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState/ErrorState';
@@ -44,6 +45,11 @@ export function Placements() {
   }, [search]);
 
   const { data, initialLoading, refreshing, error, reload } = useCompanyPlacements(page, pageSize, search);
+
+  // Live view only: the archived-season company names, to badge a live firm that
+  // also hired last year. Empty on the archive (where every company IS last
+  // season's), and a failed fetch degrades to "no badges" without breaking live.
+  const priorSeason = usePriorSeasonCompanies();
 
   // If the current page exceeds the available range, snap back to the last one.
   useEffect(() => {
@@ -228,7 +234,11 @@ export function Placements() {
       ) : (
         <div className={`placements-page__list${refreshing ? ' is-refreshing' : ''}`} aria-busy={refreshing || undefined}>
           {visibleRows.map((row) => (
-            <CompanyCard key={row.company} row={row} />
+            <CompanyCard
+              key={row.company}
+              row={row}
+              alsoPrior={!isHistorical && priorSeason.has(normalizeCompany(row.company))}
+            />
           ))}
         </div>
       )}
