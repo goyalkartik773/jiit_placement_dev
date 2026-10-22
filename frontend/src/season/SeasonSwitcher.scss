@@ -32,25 +32,52 @@
 //  Trigger — one season, legible at a glance.
 // ---------------------------------------------------------------------------
 .season-switcher__trigger {
+  // One highlight token drives the tint, border, glow, status and ripple.
+  // Live leans green (real-time), archived leans the heritage bronze — so the
+  // control announces its mode AND its clickability before a word is read.
+  --switch-hi: var(--green, #1b9e5a);
+  --switch-hi-ink: var(--green-ink, #0f7a56);
+
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 7px;
-  height: 40px;
-  padding: 0 9px 0 11px;
+  gap: 8px;
+  height: 44px;
+  padding: 0 11px 0 13px;
   font-family: inherit;
   color: var(--ui-ink);
-  background: var(--panel);
-  border: 1px solid var(--ui-border-soft);
+  // Accent-tinted glass over the panel: reads as an active CONTROL rather than
+  // the passive grey chip a first-time reader used to scroll straight past.
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--switch-hi) 11%, var(--panel)) 0%,
+    color-mix(in srgb, var(--switch-hi) 4%, var(--panel)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--switch-hi) 48%, var(--ui-border-soft));
   border-radius: $radius-md;
-  // A whisper of shadow so the docked control lifts off the page rather than
-  // floating as a flat, weightless chip.
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  // A coloured glow + drop shadow lift it clearly off the sticky top bar.
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.07),
+    0 0 16px -6px color-mix(in srgb, var(--switch-hi) 70%, transparent);
   cursor: pointer;
-  transition: border-color $transition-fast, box-shadow $transition-fast, background $transition-fast;
+  transition: border-color $transition-fast, box-shadow $transition-fast,
+    background $transition-fast, transform $transition-fast;
+
+  &.is-archived {
+    --switch-hi: var(--season-accent, #b06e1a);
+    --switch-hi-ink: var(--season-accent-ink, #7f4d0f);
+  }
 
   &:hover {
-    border-color: var(--ui-border, var(--ui-border-soft));
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--switch-hi) 75%, transparent);
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.12),
+      0 0 20px -4px color-mix(in srgb, var(--switch-hi) 85%, transparent);
+  }
+
+  &:active {
+    transform: translateY(0);
   }
 
   &:focus-visible {
@@ -58,18 +85,54 @@
   }
 
   &.is-open {
-    border-color: color-mix(in srgb, var(--season-accent, var(--ui-accent-solid)) 55%, transparent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--season-accent, var(--ui-accent-solid)) 15%, transparent);
+    border-color: color-mix(in srgb, var(--switch-hi) 70%, transparent);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--switch-hi) 18%, transparent),
+      0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(0);
   }
 
-  // The icon carries the season's own accent, so the trigger announces the
-  // mode before a single word is read.
-  &.is-live .season-switcher__trigger-icon {
-    color: var(--green, #1b9e5a);
-  }
-
+  // The icon carries the season's own accent.
+  &.is-live .season-switcher__trigger-icon,
   &.is-archived .season-switcher__trigger-icon {
-    color: var(--season-accent, #b06e1a);
+    color: var(--switch-hi);
+  }
+
+  // ---- First-time attention: a ring that breathes out from the control -----
+  // FINITE (a handful of settles on load) so a new reader's eye is drawn up
+  // here once, without an endless pulse nagging returning users. Parked while
+  // the menu is open, and fully disabled under prefers-reduced-motion.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: calc(#{$radius-md} + 3px);
+    border: 2px solid color-mix(in srgb, var(--switch-hi) 75%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    animation: season-attention 2.4s cubic-bezier(0.22, 1, 0.36, 1) 5;
+  }
+
+  &.is-open::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@keyframes season-attention {
+  0% {
+    transform: scale(1);
+    opacity: 0;
+  }
+
+  18% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
   }
 }
 
@@ -89,12 +152,44 @@
 }
 
 .season-switcher__trigger-status {
-  font-size: 9px;
-  font-weight: $fw-semibold;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px;
+  font-weight: $fw-bold;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  color: var(--ui-muted);
+  // The mode word carries the season tint instead of muted grey, so the control
+  // is impossible to mistake for passive chrome.
+  color: var(--switch-hi-ink);
   white-space: nowrap;
+}
+
+// A small status dot: green + breathing for the LIVE feed, a static bronze
+// point for the frozen archive (a snapshot must never look alive).
+.season-switcher__trigger-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--switch-hi);
+}
+
+.season-switcher__trigger.is-live .season-switcher__trigger-dot {
+  animation: season-dot 2s ease-in-out infinite;
+}
+
+@keyframes season-dot {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--switch-hi) 60%, transparent);
+  }
+
+  70% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--switch-hi) 0%, transparent);
+  }
 }
 
 .season-switcher__trigger-icon,
@@ -103,7 +198,8 @@
 }
 
 .season-switcher__chevron {
-  color: var(--ui-muted);
+  // Accent-coloured so it reads as "this opens", not inert decoration.
+  color: var(--switch-hi-ink);
   transition: transform $transition-fast;
 }
 
@@ -256,5 +352,21 @@
 
   .season-switcher__menu {
     width: min(288px, calc(100vw - 20px));
+  }
+}
+
+// Honour reduced motion: keep the raised, tinted highlight (it is contrast,
+// not movement) but drop the ripple and the breathing dot entirely.
+@media (prefers-reduced-motion: reduce) {
+  .season-switcher__trigger::after {
+    animation: none;
+  }
+
+  .season-switcher__trigger.is-live .season-switcher__trigger-dot {
+    animation: none;
+  }
+
+  .season-switcher__trigger {
+    transition: none;
   }
 }

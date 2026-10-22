@@ -127,7 +127,10 @@ export function SeasonSwitcher() {
         <Icon name={current.icon} size={14} className="season-switcher__trigger-icon" />
         <span className="season-switcher__trigger-text">
           <span className="season-switcher__trigger-year">{current.year}</span>
-          <span className="season-switcher__trigger-status">{current.status}</span>
+          <span className="season-switcher__trigger-status">
+            <span className="season-switcher__trigger-dot" aria-hidden="true" />
+            {current.status}
+          </span>
         </span>
         <Icon name="chevron-down" size={14} className="season-switcher__chevron" />
       </button>
