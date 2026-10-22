@@ -9,6 +9,8 @@ import './ClientSidebar.scss';
 interface NavItem {
   to: string;
   label: string;
+  /** Archive-season label — used instead of `label` when the reader is in 2025–26 (e.g. no job is "active" in a frozen snapshot). */
+  labelHistorical?: string;
   icon: IconName;
   /** Exact-match routes (a prefix match would light up two items). */
   end?: boolean;
@@ -40,7 +42,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Opportunities',
     items: [
-      { to: '/jobs', label: 'Active Job Listing', icon: 'briefcase' },
+      { to: '/jobs', label: 'Active Job Listing', labelHistorical: 'Job Listings', icon: 'briefcase' },
       { to: '/eligibility', label: 'CGPA Eligibility', icon: 'checklist' },
       { to: '/placements', label: 'Company-Wise Placement', icon: 'building' },
     ],
@@ -187,13 +189,15 @@ export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
                     <NavLink
                       to={item.to}
                       end={item.end}
-                      title={item.label}
+                      title={isHistorical && item.labelHistorical ? item.labelHistorical : item.label}
                       className={({ isActive }) =>
                         ['client-nav__item', isActive ? 'is-active' : ''].filter(Boolean).join(' ')
                       }
                     >
                       <Icon name={item.icon} size={17} className="client-nav__icon" />
-                      <span className="client-nav__label">{item.label}</span>
+                      <span className="client-nav__label">
+                        {isHistorical && item.labelHistorical ? item.labelHistorical : item.label}
+                      </span>
                     </NavLink>
                   </li>
                 ))}

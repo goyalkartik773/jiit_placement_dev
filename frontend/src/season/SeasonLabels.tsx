@@ -41,7 +41,9 @@ export function ArchivedNote({ onSwitchToLive }: { onSwitchToLive?: () => void }
   const { label } = useSeason();
   return (
     <div className="archived-note" role="note">
-      <Icon name="archive" size={16} className="archived-note__icon" />
+      <span className="archived-note__badge" aria-hidden="true">
+        <Icon name="archive" size={17} />
+      </span>
       <p className="archived-note__text">
         <strong>Archived season {label}.</strong> These are the final, frozen placement figures for the{' '}
         {label} batch — a read-only snapshot, not the live feed. New 2026–27 offers do not appear here.

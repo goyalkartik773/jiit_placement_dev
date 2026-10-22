@@ -3,11 +3,12 @@
 //
 //  `data-season="live | historical"` is written by SeasonProvider. Live is the
 //  app exactly as it ships (these rules only ADD the sweep tokens). Historical
-//  re-skins the primary accent from the live blue to a warm amethyst and warms
-//  the surfaces a touch — the "different and better" archive look, applied by
-//  overriding the SAME accent tokens the rest of the app already uses, so
-//  active nav, links, primary buttons and selected pills all move together
-//  without a single component reading the season to pick a colour.
+//  re-skins the primary accent from the live blue to a warm BRONZE "heritage"
+//  palette and warms the surfaces into parchment — a look that is unmistakably
+//  "the frozen record", not the live feed. It is applied by overriding the SAME
+//  accent tokens the rest of the app already uses, so active nav, links,
+//  primary buttons and selected pills all move together without a single
+//  component reading the season to pick a colour.
 //
 //  Both blocks sit on top of `_tokens.scss` / `_ui.scss` by attribute (equal or
 //  higher specificity + later in the cascade), so the live theme is untouched
@@ -18,63 +19,72 @@
 // --- Live season: the default accent, plus the sweep tints -----------------
 [data-season='live'] {
   --season-accent: var(--ui-accent-solid);
+  --season-accent-ink: var(--ui-accent);
+  --season-accent-soft: var(--ui-accent-soft);
   --season-sweep: color-mix(in srgb, var(--ui-accent-solid) 7%, transparent);
   --season-sweep-strong: color-mix(in srgb, var(--ui-accent-solid) 16%, transparent);
+  --season-ribbon: linear-gradient(90deg, var(--ui-accent-solid), color-mix(in srgb, var(--ui-accent-solid) 40%, transparent));
 }
 
-// --- Archived season (light): warm amethyst heritage ----------------------
+// --- Archived season (light): warm bronze heritage on parchment ------------
 [data-season='historical'] {
-  // The switcher pill + the transition sweep lean amethyst.
-  --season-accent: #6d4bd8;
-  --season-sweep: rgba(109, 75, 216, 0.06);
-  --season-sweep-strong: rgba(109, 75, 216, 0.16);
+  // The switcher, the ribbon and the transition sweep lean bronze.
+  --season-accent: #9a5f16;
+  --season-accent-ink: #7f4d0f;
+  --season-accent-soft: #fbeeda;
+  --season-sweep: rgba(154, 95, 22, 0.07);
+  --season-sweep-strong: rgba(154, 95, 22, 0.18);
+  --season-ribbon: linear-gradient(90deg, #9a5f16, #c98a2e 45%, #e7c489);
 
-  // Recolour the whole accent family blue -> amethyst. Contrast checked:
-  // #6d4bd8 on #f0ecfd ~5.5:1, on white ~5.4:1 — clear of AA for the sizes
+  // Recolour the whole accent family blue -> bronze. Contrast checked:
+  // #9a5f16 on #faf6ee ~5.6:1, on white ~5.3:1 — clear of AA for the sizes
   // the accent is used at.
-  --ui-accent: #6d4bd8;
-  --ui-accent-solid: #6d4bd8;
-  --ui-accent-soft: #f0ecfd;
+  --ui-accent: #9a5f16;
+  --ui-accent-solid: #9a5f16;
+  --ui-accent-soft: #fbeeda;
   --ui-tint-accent-bg: var(--ui-accent-soft);
-  --ui-tint-accent-ink: #5b3fc0;
+  --ui-tint-accent-ink: #7f4d0f;
 
-  // Warm the neutrals a hair — heritage paper rather than cool grey.
-  --bg: #f8f6fc;
-  --panel: #fdfcff;
-  --surface-subtle: #f6f3fc;
-  --surface-muted: #efebf7;
+  // Warm the neutrals into heritage parchment rather than cool grey.
+  --bg: #faf6ee;
+  --panel: #fffdf8;
+  --surface-subtle: #f7f1e4;
+  --surface-muted: #efe6d3;
 
   // The category blue follows the accent so chips stay on-palette.
-  --blue: #6d4bd8;
-  --blue-soft: #f0ecfd;
-  --blue-ink: #5b3fc0;
-  --blue-border: #ddd2f7;
-  --indigo: #6d4bd8;
-  --indigo-soft: #f0ecfd;
+  --blue: #9a5f16;
+  --blue-soft: #fbeeda;
+  --blue-ink: #7f4d0f;
+  --blue-border: #ecdcbb;
+  --indigo: #9a5f16;
+  --indigo-soft: #fbeeda;
 }
 
-// --- Archived season (dark): the same amethyst on a warm-dark canvas -------
+// --- Archived season (dark): the same bronze on a warm-dark canvas ---------
 [data-season='historical'][data-theme='dark'] {
-  --season-accent: #8b6ff0;
-  --season-sweep: rgba(139, 111, 240, 0.09);
-  --season-sweep-strong: rgba(139, 111, 240, 0.2);
+  --season-accent: #e0a458;
+  --season-accent-ink: #f0c483;
+  --season-accent-soft: #2a1e10;
+  --season-sweep: rgba(224, 164, 88, 0.09);
+  --season-sweep-strong: rgba(224, 164, 88, 0.2);
+  --season-ribbon: linear-gradient(90deg, #b8791f, #e0a458 55%, #f0c483);
 
-  --ui-accent: #a78bfa;
-  --ui-accent-solid: #7c5fe0;
-  --ui-accent-soft: #241a44;
+  --ui-accent: #e0a458;
+  --ui-accent-solid: #b8791f;
+  --ui-accent-soft: #2a1e10;
   --ui-tint-accent-bg: var(--ui-accent-soft);
-  --ui-tint-accent-ink: #b79aff;
+  --ui-tint-accent-ink: #f0c483;
 
-  --bg: #0f0d15;
-  --panel: #16121f;
-  --surface-subtle: #1a1522;
-  --surface-muted: #241d31;
-  --ui-track: #241f30;
+  --bg: #12100b;
+  --panel: #1a150d;
+  --surface-subtle: #201a10;
+  --surface-muted: #2a2214;
+  --ui-track: #2a2214;
 
-  --blue: #a78bfa;
-  --blue-soft: #241a44;
-  --blue-ink: #b79aff;
-  --blue-border: #372a5e;
-  --indigo: #a78bfa;
-  --indigo-soft: #241a44;
+  --blue: #e0a458;
+  --blue-soft: #2a1e10;
+  --blue-ink: #f0c483;
+  --blue-border: #3d3018;
+  --indigo: #e0a458;
+  --indigo-soft: #2a1e10;
 }

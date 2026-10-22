@@ -1,70 +1,139 @@
+@use '../styles/variables' as *;
+@use '../styles/mixins' as *;
+
 // ============================================================================
-//  Season switch transition overlay.
+//  Season switch LOADER MODAL.
 //
-//  A fixed, pointer-events-none layer that plays ONE sweep when the season
-//  changes and then sits invisible. It adds no layout and never intercepts a
-//  click — it exists only so the switch reads as a deliberate gesture.
+//  A fixed layer that, for a beat after a season change, dims the page and
+//  shows a small centred card with a spinner and the TARGET season's name.
+//  It exists so the switch reads as an intentional "loading the other season"
+//  rather than a silent flicker — the "good feel" a product switcher gives.
+//
+//  It blocks input while it is up (that is the modal contract) and never
+//  claims to be a progress bar: it simply fades out on its own.
 // ============================================================================
 
 .season-transition {
   position: fixed;
   inset: 0;
   z-index: 60; // above content, below any modal dialog (dialogs sit at 100+)
-  pointer-events: none;
+  display: grid;
+  place-items: center;
   opacity: 0;
-}
+  visibility: hidden;
+  transition: opacity $transition-base, visibility $transition-base;
 
-// The band itself: a wide, soft, diagonal gradient that starts off-screen
-// left and travels past the right edge. Transform-only (translateX) so it runs
-// on the compositor and never janks the refetch happening underneath.
-.season-transition__sweep {
-  position: absolute;
-  top: -10%;
-  bottom: -10%;
-  left: 0;
-  width: 60vw;
-  transform: translateX(-120%) skewX(-12deg);
-  background: linear-gradient(
-    100deg,
-    transparent 0%,
-    var(--season-sweep, rgba(109, 75, 216, 0.06)) 35%,
-    var(--season-sweep-strong, rgba(109, 75, 216, 0.14)) 50%,
-    var(--season-sweep, rgba(109, 75, 216, 0.06)) 65%,
-    transparent 100%
-  );
-  will-change: transform;
-}
-
-.season-transition.is-active {
-  opacity: 1;
-}
-
-.season-transition.is-active .season-transition__sweep {
-  animation: season-sweep 540ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-}
-
-@keyframes season-sweep {
-  from {
-    transform: translateX(-120%) skewX(-12deg);
-    opacity: 0.4;
-  }
-  30% {
+  &.is-active {
     opacity: 1;
-  }
-  to {
-    transform: translateX(190%) skewX(-12deg);
-    opacity: 0;
+    visibility: visible;
   }
 }
 
-// Respect a reader who asked the OS for less motion: the sweep is a nicety,
-// never the only signal — the data, the badge and the switcher all change
-// regardless.
+// The scrim: a soft dim + a whisper of blur so the page beneath visibly
+// "recedes" while the new season loads. It is what makes the moment feel
+// like a modal rather than a floating chip.
+.season-transition__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg, #0b0d12) 55%, transparent);
+  backdrop-filter: blur(1.5px);
+}
+
+// The card itself.
+.season-transition__card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 268px;
+  max-width: 340px;
+  padding: 18px 20px;
+  background: var(--panel);
+  border: 1px solid var(--ui-border-soft);
+  border-radius: $radius-lg;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22), 0 2px 10px rgba(0, 0, 0, 0.1);
+  transform: scale(0.94) translateY(6px);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.season-transition.is-active .season-transition__card {
+  transform: scale(1) translateY(0);
+}
+
+// The spinner ring. The outer track is a faint wash of the season's accent;
+// the arc is the accent itself and rotates. Sized so it reads at a glance
+// without shouting.
+.season-transition__ring {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+}
+
+.season-transition__spin {
+  animation: season-spin 900ms linear infinite;
+  transform-origin: center;
+}
+
+.season-transition__track,
+.season-transition__arc {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.season-transition__track {
+  stroke: color-mix(in srgb, var(--season-accent, var(--ui-accent-solid)) 18%, transparent);
+}
+
+.season-transition__arc {
+  stroke: var(--season-accent, var(--ui-accent-solid));
+  // A quarter-turn arc that chases its own tail around the ring.
+  stroke-dasharray: 40 120;
+}
+
+@keyframes season-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.season-transition__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.season-transition__title {
+  font-size: 14px;
+  font-weight: $fw-bold;
+  letter-spacing: 0.1px;
+  color: var(--ui-ink);
+}
+
+.season-transition__line {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ui-muted);
+}
+
+// Respect a reader who asked the OS for less motion: the spin and the scale
+// are niceties, never the only signal — the data, the badge and the switcher
+// all change regardless.
 @media (prefers-reduced-motion: reduce) {
-  .season-transition.is-active .season-transition__sweep {
+  .season-transition__spin {
     animation: none;
   }
-  .season-transition {
-    display: none;
+
+  .season-transition__card {
+    transition: none;
+    transform: none;
   }
 }

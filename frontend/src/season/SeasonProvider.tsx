@@ -8,9 +8,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { getJson, ApiError } from '../services/apiClient';
 import { HISTORICAL_SEASON, LIVE_SEASON, type SeasonId } from './seasonConstants';
 import { SeasonDock } from './SeasonDock';
 import { SeasonTransition } from './SeasonTransition';
+import { SeasonGuard } from './SeasonGuard';
 
 export { HISTORICAL_SEASON, LIVE_SEASON, type SeasonId };
 
@@ -37,8 +39,8 @@ export { HISTORICAL_SEASON, LIVE_SEASON, type SeasonId };
 
 export const SEASON_STORAGE_KEY = 'jiit-placement-season';
 
-/** How long the switch is treated as "in motion" for the transition overlay. */
-export const SEASON_TRANSITION_MS = 540;
+/** How long the switch is treated as "in motion" for the loader modal. */
+export const SEASON_TRANSITION_MS = 820;
 
 const LABELS: { [key in SeasonId]: { label: string; tag: string } } = {
   '202627': { label: '2026–27', tag: 'Live' },
@@ -85,7 +87,12 @@ const SeasonContext = createContext<SeasonContextValue | null>(null);
 export function SeasonProvider({ children }: { children: ReactNode }) {
   const [season, setSeasonState] = useState<SeasonId>(readStoredSeason);
   const [switching, setSwitching] = useState(false);
+  // True when the backend looks too old to serve the archive (the hist
+  // endpoints 404). See the probe below — it is what turns "why are there
+  // errors / live data in the archive?" into a clear, named explanation.
+  const [archiveApiMissing, setArchiveApiMissing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const probing = useRef(false);
 
   // Season → document (+ persist).
   useEffect(() => {
@@ -95,6 +102,34 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
     } catch {
       // Private mode / quota — the season still applies for this session.
     }
+  }, [season]);
+
+  // Capability probe: the ONLY historical-only endpoint is
+  // /api/placements/hist/overview. If it 404s, the running backend predates
+  // the season work, so the archived screens will 404 or silently show live
+  // data. We flag it once per entry into the archive so the UI can SAY so,
+  // instead of leaving the reader staring at unexplained errors.
+  useEffect(() => {
+    if (season !== HISTORICAL_SEASON || probing.current) return;
+    let cancelled = false;
+    probing.current = true;
+    getJson(`/api/placements/hist/overview?season=${encodeURIComponent(HISTORICAL_SEASON)}`)
+      .then(() => {
+        if (!cancelled) setArchiveApiMissing(false);
+      })
+      .catch((error: unknown) => {
+        // A hard 404 means "no such endpoint" — an old build. Network hiccups
+        // are left alone; the screens surface those themselves.
+        if (!cancelled && error instanceof ApiError && error.httpStatus === 404) {
+          setArchiveApiMissing(true);
+        }
+      })
+      .finally(() => {
+        probing.current = false;
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [season]);
 
   // Clear any pending switch timer on unmount.
@@ -138,15 +173,24 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
     };
   }, [season, switching, setSeason, toggle]);
 
+  const isHistorical = season === HISTORICAL_SEASON;
+  const label = LABELS[season].label;
+
   return (
     <SeasonContext.Provider value={value}>
       {children}
-      {/* The top-right dock (and the sweep overlay below) render here so the
-          whole app gets them from one place. SeasonDock reads the route to hide
-          itself on the admin console, so this provider MUST sit inside
-          <BrowserRouter> (see App.tsx). */}
+      {/* The top-right dock, the switch loader, the archive ribbon and the
+          backend guard all render here so the whole app gets them from one
+          place. SeasonDock reads the route to hide itself on the admin
+          console, so this provider MUST sit inside <BrowserRouter> (see
+          App.tsx). */}
       <SeasonDock />
-      <SeasonTransition active={switching} />
+      <SeasonTransition active={switching} label={label} isHistorical={isHistorical} />
+      {isHistorical ? <div className="season-ribbon" aria-hidden="true" /> : null}
+      <SeasonGuard
+        visible={isHistorical && archiveApiMissing}
+        onSwitchToLive={() => setSeason(LIVE_SEASON)}
+      />
     </SeasonContext.Provider>
   );
 }

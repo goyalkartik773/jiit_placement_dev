@@ -1,0 +1,150 @@
+@use '../styles/variables' as *;
+@use '../styles/mixins' as *;
+
+// ============================================================================
+//  Season guard — a BLOCKING dialog shown only in the archived season when the
+//  backend is an old build (the hist endpoint 404s). It refuses to let the
+//  archive render live data, names the cause and the fix, and offers the one
+//  safe exit: the live season.
+//
+//  Also home to the archive RIBBON (see the bottom of this file).
+// ============================================================================
+
+.season-guard {
+  position: fixed;
+  inset: 0;
+  z-index: 70; // above content, ribbon (55) and the dock (32); below app modals (100+)
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.season-guard__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg, #0b0d12) 62%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.season-guard__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(460px, 100%);
+  padding: 22px;
+  background: var(--panel);
+  border: 1px solid var(--ui-border-soft);
+  border-radius: $radius-lg;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28), 0 2px 10px rgba(0, 0, 0, 0.12);
+  // A gentle settle so the arrival reads as intentional.
+  animation: season-guard-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes season-guard-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.season-guard__badge {
+  @include flex-center;
+  width: 42px;
+  height: 42px;
+  color: var(--amber-ink, #8a5a08);
+  background: var(--amber-soft, #fdf3e2);
+  border: 1px solid var(--amber-border, #f1ddb9);
+  border-radius: 50%;
+}
+
+.season-guard__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.season-guard__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: $fw-bold;
+  letter-spacing: 0.1px;
+  color: var(--ui-ink);
+}
+
+.season-guard__text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ui-muted);
+
+  strong {
+    color: var(--ui-ink);
+    font-weight: $fw-semibold;
+  }
+}
+
+.season-guard__code {
+  padding: 0 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--ui-ink);
+  background: var(--surface-subtle);
+  border: 1px solid var(--ui-border-soft);
+  border-radius: 4px;
+}
+
+.season-guard__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.season-guard__primary {
+  @include flex-center;
+  gap: 7px;
+  padding: 9px 16px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: $fw-semibold;
+  color: #ffffff;
+  background: var(--ui-accent-solid);
+  border: none;
+  border-radius: $radius-pill;
+  cursor: pointer;
+  transition: filter $transition-fast;
+
+  &:hover {
+    filter: brightness(1.06);
+  }
+
+  &:focus-visible {
+    @include focus-ring(2px);
+  }
+}
+
+// ---------------------------------------------------------------------------
+//  The archive ribbon — a thin, warm gradient strip pinned to the very top
+//  edge of the viewport. It is the quiet, constant signal that the whole app
+//  is in the archived season, distinct from the live blue at a glance.
+// ---------------------------------------------------------------------------
+.season-ribbon {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 55; // above content and the dock, below the guard (70) and dialogs
+  background: var(--season-ribbon, linear-gradient(90deg, #9a5f16, #e7c489));
+  pointer-events: none;
+}
+
+@include down('sm') {
+  .season-guard__card {
+    padding: 18px;
+  }
+}

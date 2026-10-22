@@ -59,22 +59,42 @@
 }
 
 // ---------------------------------------------------------------------------
-//  Archive banner — one quiet strip above the data.
+//  Archive banner — a clear "seal" strip above the data, tied to the season
+//  accent (bronze) so it reads as part of the heritage skin, not a stray
+//  warning. A left accent stripe + an icon badge make it unmistakable.
 // ---------------------------------------------------------------------------
 .archived-note {
+  position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 11px 14px;
+  gap: 12px;
+  padding: 12px 14px 12px 15px;
   margin-bottom: 18px;
   border-radius: $radius-lg;
-  background: var(--amber-soft, #fdf3e2);
-  border: 1px solid var(--amber-border, #f1ddb9);
+  background: var(--season-accent-soft, var(--amber-soft, #fdf3e2));
+  border: 1px solid color-mix(in srgb, var(--season-accent, #9a5f16) 24%, transparent);
+  overflow: hidden;
 
-  &__icon {
+  // The left accent stripe — the constant "this is the archive" marker.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 4px;
+    background: var(--season-accent, #9a5f16);
+  }
+
+  &__badge {
+    @include flex-center;
     flex-shrink: 0;
+    width: 30px;
+    height: 30px;
     margin-top: 1px;
-    color: var(--amber-ink, #8a5a08);
+    color: var(--season-accent-ink, var(--amber-ink, #8a5a08));
+    background: color-mix(in srgb, var(--season-accent, #9a5f16) 14%, transparent);
+    border-radius: 50%;
   }
 
   &__text {
@@ -85,7 +105,7 @@
     color: var(--ink-2, #2f333b);
 
     strong {
-      color: var(--amber-ink, #8a5a08);
+      color: var(--season-accent-ink, var(--amber-ink, #8a5a08));
       font-weight: $fw-bold;
     }
   }
@@ -99,15 +119,15 @@
     font-family: inherit;
     font-size: 12px;
     font-weight: $fw-semibold;
-    color: var(--amber-ink, #8a5a08);
-    background: transparent;
-    border: 1px solid var(--amber-border, #f1ddb9);
+    color: var(--season-accent-ink, var(--amber-ink, #8a5a08));
+    background: color-mix(in srgb, #ffffff 60%, transparent);
+    border: 1px solid color-mix(in srgb, var(--season-accent, #9a5f16) 30%, transparent);
     border-radius: $radius-pill;
     cursor: pointer;
     transition: background $transition-fast, color $transition-fast;
 
     &:hover {
-      background: color-mix(in srgb, var(--amber, #b9750c) 12%, transparent);
+      background: color-mix(in srgb, var(--season-accent, #9a5f16) 14%, transparent);
     }
 
     &:focus-visible {

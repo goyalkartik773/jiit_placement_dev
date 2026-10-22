@@ -2,162 +2,259 @@
 @use '../styles/mixins' as *;
 
 // ============================================================================
-//  Season selector — a two-way segmented control with a SLIDING PILL, docked
-//  at the TOP-RIGHT of the shell.
+//  Season switcher — a workspace-style popover docked TOP-RIGHT of the shell.
 //
-//  A season switch is a bigger, more felt gesture than a theme pick, so instead
-//  of filling the chosen segment in place, a single pill glides between the two
-//  options on a transform — the eye follows the change and the control feels
-//  physical, the "impressive" beat the user asked for.
+//  The TRIGGER shows only the current season (icon + year + a live/archived
+//  word + chevron). OPENING it reveals a labelled menu where each season gets
+//  a row, a one-line description and a check — the pattern every mature
+//  product uses for "which workspace am I in?" (Notion, Slack, Linear).
 //
-//  The pill colour is `--season-accent`, which _season.scss points at the live
-//  accent for 2026–27 and at a warm amethyst for the archived 2025–26, so the
-//  switcher itself announces which season is active.
+//  The menu's two rows are deliberately NOT styled as twins: the live row
+//  leans green, the archived row on a warm heritage tone, so a frozen
+//  snapshot can never be mistaken for the feed.
 // ============================================================================
 
-// The fixed top-right host. It sits on the same row as the sticky top bar (56px
-// + safe-area), to the right of the content. z-index clears the bar's 30 so it
-// reads as part of the bar, but stays under the nav scrim (35) so an open mobile
-// drawer correctly covers it.
+// The fixed top-right host. It sits on the same row as the sticky top bar
+// (56px + safe-area). z-index clears the bar's 30 so it reads as part of the
+// bar, but stays under the nav scrim (35) so an open mobile drawer covers it.
 .season-dock {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
   right: 16px;
   z-index: 32;
 }
 
 .season-switcher {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px;
-  background: var(--ui-track);
+}
+
+// ---------------------------------------------------------------------------
+//  Trigger — one season, legible at a glance.
+// ---------------------------------------------------------------------------
+.season-switcher__trigger {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 9px 0 11px;
+  font-family: inherit;
+  color: var(--ui-ink);
+  background: var(--panel);
   border: 1px solid var(--ui-border-soft);
-  border-radius: $radius-pill;
+  border-radius: $radius-md;
   // A whisper of shadow so the docked control lifts off the page rather than
   // floating as a flat, weightless chip.
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: border-color $transition-fast, box-shadow $transition-fast, background $transition-fast;
 
-  // The gliding pill. Transform-only so it rides the compositor. `--season-index`
-  // is 0 or 1 (set inline from the active option); the distance it travels is one
-  // segment width plus the 3px gutter between them.
-  &__pill {
-    position: absolute;
-    top: 3px;
-    bottom: 3px;
-    left: 3px;
-    width: calc((100% - 9px) / 2);
-    border-radius: $radius-pill;
-    background: var(--season-accent, var(--ui-accent-solid));
-    // A faint inner gloss so the pill reads as a raised, lit chip rather than a
-    // flat swatch — the detail that separates a good switcher from a plain one.
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
-    transform: translateX(calc(var(--season-index, 0) * (100% + 3px)));
-    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), background 300ms ease;
-    will-change: transform;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 58%);
-      pointer-events: none;
-    }
+  &:hover {
+    border-color: var(--ui-border, var(--ui-border-soft));
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   }
 
-  &__option {
-    position: relative;
-    z-index: 1; // above the gliding pill
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-width: 0;
-    height: 38px;
-    padding: 0 10px;
-    font-family: inherit;
-    background: transparent;
-    border: 0;
-    border-radius: $radius-pill;
-    cursor: pointer;
-    transition: color 260ms ease;
-
-    // Inactive: readable ink over the track.
-    color: var(--ui-ink);
-
-    &:hover:not(:disabled) {
-      color: var(--ui-accent-solid);
-    }
-
-    &:focus-visible {
-      @include focus-ring(2px);
-    }
-
-    // Active: sits ON the pill, so the text flips to white for contrast.
-    &.is-active {
-      color: #ffffff;
-
-      .season-switcher__status {
-        color: rgba(255, 255, 255, 0.82);
-      }
-
-      &:hover:not(:disabled) {
-        color: #ffffff;
-      }
-    }
+  &:focus-visible {
+    @include focus-ring(2px);
   }
 
-  &__icon {
-    flex-shrink: 0;
+  &.is-open {
+    border-color: color-mix(in srgb, var(--season-accent, var(--ui-accent-solid)) 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--season-accent, var(--ui-accent-solid)) 15%, transparent);
   }
 
-  &__text {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    line-height: 1.05;
-    min-width: 0;
+  // The icon carries the season's own accent, so the trigger announces the
+  // mode before a single word is read.
+  &.is-live .season-switcher__trigger-icon {
+    color: var(--green, #1b9e5a);
   }
 
-  &__year {
-    font-size: 11.5px;
-    font-weight: $fw-bold;
-    letter-spacing: 0.2px;
-    white-space: nowrap;
-  }
-
-  &__status {
-    font-size: 9px;
-    font-weight: $fw-semibold;
-    letter-spacing: 0.3px;
-    text-transform: uppercase;
-    color: var(--ui-muted);
-    white-space: nowrap;
-    transition: color 260ms ease;
+  &.is-archived .season-switcher__trigger-icon {
+    color: var(--season-accent, #b06e1a);
   }
 }
 
-// Phone: nudge the dock inward and give the segments a taller thumb floor — the
-// switch is now a primary control, not buried rail chrome.
+.season-switcher__trigger-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.08;
+  min-width: 0;
+}
+
+.season-switcher__trigger-year {
+  font-size: 12.5px;
+  font-weight: $fw-bold;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.season-switcher__trigger-status {
+  font-size: 9px;
+  font-weight: $fw-semibold;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+
+.season-switcher__trigger-icon,
+.season-switcher__chevron {
+  flex-shrink: 0;
+}
+
+.season-switcher__chevron {
+  color: var(--ui-muted);
+  transition: transform $transition-fast;
+}
+
+.season-switcher__trigger.is-open .season-switcher__chevron {
+  transform: rotate(180deg);
+}
+
+// ---------------------------------------------------------------------------
+//  Menu — both seasons, described.
+// ---------------------------------------------------------------------------
+.season-switcher__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 288px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--ui-border-soft);
+  border-radius: $radius-lg;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+  // The menu enters with a small, quick settle — the "this opened" beat.
+  animation: season-menu-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes season-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.season-switcher__menu-label {
+  margin: 4px 8px 6px;
+  font-size: 10px;
+  font-weight: $fw-bold;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.season-switcher__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--ui-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition: background $transition-fast, border-color $transition-fast;
+
+  &:hover {
+    background: var(--surface-subtle);
+  }
+
+  &:focus-visible {
+    @include focus-ring(2px);
+  }
+
+  &.is-active {
+    background: var(--surface-subtle);
+    border-color: var(--ui-border-soft);
+  }
+}
+
+.season-switcher__item-icon {
+  @include flex-center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: $radius-sm;
+
+  .season-switcher__item.is-live & {
+    color: var(--green-ink, #0f7a56);
+    background: var(--green-soft, #e9f8ef);
+  }
+
+  .season-switcher__item.is-heritage & {
+    color: var(--season-accent-ink, #8a5312);
+    background: var(--season-accent-soft, #fbf1e3);
+  }
+}
+
+.season-switcher__item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.season-switcher__item-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: $fw-bold;
+  letter-spacing: 0.1px;
+}
+
+.season-switcher__item-tag {
+  padding: 1.5px 7px;
+  font-size: 9px;
+  font-weight: $fw-bold;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  border-radius: $radius-pill;
+
+  &.is-live {
+    color: var(--green-ink, #0f7a56);
+    background: var(--green-soft, #e9f8ef);
+  }
+
+  &.is-archived {
+    color: var(--season-accent-ink, #8a5312);
+    background: var(--season-accent-soft, #fbf1e3);
+  }
+}
+
+.season-switcher__item-blurb {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ui-muted);
+}
+
+.season-switcher__item-check {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--season-accent, var(--ui-accent-solid));
+}
+
+// Phone: nudge the dock inward — the switch is a primary control, not buried
+// rail chrome.
 @include down('md') {
   .season-dock {
     right: 10px;
   }
 
-  .season-switcher {
-    &__option {
-      height: 42px;
-      padding: 0 8px;
-    }
+  .season-switcher__trigger {
+    height: 44px;
+  }
 
-    &__year {
-      font-size: 11px;
-    }
-
-    &__status {
-      font-size: 8.5px;
-    }
+  .season-switcher__menu {
+    width: min(288px, calc(100vw - 20px));
   }
 }

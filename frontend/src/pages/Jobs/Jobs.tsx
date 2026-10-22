@@ -74,7 +74,11 @@ export function Jobs() {
   const updateFilters = (patch: Partial<JobFilters>) => setFilters((current) => ({ ...current, ...patch }));
   const clearSearch = () => setSearchInput('');
 
-  const heading = search ? `Results for “${search}”` : 'Posted opportunities';
+  const heading = search
+    ? `Results for “${search}”`
+    : isHistorical
+      ? 'Archived job postings'
+      : 'Posted opportunities';
   const countLabel = data
     ? refineAvailable && filtersActive
       ? `${visibleJobs.length} of ${data.totalCount} job${data.totalCount === 1 ? '' : 's'}`
