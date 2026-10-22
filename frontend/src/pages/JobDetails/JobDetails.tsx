@@ -12,6 +12,8 @@ import { JobSelectionProcess } from '../../components/jobs/JobSelectionProcess/J
 import { JobDetailsSkeleton } from './JobDetailsSkeleton';
 import { useJobDetails } from '../../hooks/useJobDetails';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { LIVE_SEASON, useSeason } from '../../season/SeasonProvider';
+import { ArchivedNote } from '../../season/SeasonLabels';
 import './JobDetails.scss';
 
 /**
@@ -25,7 +27,10 @@ import './JobDetails.scss';
 export function JobDetails() {
   useDocumentTitle('Job Details');
   const { jobId } = useParams<{ jobId: string }>();
+  // The hook reads the season from context and resolves the id against that
+  // season's catalogue — an id from the other season lands on notFound.
   const { job, loading, error, notFound, reload } = useJobDetails(jobId);
+  const { isHistorical, setSeason } = useSeason();
 
   if (loading) {
     return (
@@ -47,7 +52,13 @@ export function JobDetails() {
     return (
       <div className="page page--detail">
         <NotFoundState
-          description={notFound ? 'This job does not exist in the placement database.' : 'The job could not be loaded.'}
+          description={
+            notFound
+              ? isHistorical
+                ? 'This job is not part of the archived 2025-26 snapshot. It may belong to the live season.'
+                : 'This job does not exist in the placement database.'
+              : 'The job could not be loaded.'
+          }
           action={
             <ButtonLink to="/jobs" variant="primary" icon="arrow-left">
               Browse all jobs
@@ -61,6 +72,7 @@ export function JobDetails() {
   return (
     <div className="page page--detail">
       <JobHeader job={job} />
+      {isHistorical ? <ArchivedNote onSwitchToLive={() => setSeason(LIVE_SEASON)} /> : null}
       <JobMetrics job={job} />
 
       <div className="detail-split">

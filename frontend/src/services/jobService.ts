@@ -37,6 +37,9 @@ export async function fetchJobs(params: JobListParams = {}, signal?: AbortSignal
   query.set('pageSize', String(pageSize));
   if (params.company?.trim()) query.set('company', params.company.trim());
   if (params.search?.trim()) query.set('search', params.search.trim());
+  // Season-aware reads: the param is only ever ADDED when a season is passed,
+  // so the live request (no season) stays byte-identical to the original API.
+  if (params.season?.trim()) query.set('season', params.season.trim());
 
   const envelope = await getJson<ApiEnvelope<JobsListData>>(`/api/jobs?${query.toString()}`, { signal });
 
@@ -98,9 +101,17 @@ export async function fetchAllJobs(params: JobListParams = {}, signal?: AbortSig
  * Fetches the complete detail for one job.
  * Accepts the job UUID (or superset job identifier — both resolve server-side).
  * Throws ApiError(404) when the job does not exist.
+ *
+ * The optional season selects the catalogue (absent = live, unchanged);
+ * in the archived season only snapshot ids resolve, so a live id answers 404
+ * rather than leaking live data into the archive.
  */
-export async function fetchJobDetail(jobId: string, signal?: AbortSignal): Promise<JobDetail> {
-  const envelope = await getJson<ApiEnvelope<JobDetailEnvelope>>(`/api/jobs/${encodeURIComponent(jobId)}`, { signal });
+export async function fetchJobDetail(jobId: string, signal?: AbortSignal, season?: string): Promise<JobDetail> {
+  const query = season?.trim() ? `?season=${encodeURIComponent(season.trim())}` : '';
+  const envelope = await getJson<ApiEnvelope<JobDetailEnvelope>>(
+    `/api/jobs/${encodeURIComponent(jobId)}${query}`,
+    { signal },
+  );
 
   const inner = envelope.Data;
   if (!inner || inner.status !== 'SUCCESS' || !inner.data || typeof inner.data !== 'object') {

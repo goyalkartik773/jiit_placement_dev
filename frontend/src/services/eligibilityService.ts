@@ -51,9 +51,13 @@ function toQueryString(params: EligibilityParams): string {
 export async function fetchEligibility(
   params: EligibilityParams,
   signal?: AbortSignal,
+  season?: string,
 ): Promise<EligibilityData> {
+  // Season is only ever ADDED when passed — the live request (no season)
+  // stays byte-identical to the original API contract.
+  const query = season?.trim() ? `?${toQueryString(params).slice(1)}&season=${encodeURIComponent(season.trim())}` : toQueryString(params);
   const envelope = await getJson<ApiEnvelope<EligibilityData>>(
-    `/api/eligibility${toQueryString(params)}`,
+    `/api/eligibility${query}`,
     { signal },
   );
 

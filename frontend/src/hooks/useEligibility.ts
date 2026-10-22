@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, isAbortError } from '../services/apiClient';
 import { fetchEligibility, type EligibilityParams } from '../services/eligibilityService';
+import { useSeason } from '../season/SeasonProvider';
 import type { EligibilityData } from '../types/eligibility.types';
 
 export interface UseEligibilityState {
@@ -24,6 +25,7 @@ export interface UseEligibilityState {
  * response never overwrites a newer one.
  */
 export function useEligibility(applied: EligibilityParams | null): UseEligibilityState & { reload: () => void } {
+  const { season } = useSeason();
   const [state, setState] = useState<UseEligibilityState>({
     data: null,
     initialLoading: false,
@@ -60,7 +62,7 @@ export function useEligibility(applied: EligibilityParams | null): UseEligibilit
       error: null,
     }));
 
-    fetchEligibility(applied, controller.signal)
+    fetchEligibility(applied, controller.signal, season)
       .then((data) => {
         if (controller.signal.aborted) return;
         setState({ data, initialLoading: false, refreshing: false, error: null });
@@ -73,7 +75,10 @@ export function useEligibility(applied: EligibilityParams | null): UseEligibilit
 
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, retryToken]);
+    // `season` is a dependency so a switch re-evaluates the SAME profile over
+    // THIS season's recorded rules — the archived batch's jobs, never the
+    // live catalogue.
+  }, [key, season, retryToken]);
 
   const reload = useCallback(() => setRetryToken((token) => token + 1), []);
 

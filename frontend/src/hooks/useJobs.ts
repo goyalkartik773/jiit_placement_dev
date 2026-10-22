@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, isAbortError } from '../services/apiClient';
 import { fetchAllJobs } from '../services/jobService';
+import { useSeason } from '../season/SeasonProvider';
 
 export interface JobsCatalogue {
   /** EVERY job matching the search — never a single page of them. */
@@ -32,9 +33,13 @@ export interface UseJobsState {
  * table held 105 — i.e. always — which is what "filters not working" was.
  *
  * Requests are cancelled when the search changes so stale responses never
- * overwrite fresh ones.
+ * overwrite fresh ones. The selected season travels with the fetch (and sits
+ * in the effect deps), so a switch loads THAT season's catalogue — the
+ * archived season's jobs come from the frozen 2025-26 snapshot, never the
+ * live feed.
  */
 export function useJobs(search: string): UseJobsState & { reload: () => void } {
+  const { season } = useSeason();
   const [state, setState] = useState<UseJobsState>({
     data: null,
     initialLoading: true,
@@ -56,7 +61,7 @@ export function useJobs(search: string): UseJobsState & { reload: () => void } {
       error: null,
     }));
 
-    fetchAllJobs({ search }, controller.signal)
+    fetchAllJobs({ search, season }, controller.signal)
       .then((full) => {
         if (controller.signal.aborted) return;
         const { complete, ...data } = full;
@@ -69,7 +74,9 @@ export function useJobs(search: string): UseJobsState & { reload: () => void } {
       });
 
     return () => controller.abort();
-  }, [search, retryToken]);
+    // `season` is a dependency so a switch re-fetches this season's catalogue
+    // and an in-flight response from the other season can never land on screen.
+  }, [search, season, retryToken]);
 
   const reload = useCallback(() => setRetryToken((token) => token + 1), []);
 

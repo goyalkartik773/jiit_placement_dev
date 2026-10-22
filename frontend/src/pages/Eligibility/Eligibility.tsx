@@ -22,6 +22,8 @@ import {
   type EligibilityTab,
 } from '../../utils/eligibility';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { LIVE_SEASON, useSeason, useSessionEyebrow } from '../../season/SeasonProvider';
+import { ArchivedNote } from '../../season/SeasonLabels';
 import './Eligibility.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -37,6 +39,8 @@ const INITIAL_DRAFT: EligibilityDraft = {
 
 export function Eligibility() {
   useDocumentTitle('CGPA Eligibility');
+  const { isHistorical, setSeason } = useSeason();
+  const sessionEyebrow = useSessionEyebrow();
   // ----- Draft inputs: edited freely, sent to the server only on Apply -----
   const [draft, setDraft] = useState<EligibilityDraft>(INITIAL_DRAFT);
   // The evaluated profile; null until the first complete profile is applied —
@@ -123,7 +127,7 @@ export function Eligibility() {
       {/* ----- Page head ----- */}
       <section className="page-head">
         <div className="page-head__text">
-          <p className="page-head__eyebrow">Placement season · Server-evaluated</p>
+          <p className="page-head__eyebrow">{sessionEyebrow}</p>
           <h1 className="page-head__title">CGPA Eligibility Dashboard</h1>
           <p className="page-head__count" aria-live="polite">
             {profileLine} — {countLabel}
@@ -131,6 +135,9 @@ export function Eligibility() {
           </p>
         </div>
       </section>
+
+      {/* In the archive the verdicts come from the SNAPSHOT's recorded rules. */}
+      {isHistorical ? <ArchivedNote onSwitchToLive={() => setSeason(LIVE_SEASON)} /> : null}
 
       {/* ----- Profile + display filters ----- */}
       <div className="eligibility-panel">

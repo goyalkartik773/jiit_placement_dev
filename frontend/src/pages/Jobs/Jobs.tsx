@@ -12,6 +12,8 @@ import { Pagination } from '../../components/jobs/Pagination/Pagination';
 import { TierLegend } from '../../components/jobs/TierLegend/TierLegend';
 import { DEFAULT_FILTERS, applyFilters, extractFilterOptions, hasActiveFilters, type JobFilters } from '../../utils/jobList';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { LIVE_SEASON, useSeason, useSessionEyebrow } from '../../season/SeasonProvider';
+import { ArchivedNote } from '../../season/SeasonLabels';
 import './Jobs.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -29,6 +31,8 @@ const DEFAULT_PAGE_SIZE = 20;
  */
 export function Jobs() {
   useDocumentTitle('Jobs');
+  const { isHistorical, setSeason } = useSeason();
+  const sessionEyebrow = useSessionEyebrow();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState('');
@@ -82,7 +86,7 @@ export function Jobs() {
       {/* ----- Page head ----- */}
       <section className="page-head">
         <div className="page-head__text">
-          <p className="page-head__eyebrow">Placement season · Live data</p>
+          <p className="page-head__eyebrow">{sessionEyebrow}</p>
           <h1 className="page-head__title">{heading}</h1>
           <p className="page-head__count" aria-live="polite">
             {countLabel}
@@ -90,6 +94,9 @@ export function Jobs() {
           </p>
         </div>
       </section>
+
+      {/* In the archive these are the SNAPSHOT's frozen postings — say so up top. */}
+      {isHistorical ? <ArchivedNote onSwitchToLive={() => setSeason(LIVE_SEASON)} /> : null}
 
       {/* ----- One white filter panel: search + groups + legend + hint ----- */}
       <div className="jobs-filter-panel">
@@ -145,7 +152,14 @@ export function Jobs() {
             }
           />
         ) : (
-          <EmptyState title="No jobs posted yet" description="Jobs will appear here as soon as they are published to the API." />
+          <EmptyState
+            title="No jobs posted yet"
+            description={
+              isHistorical
+                ? 'The archived 2025-26 snapshot contains no job postings.'
+                : 'Jobs will appear here as soon as they are published to the API.'
+            }
+          />
         )
       ) : visibleJobs.length === 0 ? (
         <EmptyState

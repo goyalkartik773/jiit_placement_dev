@@ -153,4 +153,6 @@ export interface JobListParams {
   pageSize?: number;
   company?: string;
   search?: string;
+  /** Optional season id; absent = live (byte-identical to the original call). */
+  season?: string;
 }
