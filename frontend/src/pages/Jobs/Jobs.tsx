@@ -14,6 +14,7 @@ import { DEFAULT_FILTERS, applyFilters, extractFilterOptions, hasActiveFilters, 
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { LIVE_SEASON, useSeason, useSessionEyebrow } from '../../season/SeasonProvider';
 import { ArchivedNote } from '../../season/SeasonLabels';
+import { HiredWithoutPosting } from '../../season/HiredWithoutPosting';
 import './Jobs.scss';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -194,6 +195,10 @@ export function Jobs() {
           }}
         />
       ) : null}
+
+      {/* Archive-only appendix: companies that hired but have no captured posting.
+          Renders null in the live season — outcomes are fenced off from the job grid. */}
+      <HiredWithoutPosting />
     </div>
   );
 }

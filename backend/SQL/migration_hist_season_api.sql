@@ -483,3 +483,56 @@ BEGIN
     RETURN _result::text;
 END;
 $$;
+
+
+-- ---------------------------------------------------------------------------
+--  fn_hist_hired_no_posting_v1 — "Also hired in the season, no archived
+--  posting". The archived Jobs page lists the snapshot's real job POSTINGS
+--  (hist.jobs). But the placement records (hist.companies / hist.placed_students)
+--  cover many MORE companies — firms that hired students yet whose posting was
+--  never captured in the snapshot. This function returns exactly those: every
+--  company with a placement record for the season that has NO row in hist.jobs.
+--
+--  HONEST FIELDS ONLY. It returns what the snapshot actually recorded — company
+--  name, students placed, average package (or the fallback), and the distinct
+--  roles they were hired for (aggregated from placed_students, capped at 8 with
+--  a rolecount hint). It deliberately does NOT invent a job profile, deadline,
+--  eligibility criteria or description: none of that exists for these companies,
+--  and faking it would blur postings with outcomes. This is an OUTCOME list,
+--  never a posting list — the two must not be mixed.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.fn_hist_hired_no_posting_v1(_season text)
+RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _result json;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM hist.seasons WHERE season_id = _season) THEN
+        RETURN json_build_object('status','ERROR','message','Unknown season: '||_season)::text;
+    END IF;
+
+    WITH roleagg AS (
+        SELECT ps.company,
+               ARRAY_AGG(DISTINCT ps.role ORDER BY ps.role) AS roles
+        FROM hist.placed_students ps
+        WHERE ps.season_id = _season
+          AND ps.role IS NOT NULL AND btrim(ps.role) <> ''
+        GROUP BY ps.company
+    )
+    SELECT COALESCE(json_agg(json_build_object(
+        'company', c.name,
+        'studentsplaced', c.students_count,
+        'avgpackage', COALESCE(c.avg_package, c.fallback_package),
+        'roles', (SELECT STRING_AGG(x, ' · ') FROM unnest(r.roles[1:8]) x),
+        'rolecount', COALESCE(array_length(r.roles, 1), 0)
+       ) ORDER BY c.students_count DESC NULLS LAST, c.name), '[]'::json)
+    INTO _result
+    FROM hist.companies c
+    LEFT JOIN roleagg r ON r.company = c.name
+    WHERE c.season_id = _season
+      AND NOT EXISTS (
+        SELECT 1 FROM hist.jobs j
+        WHERE j.season_id = _season AND j.company = c.name
+      );
+
+    RETURN _result::text;
+END;
+$$;

@@ -1,0 +1,257 @@
+@use '../styles/variables' as *;
+@use '../styles/mixins' as *;
+
+// ============================================================================
+// "Also hired in the season (no archived posting)" — the archived Jobs page's
+// honesty bridge. It must read as a DIFFERENT KIND of information than the job
+// grid above it: outcomes (who hired), never postings (what was advertised).
+//
+// Design intent — deliberately fenced off from the job cards:
+//   • Its own parchment surface (tinted with the archive's bronze accent soft),
+//     not the flat job-card panel, so the eye reads it as a separate appendix.
+//   • A dashed top divider + a bronze accent stripe on the left edge — a visual
+//     "this is a footnote to the grid, not part of it" signal.
+//   • Compact list rows (not cards) — reinforcing that these are records, not
+//     apply-able postings.
+// It only ever renders in the historical season, so it inherits the heritage
+// bronze tokens (--season-accent*).
+// ============================================================================
+.hired-noposting {
+  position: relative;
+  margin-top: $space-5;
+  padding: $space-4 $space-5 $space-5;
+  background: var(--season-accent-soft, var(--ui-panel));
+  border: 1px solid var(--ui-border);
+  border-top: 1px dashed color-mix(in srgb, var(--season-accent, var(--ui-accent)) 45%, transparent);
+  border-radius: $radius-compact;
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+
+  // Bronze left edge — the "appendix" marker.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    border-radius: $radius-compact 0 0 $radius-compact;
+    background: var(--season-ribbon, var(--ui-accent));
+  }
+
+  // ----- Header: badge + intro + count -----
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-3;
+    margin-bottom: $space-4;
+  }
+
+  &__badge {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: $radius-sm;
+    background: var(--season-accent, var(--ui-accent));
+    color: var(--ui-panel);
+  }
+
+  &__intro {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--ui-font);
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--ui-ink);
+  }
+
+  &__subtitle {
+    font-weight: 500;
+    color: var(--season-accent-ink, var(--ui-accent));
+  }
+
+  &__note {
+    margin: 4px 0 0;
+    max-width: 74ch;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ui-muted);
+  }
+
+  &__count {
+    flex-shrink: 0;
+    padding: 3px 9px;
+    border: 1px solid color-mix(in srgb, var(--season-accent, var(--ui-accent)) 35%, transparent);
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 650;
+    color: var(--season-accent-ink, var(--ui-accent));
+    white-space: nowrap;
+  }
+
+  // ----- Search / filter -----
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: $space-3;
+    padding: 7px 11px;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: $radius-tab;
+    color: var(--ui-muted);
+
+    > svg {
+      flex-shrink: 0;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      font-family: var(--ui-font);
+      font-size: 13px;
+      color: var(--ui-ink);
+
+      &::placeholder {
+        color: var(--ui-muted);
+      }
+    }
+  }
+
+  // ----- List -----
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 420px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'company meta'
+      'roles roles';
+    align-items: baseline;
+    gap: 2px $space-3;
+    padding: 8px 11px;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border-soft);
+    border-radius: $radius-sm;
+    transition: border-color 140ms;
+  }
+
+  &__company {
+    grid-area: company;
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--ui-ink);
+  }
+
+  &__meta {
+    grid-area: meta;
+    display: flex;
+    align-items: baseline;
+    gap: $space-3;
+    white-space: nowrap;
+  }
+
+  &__placed {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ui-muted);
+  }
+
+  &__pkg {
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--season-accent-ink, var(--ui-accent));
+  }
+
+  &__roles {
+    grid-area: roles;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ui-muted);
+  }
+
+  // ----- States (loading / error / empty) -----
+  &__state {
+    padding: $space-4 $space-3;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--ui-muted);
+
+    &--error {
+      color: var(--ui-red);
+    }
+  }
+
+  // ----- "Show all" toggle -----
+  &__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: $space-3;
+    padding: 7px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: $radius-sm;
+    background: var(--ui-panel);
+    font-family: var(--ui-font);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ui-ink);
+    cursor: pointer;
+    transition: border-color 140ms, color 140ms;
+
+    &:hover {
+      border-color: var(--season-accent, var(--ui-accent));
+      color: var(--season-accent-ink, var(--ui-accent));
+    }
+  }
+
+  &__row:hover {
+    border-color: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 40%, transparent);
+  }
+
+  // ----- Phone -----
+  @include down('md') {
+    padding: $space-4 $space-4 $space-4;
+
+    &__head {
+      flex-wrap: wrap;
+    }
+
+    &__count {
+      order: -1;
+    }
+
+    &__row {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        'company'
+        'meta'
+        'roles';
+      gap: 3px;
+    }
+
+    &__meta {
+      gap: $space-3;
+    }
+  }
+}

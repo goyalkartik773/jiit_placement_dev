@@ -537,3 +537,41 @@ export async function fetchSeasonOverview(season: string, signal?: AbortSignal):
     headline,
   };
 }
+
+/**
+ * One company that HIRED students in the archived season but whose job posting
+ * was never captured in the snapshot. Honest outcome fields only — never a
+ * posting (no profile, deadline, criteria or description).
+ */
+export interface HiredWithoutPostingRow {
+  company: string;
+  studentsplaced: number | null;
+  avgpackage: number | null;
+  roles: string | null;
+  rolecount: number | null;
+}
+
+/**
+ * GET /api/placements/hist/hired-no-posting — companies with a placement record
+ * but NO archived job posting (the "Also hired" list on the archived Jobs page).
+ * Historical-only by design: the live feed has no equivalent, and this data is
+ * outcomes, not postings — it must never be blended into the job grid.
+ */
+export async function fetchHiredWithoutPosting(
+  season: string,
+  signal?: AbortSignal,
+): Promise<HiredWithoutPostingRow[]> {
+  const envelope = await getJson<ApiEnvelope<HiredWithoutPostingRow[] | null>>(
+    `/api/placements/hist/hired-no-posting?season=${encodeURIComponent(season)}`,
+    { signal },
+  );
+  const rows = envelope.Data;
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => ({
+    company: typeof row.company === 'string' ? row.company : '',
+    studentsplaced: toNullable(row.studentsplaced),
+    avgpackage: toNullable(row.avgpackage),
+    roles: typeof row.roles === 'string' ? row.roles : null,
+    rolecount: toNullable(row.rolecount),
+  })).filter((row) => row.company);
+}

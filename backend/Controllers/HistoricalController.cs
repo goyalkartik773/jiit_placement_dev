@@ -115,6 +115,16 @@ namespace JIITPlacement.Controllers
         public ActionResult GetOverview([FromQuery] string season = "202526")
             => ReadFn("fn_hist_overview_v1", "Historical overview fetched successfully", ("season", season));
 
+        /// <summary>
+        /// GET /api/placements/hist/hired-no-posting?season=202526 — companies with a placement
+        /// record for the season that have NO archived job posting (the "Also hired" list).
+        /// Historical-only by design: the live feed has no equivalent. Returns honest outcome
+        /// fields only (company, students placed, package, roles) — never a fabricated posting.
+        /// </summary>
+        [HttpGet("placements/hist/hired-no-posting")]
+        public ActionResult GetHiredWithoutPosting([FromQuery] string season = "202526")
+            => ReadFn("fn_hist_hired_no_posting_v1", "Hired-without-posting list fetched successfully", ("season", season));
+
         // ==================================================================
         //  Shared read helper — calls a fn_hist_* function and unwraps JSON.
         // ==================================================================
