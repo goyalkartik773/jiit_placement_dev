@@ -71,7 +71,7 @@ export function CompanyCard({ row, alsoPrior }: CompanyCardProps) {
                   title={`${row.company} also hired students back in the 2025–26 season — switch to the archive to see that history`}
                 >
                   <Icon name="history" size={13} aria-hidden="true" />
-                  Back in &rsquo;25&ndash;26
+                  Hired in &rsquo;25&ndash;26 too
                 </span>
               ) : null}
             </span>
