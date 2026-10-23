@@ -13,6 +13,7 @@ import { HISTORICAL_SEASON, LIVE_SEASON, type SeasonId } from './seasonConstants
 import { SeasonDock } from './SeasonDock';
 import { SeasonTransition } from './SeasonTransition';
 import { SeasonGuard } from './SeasonGuard';
+import { SeasonAnnouncement } from './SeasonAnnouncement';
 
 export { HISTORICAL_SEASON, LIVE_SEASON, type SeasonId };
 
@@ -185,6 +186,7 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
           console, so this provider MUST sit inside <BrowserRouter> (see
           App.tsx). */}
       <SeasonDock />
+      <SeasonAnnouncement />
       <SeasonTransition active={switching} label={label} isHistorical={isHistorical} />
       {isHistorical ? <div className="season-ribbon" aria-hidden="true" /> : null}
       <SeasonGuard
