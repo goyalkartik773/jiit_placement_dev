@@ -16,11 +16,21 @@
   padding: 16px;
   font-family: var(--ui-font);
 
+  // SIX mandatory fields. The old `repeat(5, 1fr) auto auto` squeezed the five
+  // real fields into 53px columns (the `auto` gap-year + actions columns ate
+  // 322px of the 661px panel) while `align-items: end` dropped every label to a
+  // different height, because CGPA and Gap year carry a hint the others do not.
+  //
+  // Three equal columns is the honest fit: 6 fields -> two even rows at ~211px
+  // each, wide enough for a full "Select program first". `start` (not `end`)
+  // aligns every label to the row top, so the labels AND the controls line up
+  // across all six — the hint under CGPA then simply hangs below its input
+  // instead of shoving the whole column around.
   &__profile {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) auto auto;
-    gap: 12px;
-    align-items: end;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
   }
 
   &__display {
@@ -42,10 +52,17 @@
     font-size: 12px;
   }
 
+  // Apply/Reset get their own full-width row, right-aligned, instead of an
+  // `auto` grid cell floating at the ragged bottom of whichever field happened
+  // to be tallest. A form footer reads as a deliberate commit step rather than
+  // two buttons stranded beside the inputs.
   &__actions {
+    grid-column: 1 / -1;
     display: flex;
     gap: 8px;
     align-items: center;
+    justify-content: flex-end;
+    padding-top: 2px;
   }
 
   &__more {
