@@ -2,11 +2,8 @@
 @use '../../../styles/mixins' as *;
 
 // ============================================================================
-// Chat widget — floating launcher + "Placement Assistant coming soon" teaser.
-//
-// Responsive across ALL widths (320px phones to 4K desktop) and ALL heights
-// (including landscape phones at 375px height). The panel stays fully visible,
-// keeps its header pinned, and smoothly scrolls content if space is constrained.
+// Placement Assistant Teaser — Compact, feel-good announcement card.
+// Fits comfortably on all screen dimensions with ZERO internal scrolling.
 // ============================================================================
 
 .chat-widget {
@@ -95,60 +92,55 @@
     50%       { transform: scale(1.35); opacity: 0.7; }
   }
 
-  // ── Panel shell ────────────────────────────────────────────────────────────
+  // ── Panel shell (Fixed compact card, ZERO scrolling) ──────────────────────
   &__panel {
     position: fixed;
     right: max(20px, calc(16px + env(safe-area-inset-right, 0px)));
     bottom: calc(82px + env(safe-area-inset-bottom, 0px));
-    width: min(400px, calc(100vw - 40px));
+    width: min(390px, calc(100vw - 32px));
     max-width: calc(100vw - 20px);
-    max-height: min(580px, calc(100dvh - 96px - env(safe-area-inset-bottom, 0px)));
-    display: flex;
-    flex-direction: column;
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
     border-radius: 16px;
     box-shadow:
-      0 20px 60px rgba(0 0 0 / 0.18),
-      0 4px 16px rgba(0 0 0 / 0.08);
-    overflow: hidden;
+      0 18px 50px rgba(0 0 0 / 0.16),
+      0 3px 12px rgba(0 0 0 / 0.08);
+    overflow: hidden; // Strictly NO scrollbars
     z-index: $z-toast + 10;
-    animation: chat-panel-in 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation: chat-panel-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 
     @keyframes chat-panel-in {
-      from { opacity: 0; transform: translateY(12px) scale(0.96); }
-      to   { opacity: 1; transform: translateY(0)   scale(1); }
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    // Mobile viewport (full width with even margins)
+    // Mobile phones: centered horizontally with even margins
     @media (max-width: 520px) {
-      right: max(10px, env(safe-area-inset-right, 0px));
-      left: max(10px, env(safe-area-inset-left, 0px));
+      right: max(12px, env(safe-area-inset-right, 0px));
+      left: max(12px, env(safe-area-inset-left, 0px));
       width: auto;
-      max-width: calc(100vw - 20px);
+      max-width: calc(100vw - 24px);
       bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-      max-height: calc(100dvh - 82px - env(safe-area-inset-bottom, 0px));
       border-radius: 14px;
     }
   }
 
-  // ── Panel header (Pinned at top, never shrinks) ────────────────────────────
+  // ── Panel header ───────────────────────────────────────────────────────────
   &__head {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 14px;
+    padding: 11px 14px;
     border-bottom: 1px solid var(--ui-border-soft);
     background: var(--ui-surface);
-    flex-shrink: 0;
   }
 
   &__head-icon {
     @include flex-center;
     flex-shrink: 0;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
     background: var(--ui-accent-soft);
     color: var(--ui-accent);
   }
@@ -174,7 +166,7 @@
   &__teaser-badge {
     align-self: flex-start;
     display: inline-block;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -182,7 +174,7 @@
     background: rgba(245 158 11 / 0.12);
     border: 1px solid rgba(245 158 11 / 0.28);
     border-radius: 20px;
-    padding: 1px 7px;
+    padding: 1px 6px;
     line-height: 1.5;
     white-space: nowrap;
   }
@@ -207,299 +199,179 @@
     @include focus-ring;
   }
 
-  // ── Teaser body (Scrollable content box) ────────────────────────────────────
-  &__teaser-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-    padding: 18px 16px 20px;
+  // ── Teaser body (Fixed compact height, NO scrollbar) ───────────────────────
+  &__body {
+    padding: 13px 14px 14px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--ui-border) transparent;
-
-    &::-webkit-scrollbar {
-      width: 5px;
-    }
-    &::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    &::-webkit-scrollbar-thumb {
-      background: var(--ui-border);
-      border-radius: 4px;
-    }
+    gap: 11px;
+    overflow: hidden; // No scrollbars
   }
 
-  &__teaser-hero {
+  // ── Hero section (horizontal mascot + cheesy text) ─────────────────────────
+  &__hero {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    text-align: center;
-    gap: 9px;
+    gap: 12px;
   }
 
-  // Animated SVG orb
-  &__teaser-orb {
-    position: relative;
-    margin-bottom: 2px;
+  &__mascot {
     flex-shrink: 0;
+    animation: chat-mascot-float 3.5s ease-in-out infinite;
 
     svg {
-      overflow: visible;
       display: block;
     }
-
-    // Slow spin on the whole SVG for a subtle "alive" feel
-    animation: chat-orb-spin 18s linear infinite;
-
-    @keyframes chat-orb-spin {
-      from { transform: rotate(0deg); }
-      to   { transform: rotate(360deg); }
-    }
   }
 
-  // Orbiting dot counter-spins so text/cross stays upright
-  &__teaser-dot {
-    transform-origin: 32px 32px;
-    animation: chat-dot-counter 18s linear infinite;
-
-    @keyframes chat-dot-counter {
-      from { transform: rotate(0deg); }
-      to   { transform: rotate(-360deg); }
-    }
+  @keyframes chat-mascot-float {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-3px); }
   }
 
-  &__teaser-headline {
-    margin: 0;
-    font-size: 14.5px;
-    font-weight: 700;
-    color: var(--ui-text);
-    line-height: 1.4;
-    word-break: break-word;
-
-    em {
-      font-style: normal;
-      color: var(--ui-accent);
-    }
-  }
-
-  &__teaser-sub {
-    margin: 0;
-    font-size: 12px;
-    color: var(--ui-text-muted);
-    line-height: 1.55;
-    max-width: 320px;
-    word-break: break-word;
-  }
-
-  // Sample chat bubbles
-  &__teaser-bubbles {
+  &__hero-text {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 3px;
+  }
+
+  &__headline {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ui-text);
+    line-height: 1.35;
+  }
+
+  &__sub {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--ui-text-muted);
+    line-height: 1.45;
+  }
+
+  // ── Feature chips (2x2 grid) ───────────────────────────────────────────────
+  &__chips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 6px;
   }
 
-  &__teaser-bubble {
-    display: inline-block;
-    align-self: flex-start;
-    max-width: 85%;
-    padding: 7px 11px;
-    font-size: 12px;
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 500;
     color: var(--ui-text);
     background: var(--ui-muted);
     border: 1px solid var(--ui-border-soft);
-    border-radius: 14px 14px 14px 4px;
-    line-height: 1.4;
-    opacity: 0.75;
-    word-break: break-word;
-
-    &--right {
-      align-self: flex-end;
-      border-radius: 14px 14px 4px 14px;
-      background: var(--ui-accent-soft);
-      border-color: transparent;
-      color: var(--ui-accent);
-      opacity: 0.85;
-    }
+    border-radius: 8px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  // Progress checklist
-  &__teaser-checklist {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    border-top: 1px solid var(--ui-border-soft);
-    padding-top: 13px;
+  &__chip-dot {
+    flex-shrink: 0;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #22c55e;
   }
 
-  &__teaser-check {
+  // ── Cheesy footer note ─────────────────────────────────────────────────────
+  &__foot {
     display: flex;
     align-items: center;
-    gap: 9px;
-    font-size: 12px;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--ui-border-soft);
+  }
+
+  &__foot-badge {
+    flex-shrink: 0;
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    color: #10b981;
+    background: rgba(16 185 129 / 0.12);
+    border: 1px solid rgba(16 185 129 / 0.28);
+    border-radius: 12px;
+    padding: 2px 7px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  &__foot-text {
+    font-size: 11.5px;
     color: var(--ui-text-muted);
     line-height: 1.35;
-
-    &.is-done {
-      color: var(--ui-text);
-
-      .chat-widget__teaser-check-dot {
-        background: #22c55e;
-        border-color: #22c55e;
-
-        &::after {
-          content: '';
-          display: block;
-          width: 5px;
-          height: 5px;
-          border-radius: 50%;
-          background: #fff;
-          margin: auto;
-        }
-      }
-    }
-
-    &.is-active {
-      color: var(--ui-accent);
-
-      .chat-widget__teaser-check-dot {
-        border-color: var(--ui-accent);
-        background: var(--ui-accent-soft);
-        animation: chat-check-pulse 1.6s ease infinite;
-
-        @keyframes chat-check-pulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(var(--ui-accent-rgb, 99 102 241) / 0.4); }
-          50%       { box-shadow: 0 0 0 5px rgba(var(--ui-accent-rgb, 99 102 241) / 0); }
-        }
-      }
-    }
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  &__teaser-check-dot {
-    flex-shrink: 0;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 1.5px solid var(--ui-border);
-    background: var(--ui-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  // Call to action line
-  &__teaser-cta {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--ui-text-muted);
-    text-align: center;
-    border-top: 1px solid var(--ui-border-soft);
-    padding-top: 13px;
-
-    strong {
-      color: var(--ui-accent);
-    }
-  }
-
-  // ── Short viewports (landscape phones, short screens) ───────────────────────
-  @media (max-height: 540px) {
-    &__panel {
-      bottom: calc(62px + env(safe-area-inset-bottom, 0px));
-      max-height: calc(100dvh - 70px - env(safe-area-inset-bottom, 0px));
-    }
-
-    &__head {
-      padding: 9px 12px;
-    }
-
-    &__head-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      svg { width: 18px; height: 18px; }
-    }
-
-    &__teaser-body {
-      padding: 11px 13px 13px;
-      gap: 11px;
-    }
-
-    &__teaser-hero {
-      gap: 5px;
-    }
-
-    &__teaser-orb {
-      svg {
-        width: 40px;
-        height: 40px;
-      }
-    }
-
-    &__teaser-headline {
-      font-size: 13px;
-    }
-
-    &__teaser-sub {
-      font-size: 11px;
-      line-height: 1.45;
-    }
-
-    &__teaser-checklist {
-      gap: 5px;
-      padding-top: 9px;
-    }
-
-    &__teaser-cta {
-      padding-top: 9px;
-      font-size: 11px;
-    }
-  }
-
-  // ── Ultra-short landscape (height <= 400px, e.g. 667x375 landscape) ─────────
-  @media (max-height: 400px) {
-    &__panel {
-      bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-      max-height: calc(100dvh - 62px - env(safe-area-inset-bottom, 0px));
-    }
-
-    &__teaser-orb {
-      display: none; // hide decorative orb to save critical vertical space
-    }
-
-    &__teaser-bubbles {
-      display: none; // hide sample bubbles so core information is visible without heavy scrolling
-    }
-  }
-
-  // ── Extra narrow devices (width <= 360px) ───────────────────────────────────
+  // ── Narrow screen adjustments (width <= 360px) ─────────────────────────────
   @media (max-width: 360px) {
-    &__head-title {
+    &__panel {
+      left: 8px;
+      right: 8px;
+    }
+
+    &__chips {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+
+    &__chip {
+      font-size: 10.5px;
+      padding: 4px 7px;
+    }
+
+    &__headline {
       font-size: 12.5px;
     }
 
-    &__teaser-badge {
-      font-size: 9px;
-      padding: 1px 5px;
+    &__sub {
+      font-size: 10.5px;
     }
 
-    &__teaser-body {
-      padding: 12px 10px 14px;
-      gap: 12px;
+    &__foot-text {
+      font-size: 10.5px;
+    }
+  }
+
+  // ── Short landscape screen adjustments (height <= 440px) ───────────────────
+  @media (max-height: 440px) {
+    &__panel {
+      bottom: calc(52px + env(safe-area-inset-bottom, 0px));
     }
 
-    &__teaser-headline {
-      font-size: 13px;
+    &__head {
+      padding: 8px 12px;
     }
 
-    &__teaser-sub {
-      font-size: 11px;
+    &__body {
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    &__mascot svg {
+      width: 38px;
+      height: 38px;
+    }
+
+    &__chips {
+      gap: 4px;
+    }
+
+    &__foot {
+      padding-top: 8px;
     }
   }
 }
