@@ -4,22 +4,43 @@
 // ============================================================================
 // Chat widget — floating launcher + "Placement Assistant coming soon" teaser.
 //
-// The real backend-connected panel will replace the teaser body content once
-// the API is live; the launcher, panel shell and all measurements are already
-// final so the swap is a single file change.
+// Responsive across ALL widths (320px phones to 4K desktop) and ALL heights
+// (including landscape phones at 375px height). The panel stays fully visible,
+// keeps its header pinned, and smoothly scrolls content if space is constrained.
 // ============================================================================
 
 .chat-widget {
   z-index: $z-toast + 10;
 
+  // ── Mobile backdrop overlay ────────────────────────────────────────────────
+  &__backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: $z-toast + 8;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    animation: chat-fade-in 0.2s ease both;
+
+    @keyframes chat-fade-in {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @media (max-width: 520px) {
+      display: block;
+    }
+  }
+
   // ── Launcher FAB ───────────────────────────────────────────────────────────
   &__launcher {
     @include flex-center;
     position: fixed;
-    right: 22px;
-    bottom: 22px;
-    width: 54px;
-    height: 54px;
+    right: max(20px, calc(16px + env(safe-area-inset-right, 0px)));
+    bottom: max(20px, calc(16px + env(safe-area-inset-bottom, 0px)));
+    width: 52px;
+    height: 52px;
     border: 0;
     border-radius: 50%;
     background: var(--ui-accent-solid);
@@ -31,9 +52,10 @@
     transition:
       transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
       box-shadow 0.22s ease;
+    z-index: $z-toast + 12;
 
     &:hover {
-      transform: translateY(-3px) scale(1.05);
+      transform: translateY(-2px) scale(1.04);
       box-shadow:
         0 8px 22px rgba(var(--ui-accent-rgb, 99 102 241) / 0.5),
         0 2px 6px rgba(0 0 0 / 0.14);
@@ -46,13 +68,20 @@
     }
 
     @include focus-ring;
+
+    @media (max-width: 520px) {
+      right: max(14px, calc(10px + env(safe-area-inset-right, 0px)));
+      bottom: max(14px, calc(10px + env(safe-area-inset-bottom, 0px)));
+      width: 48px;
+      height: 48px;
+    }
   }
 
   // Pulsing "new" pip on the launcher when closed
   &__launcher-pip {
     position: absolute;
-    top: 6px;
-    right: 6px;
+    top: 5px;
+    right: 5px;
     width: 10px;
     height: 10px;
     border-radius: 50%;
@@ -69,9 +98,13 @@
   // ── Panel shell ────────────────────────────────────────────────────────────
   &__panel {
     position: fixed;
-    right: 22px;
-    bottom: 88px;
-    width: min(400px, calc(100vw - 32px));
+    right: max(20px, calc(16px + env(safe-area-inset-right, 0px)));
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    width: min(400px, calc(100vw - 40px));
+    max-width: calc(100vw - 20px);
+    max-height: min(580px, calc(100dvh - 96px - env(safe-area-inset-bottom, 0px)));
+    display: flex;
+    flex-direction: column;
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
     border-radius: 16px;
@@ -79,22 +112,35 @@
       0 20px 60px rgba(0 0 0 / 0.18),
       0 4px 16px rgba(0 0 0 / 0.08);
     overflow: hidden;
-    animation: chat-panel-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    z-index: $z-toast + 10;
+    animation: chat-panel-in 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 
     @keyframes chat-panel-in {
       from { opacity: 0; transform: translateY(12px) scale(0.96); }
       to   { opacity: 1; transform: translateY(0)   scale(1); }
     }
+
+    // Mobile viewport (full width with even margins)
+    @media (max-width: 520px) {
+      right: max(10px, env(safe-area-inset-right, 0px));
+      left: max(10px, env(safe-area-inset-left, 0px));
+      width: auto;
+      max-width: calc(100vw - 20px);
+      bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+      max-height: calc(100dvh - 82px - env(safe-area-inset-bottom, 0px));
+      border-radius: 14px;
+    }
   }
 
-  // ── Panel header ───────────────────────────────────────────────────────────
+  // ── Panel header (Pinned at top, never shrinks) ────────────────────────────
   &__head {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 13px 14px 12px;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--ui-border-soft);
     background: var(--ui-surface);
+    flex-shrink: 0;
   }
 
   &__head-icon {
@@ -120,20 +166,25 @@
     font-weight: 600;
     color: var(--ui-text);
     line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__teaser-badge {
+    align-self: flex-start;
     display: inline-block;
     font-size: 10px;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #f59e0b;
     background: rgba(245 158 11 / 0.12);
     border: 1px solid rgba(245 158 11 / 0.28);
     border-radius: 20px;
     padding: 1px 7px;
-    line-height: 1.6;
+    line-height: 1.5;
+    white-space: nowrap;
   }
 
   &__close {
@@ -156,12 +207,30 @@
     @include focus-ring;
   }
 
-  // ── Teaser body ────────────────────────────────────────────────────────────
+  // ── Teaser body (Scrollable content box) ────────────────────────────────────
   &__teaser-body {
-    padding: 20px 18px 22px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px 16px 20px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-border) transparent;
+
+    &::-webkit-scrollbar {
+      width: 5px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: var(--ui-border);
+      border-radius: 4px;
+    }
   }
 
   &__teaser-hero {
@@ -169,16 +238,18 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 10px;
+    gap: 9px;
   }
 
   // Animated SVG orb
   &__teaser-orb {
     position: relative;
     margin-bottom: 2px;
+    flex-shrink: 0;
 
     svg {
       overflow: visible;
+      display: block;
     }
 
     // Slow spin on the whole SVG for a subtle "alive" feel
@@ -203,10 +274,11 @@
 
   &__teaser-headline {
     margin: 0;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 700;
     color: var(--ui-text);
-    line-height: 1.45;
+    line-height: 1.4;
+    word-break: break-word;
 
     em {
       font-style: normal;
@@ -216,10 +288,11 @@
 
   &__teaser-sub {
     margin: 0;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--ui-text-muted);
-    line-height: 1.6;
-    max-width: 300px;
+    line-height: 1.55;
+    max-width: 320px;
+    word-break: break-word;
   }
 
   // Sample chat bubbles
@@ -232,15 +305,16 @@
   &__teaser-bubble {
     display: inline-block;
     align-self: flex-start;
-    max-width: 82%;
+    max-width: 85%;
     padding: 7px 11px;
     font-size: 12px;
     color: var(--ui-text);
     background: var(--ui-muted);
     border: 1px solid var(--ui-border-soft);
     border-radius: 14px 14px 14px 4px;
-    line-height: 1.45;
-    opacity: 0.7;
+    line-height: 1.4;
+    opacity: 0.75;
+    word-break: break-word;
 
     &--right {
       align-self: flex-end;
@@ -248,7 +322,7 @@
       background: var(--ui-accent-soft);
       border-color: transparent;
       color: var(--ui-accent);
-      opacity: 0.8;
+      opacity: 0.85;
     }
   }
 
@@ -261,16 +335,16 @@
     flex-direction: column;
     gap: 7px;
     border-top: 1px solid var(--ui-border-soft);
-    padding-top: 14px;
+    padding-top: 13px;
   }
 
   &__teaser-check {
     display: flex;
     align-items: center;
     gap: 9px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--ui-text-muted);
-    line-height: 1.4;
+    line-height: 1.35;
 
     &.is-done {
       color: var(--ui-text);
@@ -322,15 +396,110 @@
   // Call to action line
   &__teaser-cta {
     margin: 0;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--ui-text-muted);
     text-align: center;
     border-top: 1px solid var(--ui-border-soft);
-    padding-top: 14px;
+    padding-top: 13px;
 
     strong {
       color: var(--ui-accent);
+    }
+  }
+
+  // ── Short viewports (landscape phones, short screens) ───────────────────────
+  @media (max-height: 540px) {
+    &__panel {
+      bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+      max-height: calc(100dvh - 70px - env(safe-area-inset-bottom, 0px));
+    }
+
+    &__head {
+      padding: 9px 12px;
+    }
+
+    &__head-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      svg { width: 18px; height: 18px; }
+    }
+
+    &__teaser-body {
+      padding: 11px 13px 13px;
+      gap: 11px;
+    }
+
+    &__teaser-hero {
+      gap: 5px;
+    }
+
+    &__teaser-orb {
+      svg {
+        width: 40px;
+        height: 40px;
+      }
+    }
+
+    &__teaser-headline {
+      font-size: 13px;
+    }
+
+    &__teaser-sub {
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    &__teaser-checklist {
+      gap: 5px;
+      padding-top: 9px;
+    }
+
+    &__teaser-cta {
+      padding-top: 9px;
+      font-size: 11px;
+    }
+  }
+
+  // ── Ultra-short landscape (height <= 400px, e.g. 667x375 landscape) ─────────
+  @media (max-height: 400px) {
+    &__panel {
+      bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+      max-height: calc(100dvh - 62px - env(safe-area-inset-bottom, 0px));
+    }
+
+    &__teaser-orb {
+      display: none; // hide decorative orb to save critical vertical space
+    }
+
+    &__teaser-bubbles {
+      display: none; // hide sample bubbles so core information is visible without heavy scrolling
+    }
+  }
+
+  // ── Extra narrow devices (width <= 360px) ───────────────────────────────────
+  @media (max-width: 360px) {
+    &__head-title {
+      font-size: 12.5px;
+    }
+
+    &__teaser-badge {
+      font-size: 9px;
+      padding: 1px 5px;
+    }
+
+    &__teaser-body {
+      padding: 12px 10px 14px;
+      gap: 12px;
+    }
+
+    &__teaser-headline {
+      font-size: 13px;
+    }
+
+    &__teaser-sub {
+      font-size: 11px;
     }
   }
 }
