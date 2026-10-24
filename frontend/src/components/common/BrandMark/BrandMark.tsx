@@ -28,16 +28,30 @@ export function BrandMark({ size = 'lg' }: BrandMarkProps) {
         className="brand-mark__glyph"
         viewBox="0 0 32 32"
         fill="none"
-        stroke="currentColor"
-        strokeWidth={3.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
         focusable="false"
       >
-        {/* Shared stem + the J's leftward hook at its foot. */}
-        <path d="M12.5 5v16c0 4-2.5 6.2-6 5.7" />
-        {/* The P's bowl, springing from the stem's head and returning to it. */}
-        <path d="M12.5 5H19c4 0 6.5 2.3 6.5 6s-2.5 6-6.5 6h-6.5" />
+        {/* Orbit ring */}
+        <ellipse
+          cx="16"
+          cy="16"
+          rx="13.5"
+          ry="5.2"
+          transform="rotate(-46 16 16)"
+          stroke="currentColor"
+          strokeWidth={2}
+        />
+        {/* Central Planet hemisphere */}
+        <path
+          d="M 12.6 22.2 A 6.6 6.6 0 0 1 20.8 11.8 Z"
+          fill="currentColor"
+        />
+        {/* Satellite */}
+        <circle
+          cx="20.4"
+          cy="21.4"
+          r="2.6"
+          fill="currentColor"
+        />
       </svg>
     </span>
   );

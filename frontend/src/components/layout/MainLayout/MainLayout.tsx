@@ -4,6 +4,7 @@ import { BrandMark } from '../../common/BrandMark/BrandMark';
 import { Icon } from '../../common/Icon/Icon';
 import { Footer } from '../Footer/Footer';
 import { ClientSidebar } from '../ClientSidebar/ClientSidebar';
+import { ChatWidget } from '../../chat/ChatWidget/ChatWidget';
 import './MainLayout.scss';
 
 /**
@@ -91,6 +92,9 @@ export function MainLayout() {
         </main>
 
         <Footer />
+
+        {/* Fixed overlay chat launcher; present on every public page. */}
+        <ChatWidget />
       </div>
     </div>
   );

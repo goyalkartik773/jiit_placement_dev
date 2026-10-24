@@ -1,0 +1,116 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// ErrorBoundary fallback — shown in place of the whole routed tree when a
+// render crashes. Full-height and centred, because the layout shells around
+// it are gone too: this is the entire page now.
+//
+// COLOURS: `--ui-*` tokens only (panel/ink/muted/accent + the soft red tint
+// for the icon tile), so the fallback is already dressed for whichever theme
+// the page had before it broke.
+// ============================================================================
+.error-boundary {
+  @include flex-center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: $space-6 $space-4;
+  background: var(--ui-bg);
+  font-family: var(--ui-font);
+
+  &__card {
+    @include stack($space-4);
+    align-items: center;
+    max-width: 460px;
+    padding: $space-7 $space-6;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-card);
+    box-shadow: $shadow-card;
+    text-align: center;
+  }
+
+  &__icon {
+    @include flex-center;
+    width: 44px;
+    height: 44px;
+    color: var(--ui-tint-red-ink);
+    background: var(--ui-tint-red-bg);
+    border-radius: var(--ui-radius-nested);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: $fs-xl;
+    font-weight: $fw-bold;
+    line-height: $lh-tight;
+    letter-spacing: -0.01em;
+    color: var(--ui-ink);
+  }
+
+  &__message {
+    margin: 0;
+    font-size: $fs-body-sm;
+    line-height: 1.7;
+    color: var(--ui-muted);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: $space-2;
+  }
+
+  &__btn {
+    min-height: 40px;
+    padding: $space-2 $space-4;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-field);
+    background: var(--ui-panel);
+    font-family: var(--ui-font);
+    font-size: $fs-body-sm;
+    font-weight: $fw-semibold;
+    color: var(--ui-ink);
+    cursor: pointer;
+    transition: background $transition-fast, border-color $transition-fast;
+
+    &:hover {
+      background: var(--ui-quiet);
+      border-color: var(--ui-border-strong, var(--ui-border));
+    }
+
+    &:focus-visible {
+      @include focus-ring(2px);
+    }
+  }
+
+  // The primary escape hatch is the filled accent button — the same
+  // relationship Button 'primary' / 'soft' uses elsewhere.
+  &__btn--primary {
+    background: var(--ui-accent-solid);
+    border-color: var(--ui-accent-solid);
+    color: $on-fill;
+
+    &:hover {
+      background: var(--ui-accent-solid);
+      border-color: var(--ui-accent-solid);
+      opacity: 0.92;
+    }
+  }
+
+  @include down('sm') {
+    &__card {
+      padding: $space-6 $space-4;
+    }
+
+    &__actions {
+      width: 100%;
+      flex-direction: column;
+
+      .error-boundary__btn {
+        width: 100%;
+      }
+    }
+  }
+}

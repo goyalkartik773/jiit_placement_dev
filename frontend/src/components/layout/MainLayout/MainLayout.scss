@@ -71,6 +71,19 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    // Below the xs tier the season dock and the brand name are fighting for the
+    // same pixels. The bar is `hamburger (44) + gap (10) + mark+name (~137)`
+    // and the dock floats fixed over the bar's right end at `16 + ~123`; on a
+    // 320px phone that is 330px of content in a 305px row, so the pill was
+    // landing ON the words "JIIT Placement" (measured: −35px of overlap; even
+    // at 360px only 5px of clearance remained). The dock is the season switch
+    // — the one control that must stay reachable — so the name is what yields.
+    // The mark alone carries the identity here, and the full lockup stays one
+    // tap away inside the drawer the hamburger opens.
+    @include down('xs') {
+      display: none;
+    }
   }
 
   // The bar only renders below the drawer breakpoint, so the button needs no

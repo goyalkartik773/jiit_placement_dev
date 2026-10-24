@@ -26,10 +26,47 @@
     font-family: var(--ui-font);
   }
 
+  // ----- Information links -----
+  // Real 44px targets on touch (negative margin around the link grows the hit
+  // area without moving the baseline the row sits on), and the accent link
+  // ink every other screen uses, so these read as links and not as more of
+  // the muted credit line.
+  &__nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: $space-4;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    padding: $space-3 0;
+    margin: -$space-3 0;
+    font-family: var(--ui-font);
+    font-size: $fs-xs;
+    font-weight: $fw-semibold;
+    color: var(--ui-accent);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+  }
+
   @include up('md') {
     .app-footer__inner {
       flex-direction: row;
       text-align: left;
+    }
+
+    .app-footer__nav {
+      justify-content: flex-end;
     }
   }
 

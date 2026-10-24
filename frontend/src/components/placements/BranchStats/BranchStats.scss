@@ -432,5 +432,25 @@
     &__subtitle {
       font-size: 14px;
     }
+
+    // PHONE AXIS — stop the month labels colliding.
+    //
+    // Measured at 345px, 17 month buckets give each label a ~14px cell while
+    // the single-line "Apr 25" needs ~40px, so 16 of 17 adjacent label PAIRS
+    // overlapped. Two changes, both narrow-only (desktop keeps the inline
+    // single line it has always had):
+    //   1. stack the year under the month -> ~24px wide instead of ~40px;
+    //   2. once a chart is dense (9+ buckets), show every other label so the
+    //      remaining cells are ~35px apart. `visibility: hidden` (not
+    //      display:none) keeps every column the same height so the bars stay
+    //      aligned. Labels are aria-hidden and each bar already ships a full
+    //      sr-only sentence, so no accessible text is lost.
+    &__bar-year {
+      display: block;
+    }
+
+    &__bars:has(> li:nth-child(9)) &__bar:nth-child(even) &__bar-label {
+      visibility: hidden;
+    }
   }
 }

@@ -254,6 +254,92 @@
   }
 }
 
+// ----- Empty state (dashed panel: checklist card under a magnifier) -----
+.eligibility-empty {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 26px 24px;
+  // The season accent at "outline" strength: dashed borders read as an
+  // unfinished form, which is exactly what this state IS. Flips to bronze
+  // with the archive off the same token.
+  border: 1.5px dashed color-mix(in srgb, var(--season-accent, var(--ui-accent)) 38%, transparent);
+  border-radius: $radius-lg;
+  background: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 5%, var(--ui-panel));
+
+  &__art {
+    flex-shrink: 0;
+    width: 118px;
+    height: 104px;
+  }
+
+  // Illustration fills — same token pairs as the hero art, scoped here.
+  .em-card {
+    fill: var(--ui-panel);
+    stroke: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 30%, transparent);
+    stroke-width: 1.5;
+  }
+
+  .em-dot {
+    fill: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 45%, transparent);
+  }
+
+  .em-line {
+    fill: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 26%, transparent);
+  }
+
+  .em-glass {
+    fill: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 12%, transparent);
+    stroke: var(--season-accent, var(--ui-accent));
+    stroke-width: 3.5;
+  }
+
+  .em-handle {
+    stroke: var(--season-accent, var(--ui-accent));
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+
+  .em-check {
+    fill: none;
+    stroke: var(--season-accent, var(--ui-accent));
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &__text {
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0 0 6px;
+    font-family: var(--ui-font);
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--ui-ink);
+  }
+
+  &__desc {
+    margin: 0;
+    max-width: 66ch;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ui-muted);
+  }
+
+  @include down('sm') {
+    flex-direction: column;
+    gap: 16px;
+    padding: 22px 16px;
+    text-align: center;
+
+    &__desc {
+      font-size: 13px;
+    }
+  }
+}
+
 // ----- Responsive: table → stacked cards -----
 // The reflow starts at lg (860px), not md: eight columns need ~1050px, so
 // between 640 and 860 a real table could only show Company/Job/Package with

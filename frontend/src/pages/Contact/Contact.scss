@@ -1,0 +1,5 @@
+// Contact is a text-only screen: its layout, section rhythm and prose styles
+// all come from the shared StaticPage stylesheet (imported by StaticPage.tsx).
+// Nothing page-specific is declared here on purpose.
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
