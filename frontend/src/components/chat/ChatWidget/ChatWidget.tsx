@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Icon } from '../../common/Icon/Icon';
 import './ChatWidget.scss';
 
@@ -11,15 +11,33 @@ import './ChatWidget.scss';
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
 
+  // Close with Escape key
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open]);
+
   return (
     <div className="chat-widget">
       {open && (
-        <div
-          className="chat-widget__panel chat-widget__panel--teaser"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Placement Assistant — coming soon"
-        >
+        <>
+          <div
+            className="chat-widget__backdrop"
+            onClick={() => setOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            className="chat-widget__panel chat-widget__panel--teaser"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Placement Assistant — coming soon"
+          >
           {/* header */}
           <div className="chat-widget__head">
             <div className="chat-widget__head-icon" aria-hidden="true">
@@ -107,6 +125,7 @@ export function ChatWidget() {
             </p>
           </div>
         </div>
+        </>
       )}
 
       <button
