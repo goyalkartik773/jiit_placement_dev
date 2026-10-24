@@ -226,20 +226,11 @@
   // hairline keeps it visually separate from the last nav group.
   &__foot {
     display: flex;
-    flex-direction: column;
-    gap: $space-1-5;
+    align-items: center;
     flex-shrink: 0;
     margin: auto 0 0;
-    padding: $space-2-5 $space-1 0;
+    padding: $space-3 $space-1 0;
     border-top: 1px solid var(--ui-border-soft);
-  }
-
-  &__session {
-    margin: 0;
-    font-size: 11.5px;
-    font-weight: 600;
-    line-height: 1.4;
-    color: var(--ui-muted);
   }
 
   // ----- Icon-only rail on small screens -----

@@ -10,7 +10,6 @@ import { EligibilitySummary } from '../../components/eligibility/EligibilitySumm
 import { EligibilityTable } from '../../components/eligibility/EligibilityTable/EligibilityTable';
 import { useEligibility } from '../../hooks/useEligibility';
 import type { EligibilityParams } from '../../services/eligibilityService';
-import { formatDateTime } from '../../utils/format';
 import {
   applyEligibilityFilters,
   DEFAULT_ELIGIBILITY_FILTERS,
@@ -120,38 +119,65 @@ export function Eligibility() {
     ? `${visible.length} of ${matched.length} job record${matched.length === 1 ? '' : 's'} shown`
     : applied
       ? 'Evaluating jobs…'
-      : 'complete your profile, then press Apply';
+      : 'complete your profile, then press Check eligibility';
 
   return (
     <div className="page eligibility-page">
-      {/* ----- Page head ----- */}
-      <section className="page-head">
-        <div className="page-head__text">
-          <p className="page-head__eyebrow">{sessionEyebrow}</p>
-          <h1 className="page-head__title">CGPA Eligibility Dashboard</h1>
-          <p className="page-head__count" aria-live="polite">
+      {/* ----- Hero: session banner + the illustration ----- */}
+      <section className="eligibility-hero">
+        <div className="eligibility-hero__text">
+          <p className="eligibility-hero__eyebrow">{sessionEyebrow}</p>
+          <h1 className="eligibility-hero__title">CGPA Eligibility Dashboard</h1>
+          <p className="eligibility-hero__sub">
+            Check which opportunities match your academic profile — verdicts are computed
+            server-side from every recorded cutoff, requirement and eligibility rule.
+          </p>
+          <p className="eligibility-hero__status" aria-live="polite">
             {profileLine} — {countLabel}
-            {refreshing ? <span className="eligibility-page__refreshing"> Updating…</span> : null}
+            {refreshing ? <span className="eligibility-hero__refreshing"> Updating…</span> : null}
           </p>
         </div>
+
+        {/* Decorative: a record card with the session's cap resting on it.
+            Every fill/stroke is a season token, so the art flips blue ->
+            bronze with the archive and stays legible on the dark theme. */}
+        <svg
+          className="eligibility-hero__art"
+          viewBox="0 0 152 134"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect className="art-doc" x="54" y="46" width="76" height="74" rx="9" />
+          <rect className="art-line" x="66" y="78" width="52" height="6" rx="3" />
+          <rect className="art-line" x="66" y="90" width="52" height="6" rx="3" />
+          <rect className="art-line" x="66" y="102" width="34" height="6" rx="3" />
+          <path
+            className="art-cap-band"
+            d="M44 42v18c0 7.7 13.9 14 31 14s31-6.3 31-14V42Z"
+          />
+          <path className="art-cap" d="M74 14 128 35 74 56 20 35Z" />
+          <path className="art-tassel" d="M128 35v20" />
+          <circle className="art-knot" cx="128" cy="60" r="4.5" />
+          <path className="art-spark" d="M26 70v10M21 75h10" />
+          <path className="art-spark" d="M140 66v9M135.5 70.5h9" />
+        </svg>
       </section>
 
       {/* In the archive the verdicts come from the SNAPSHOT's recorded rules. */}
       {isHistorical ? <ArchivedNote onSwitchToLive={() => setSeason(LIVE_SEASON)} /> : null}
 
-      {/* ----- Profile + display filters ----- */}
-      <div className="eligibility-panel">
-        <EligibilityFilters
-          draft={draft}
-          onDraftChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
-          filters={filters}
-          onFiltersChange={updateFilters}
-          onApply={applyDraft}
-          onReset={resetAll}
-          filtersActive={hasActiveEligibilityFilters(filters)}
-          applying={refreshing}
-        />
-      </div>
+      {/* ----- Profile card + advanced filters (the component owns both
+             surfaces, so there is no wrapper card around them) ----- */}
+      <EligibilityFilters
+        draft={draft}
+        onDraftChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+        filters={filters}
+        onFiltersChange={updateFilters}
+        onApply={applyDraft}
+        onReset={resetAll}
+        filtersActive={hasActiveEligibilityFilters(filters)}
+        applying={refreshing}
+      />
 
       {error ? (
         <ErrorState title="Could not load eligibility data" message={error.message} onRetry={reload} />
@@ -178,21 +204,6 @@ export function Eligibility() {
             awaitingProfile={awaitingProfile}
           />
 
-          <p className="eligibility-page__footnote">
-            Verdicts computed server-side from the recorded criteria — a recorded cutoff higher than your value is{' '}
-            <strong>Not eligible</strong>, everything else is <strong>Eligible</strong>. UG requirements compare to
-            your CGPA (percentage-scale criteria are read on the site's 10-point scale, CGPA × 10 = %); Class X / XII
-            requirements compare to your school percentages; ITI-track lines belong to another qualification and are
-            never compared.
-            {data ? (
-              <>
-                {' '}
-                · criteria as of{' '}
-                {data.dataAsOf ? formatDateTime(data.dataAsOf) : 'freshness unavailable'} · generated{' '}
-                {formatDateTime(data.generatedAt)}
-              </>
-            ) : null}
-          </p>
         </>
       )}
     </div>

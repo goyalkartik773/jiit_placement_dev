@@ -5,6 +5,13 @@
 // CGPA Eligibility Dashboard — same calm design system typography as the Jobs
 // screen (scoped here for the identical reason: the reset leaves body text on
 // the legacy ink, and _typography.scss forces IBM Plex on other headings).
+//
+// The page opens on a TINTED HERO banner (session eyebrow · title · summary ·
+// live status chip, with the record-and-cap illustration on the right), then
+// the two working surfaces the filters component owns — the white profile
+// card and the season-tinted advanced panel — then results. Every tint rides
+// `--season-accent*`, so the archive re-skins the banner to bronze with no
+// second rule and dark mode keeps working off the same tokens.
 // ============================================================================
 .eligibility-page {
   @include stack($space-6);
@@ -27,49 +34,162 @@
     color: var(--ui-ink);
   }
 
-  .page-head__eyebrow {
-    color: var(--ui-accent);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-  }
-
-  .page-head__title {
-    font-size: 30px;
-    font-weight: 650;
-    letter-spacing: -0.015em;
-    line-height: 1.2;
-  }
-
-  .page-head__count {
-    font-size: 13px;
-    color: var(--ui-muted);
-  }
-
-  &__refreshing {
-    color: var(--ui-accent);
-  }
-
-  // ----- White surfaces -----
-  &__panel,
+  // ----- White surface for the results card -----
   .eligibility-results {
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
     border-radius: $radius-lg;
-  }
-
-  .eligibility-results {
     padding: 16px;
   }
 
-  // ----- Provenance / freshness line -----
-  &__footnote {
+}
+
+// ============================================================================
+//  Hero banner — eyebrow · title · summary · status chip, illustration right.
+// ============================================================================
+.eligibility-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: $space-5;
+  overflow: hidden;
+  padding: 26px 28px;
+  border: 1px solid color-mix(in srgb, var(--season-accent, var(--ui-accent)) 22%, transparent);
+  border-radius: var(--ui-radius-card);
+  // The banner wash: the season accent at three strengths over the panel —
+  // strongest at the top-right where the art sits. Both stops are
+  // `color-mix`, so live = blue, archive = bronze, dark = the same hues on
+  // the dark panel, without a single theme-conditional rule.
+  background:
+    radial-gradient(
+      130% 160% at 100% -20%,
+      color-mix(in srgb, var(--season-accent, var(--ui-accent)) 30%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      100% 130% at -10% 110%,
+      color-mix(in srgb, var(--season-accent, var(--ui-accent)) 14%, transparent),
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--season-accent, var(--ui-accent)) 7%, var(--ui-panel));
+
+  &__text {
+    @include stack($space-2);
+    min-width: 0;
+  }
+
+  &__eyebrow {
     margin: 0;
-    // --ui-tint-label, not --ui-faint: real provenance copy on --ui-bg where
-    // faint measures 2.44:1; the label ink holds 5.4:1.
+    font-size: $fs-2xs;
+    font-weight: $fw-bold;
+    text-transform: uppercase;
+    letter-spacing: $tracking-caps;
+    // Season ink, not the page accent: it has to clear 4.5:1 on the wash
+    // above in BOTH seasons (bronze in the archive).
+    color: var(--season-accent-ink, var(--ui-accent));
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--ui-font);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: $lh-tight;
+    letter-spacing: -0.02em;
+    color: var(--ui-ink);
+  }
+
+  &__sub {
+    margin: 0;
+    max-width: 62ch;
+    font-size: 14.5px;
+    line-height: 1.55;
+    // Label ink, not muted: --ui-muted lands ~4.3:1 on this wash.
     color: var(--ui-tint-label);
-    font-size: 12px;
-    line-height: 1.5;
-    text-align: center;
+  }
+
+  // The live status line: a soft chip so the meta read never competes with
+  // the title, and so a long profile string wraps inside a shape instead of
+  // ragging across the banner.
+  &__status {
+    align-self: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 6px;
+    max-width: 100%;
+    margin: 2px 0 0;
+    padding: 6px 12px;
+    border: 1px solid color-mix(in srgb, var(--season-accent, var(--ui-accent)) 22%, transparent);
+    border-radius: $radius-pill;
+    background: color-mix(in srgb, var(--ui-panel) 74%, transparent);
+    color: var(--ui-tint-label);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  &__refreshing {
+    color: var(--season-accent-ink, var(--ui-accent));
+    font-weight: 650;
+  }
+
+  // ----- Illustration: record card + cap, all token-fed fills -----
+  &__art {
+    justify-self: end;
+    width: 152px;
+    height: 134px;
+    flex-shrink: 0;
+
+    .art-doc {
+      fill: var(--ui-panel);
+      stroke: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 30%, transparent);
+      stroke-width: 1.5;
+    }
+
+    .art-line {
+      fill: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 32%, transparent);
+    }
+
+    .art-cap-band {
+      fill: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 74%, #000);
+    }
+
+    .art-cap {
+      fill: var(--season-accent, var(--ui-accent-solid));
+    }
+
+    .art-tassel {
+      stroke: var(--amber);
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+
+    .art-knot {
+      fill: var(--amber);
+    }
+
+    .art-spark {
+      stroke: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 55%, transparent);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+    }
+  }
+
+  @include down('md') {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 18px;
+
+    // The art is the first thing a 360px line can't afford — the banner's
+    // job (session, title, status) needs the full width there.
+    &__art {
+      display: none;
+    }
+  }
+
+  @include down('sm') {
+    &__title {
+      font-size: 26px;
+    }
   }
 }

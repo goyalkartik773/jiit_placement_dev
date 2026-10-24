@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { Badge } from '../../common/Badge/Badge';
 import { CtcChip } from '../../common/CtcChip/CtcChip';
 import { Icon } from '../../common/Icon/Icon';
-import { StateShell } from '../../common/StateShell/StateShell';
 import { Pagination } from '../../jobs/Pagination/Pagination';
 import type { EligibleJob, EligibilityVerdict } from '../../../types/eligibility.types';
 import {
@@ -46,6 +45,42 @@ function requirementsText(job: EligibleJob): string {
   return job.requirements.length > 0 ? job.requirements.join(' · ') : 'None recorded for your profile';
 }
 
+/**
+ * The dashed empty-state panel: a checklist card under a magnifier, then the
+ * line that says what is missing. Drawn inline (token-fed fills, ~10 nodes)
+ * so it ships no image request and re-skins with the season like everything
+ * else. Decorative — the copy carries the whole message.
+ */
+function EligibilityEmpty({ variant }: { variant: 'awaiting' | 'no-match' }) {
+  const awaiting = variant === 'awaiting';
+  return (
+    <div className="eligibility-empty" role="status">
+      <svg className="eligibility-empty__art" viewBox="0 0 118 104" aria-hidden="true" focusable="false">
+        <rect className="em-card" x="6" y="8" width="74" height="72" rx="9" />
+        <circle className="em-dot" cx="24" cy="30" r="5" />
+        <rect className="em-line" x="36" y="26" width="32" height="7" rx="3.5" />
+        <circle className="em-dot" cx="24" cy="50" r="5" />
+        <rect className="em-line" x="36" y="46" width="32" height="7" rx="3.5" />
+        <circle className="em-dot" cx="24" cy="70" r="5" />
+        <rect className="em-line" x="36" y="66" width="20" height="7" rx="3.5" />
+        <circle className="em-glass" cx="78" cy="58" r="22" />
+        <path className="em-handle" d="m94 74 14 14" />
+        {awaiting ? <path className="em-check" d="m70 58 6 6 11-12" /> : null}
+      </svg>
+      <div className="eligibility-empty__text">
+        <p className="eligibility-empty__title">
+          {awaiting ? 'Fill your profile to see eligibility results' : 'No jobs match these filters'}
+        </p>
+        <p className="eligibility-empty__desc">
+          {awaiting
+            ? 'Program, branch, CGPA, Class X %, Class XII % and the gap-year answer are all required — a job is only scored against a complete profile, never guessed. Fill the six fields above and press Check eligibility.'
+            : 'Try a different tab, widen the package range, or reset the display filters in the advanced panel above.'}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function EligibilityTable({
   rows,
   tabCounts,
@@ -61,6 +96,13 @@ export function EligibilityTable({
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pageRows = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  // Before a profile exists there are NO verdicts at all — tabs whose counts
+  // are all zero help nobody, so the dashed "fill your profile" panel stands
+  // alone on the page (it is its own surface, no results card around it).
+  if (awaitingProfile) {
+    return <EligibilityEmpty variant="awaiting" />;
+  }
 
   return (
     <section className="eligibility-results" aria-label="Eligibility results">
@@ -104,19 +146,7 @@ export function EligibilityTable({
             ))}
           </div>
         ) : rows.length === 0 ? (
-          awaitingProfile ? (
-            <StateShell
-              icon="checklist"
-              title="Fill your profile to see verdicts"
-              description="Branch, program, CGPA, Class X %, Class XII % and the gap-year answer are all required — a job is only evaluated against a complete profile, never guessed. Fill the fields above and press Apply."
-            />
-          ) : (
-            <StateShell
-              icon="search"
-              title="No jobs match these filters"
-              description="Try a different tab, widen the package range, or reset the display filters."
-            />
-          )
+          <EligibilityEmpty variant="no-match" />
         ) : (
           <>
             <div className="eligibility-tablewrap">

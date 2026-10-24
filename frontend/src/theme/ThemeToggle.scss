@@ -2,164 +2,79 @@
 @use '../styles/mixins' as *;
 
 // ============================================================================
-// Appearance control — a three-way segmented group, the shape SaaS products
-// actually ship in a rail footer (Linear, Vercel, Notion): one bordered track,
-// three equal segments, the chosen one filled. Radio semantics, so the state
-// is announced rather than painted.
-//
-// Deliberately NOT three separate buttons: a toggle and a system-following
-// mode are one question ("how should this app look?") with one answer, and a
-// radiogroup is the ARIA shape of a single question.
+// Lightweight theme toggle pill — clean, minimal single-click appearance switch.
+// Matches the reference design: a soft rounded pill button with moon/sun icon
+// and "Light theme" / "Dark theme" label.
 // ============================================================================
 
 .theme-toggle {
-  &__label {
-    display: flex;
+  display: flex;
+  align-items: center;
+  width: 100%;
+
+  &__pill {
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin-bottom: 5px;
-    font-size: 10.5px;
-    font-weight: $fw-bold;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
-    // NOT --ui-faint: this is a 10.5px caption, and faint reaches only 2.6:1
-    // on the rail. Muted measures 4.9:1 — the label has to be readable, it is
-    // the only thing telling the reader what the three segments are for.
-    color: var(--ui-muted);
-  }
-
-  &__group {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2px;
-    padding: 2px;
-    background: var(--ui-track);
-    border: 1px solid var(--ui-border-soft);
+    gap: 10px;
+    width: 100%;
+    height: 38px;
+    padding: 0 16px;
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+    border: none;
     border-radius: $radius-pill;
-  }
-
-  &__option {
-    @include flex-center;
-    gap: 5px;
-    min-width: 0;
-    height: 26px;
-    padding: 0 4px;
     font-family: inherit;
-    font-size: 11.5px;
+    font-size: 13.5px;
     font-weight: $fw-semibold;
-    // --ui-ink rather than --ui-muted: on the --ui-track fill the muted value
-    // measures 4.3:1, just under AA for an 11.5px label. Every segment is
-    // legible and SELECTION is carried by the fill, not by dimming the rest —
-    // which is also what makes the control readable in dark mode, where a
-    // "muted" segment on a dark track would recede entirely.
-    color: var(--ui-ink);
-    background: transparent;
-    border: 0;
-    border-radius: $radius-pill;
     cursor: pointer;
-    transition: color $transition-fast, background $transition-fast;
+    user-select: none;
+    transition: background $transition-fast, transform $transition-fast, color $transition-fast;
 
-    svg {
-      flex-shrink: 0;
+    &:hover {
+      background: color-mix(in srgb, var(--ui-accent-soft) 70%, var(--ui-accent) 18%);
+      color: var(--ui-accent);
     }
 
-    // The label is the accessible name; below the icon-only rail width it is
-    // hidden VISUALLY only, so the button never loses its name.
-    span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    &:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--ui-ink) 7%, transparent);
+    &:active {
+      transform: scale(0.98);
     }
 
     &:focus-visible {
       @include focus-ring(2px);
     }
+  }
 
-    &:disabled {
-      cursor: not-allowed;
-      opacity: 0.6;
-    }
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ui-ink);
+    flex-shrink: 0;
+  }
 
-    // The chosen segment is the FILLED one — same `--ui-accent-solid` the
-    // logo tile and the active tab use, so a white label stays ≥5:1 on it in
-    // both themes while the accent itself is free to lighten for links.
-    &[aria-checked='true'] {
-      color: #ffffff;
-      background: var(--ui-accent-solid);
-
-      &:hover:not(:disabled) {
-        background: var(--ui-accent-solid);
-      }
-    }
+  &__text {
+    white-space: nowrap;
+    letter-spacing: -0.01em;
   }
 }
 
-// Phone: below `md` the rail is a DRAWER with room for words again, and the
-// appearance shelf there is a real setting rather than rail chrome — so its
-// three segments take the 44px thumb floor instead of the 28px that is right
-// for a pointer-precision control pinned under a 76px icon rail.
-@include down('md') {
-  .theme-toggle {
-    &__option {
-      height: 44px;
-      font-size: 13px;
-    }
-
-    &__label {
-      font-size: 11.5px;
-      margin-bottom: 8px;
-    }
-  }
-}
-
-// The rail collapses to icons between the drawer breakpoint and `lg`. The
-// appearance control is the last thing in the footer and has nowhere to go,
-// so it sheds its LABELS (keeping them as visually-hidden content, so the
-// buttons keep their names) and keeps its three glyphs — a theme switch is
-// only learnable by its icon once the words are gone.
-//
-// The lower bound matters: below `md` the rail becomes a DRAWER with room for
-// words again, and a control that stayed collapsed there would be the only
-// icon-only thing in a fully labelled menu.
+// Small icon-only rail breakpoint (76px sidebar rail on desktop viewports)
 @include down('lg') {
   @include up('md') {
     .theme-toggle {
-      // The WHOLE caption, icon included. Only hiding its text used to leave
-      // a stray 12px sun/moon glyph floating above the three segments on a
-      // phone-sized rail - the appearance control looked like a rendering
-      // fault rather than a control. The <p> stays in the document because
-      // `aria-labelledby` points at it, so the radiogroup keeps its name.
-      &__label {
-        @include visually-hidden;
-        justify-content: center;
-        margin-bottom: 5px;
-      }
+      justify-content: center;
 
-      &__option span {
-        // The segment labels are VISUALLY hidden only - the button must keep
-        // its accessible name once the words are gone.
-        @include visually-hidden;
-      }
-
-      // The rail's 52px of content cannot hold three side-by-side segments
-      // at WCAG 2.5.8's 24px floor (3×24 = 72), so the collapsed variant
-      // STACKS: every segment takes the full 46px × 30px — over the floor
-      // in both axes — while the labels stay visually-hidden (their
-      // accessible names are preserved above).
-      &__group {
-        grid-template-columns: 1fr;
-        gap: 2px;
-        padding: 2px;
-      }
-
-      &__option {
-        height: 30px;
+      &__pill {
+        width: 38px;
+        height: 38px;
         padding: 0;
+        justify-content: center;
+      }
+
+      &__text {
+        display: none;
       }
     }
   }
 }
+
