@@ -1,0 +1,16 @@
+// Privacy is a text-only screen: its layout, section rhythm and prose styles
+// all come from the shared StaticPage stylesheet (imported by StaticPage.tsx).
+// Only the inline <code> token used for storage key names needs a size here.
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.static-page code {
+  padding: 1px 5px;
+  background: var(--ui-quiet);
+  border: 1px solid var(--ui-border-soft);
+  border-radius: var(--ui-radius-field);
+  font-family: $font-mono;
+  font-size: $fs-xs;
+  color: var(--ui-ink);
+  overflow-wrap: anywhere;
+}

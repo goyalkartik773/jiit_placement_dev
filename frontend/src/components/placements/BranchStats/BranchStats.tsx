@@ -361,6 +361,10 @@ export function BranchStats() {
                 const label = parseMonth(point.month);
                 const long = label?.long ?? point.month;
                 const short = label?.short ?? point.month;
+                // "Apr 25" -> month + year, so the axis can stack them into two
+                // short lines on a phone (mirrors ColumnChart's two-line labels).
+                // Falls back to the raw token when parseMonth returned null.
+                const [month, year] = short.split(' ');
                 return (
                   <li className="branch-stats__bar" key={point.month}>
                     <span className="sr-only">
@@ -382,7 +386,13 @@ export function BranchStats() {
                       />
                     </span>
                     <span className="branch-stats__bar-label" aria-hidden="true">
-                      {short}
+                      {year ? (
+                        <>
+                          {month} <span className="branch-stats__bar-year">{year}</span>
+                        </>
+                      ) : (
+                        short
+                      )}
                     </span>
                   </li>
                 );

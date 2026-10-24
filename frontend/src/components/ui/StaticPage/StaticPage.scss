@@ -1,0 +1,125 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// StaticPage — the shared body of About / Contact / Privacy.
+//
+// COLOURS: `--ui-*` tokens from `styles/_ui.scss` only (panel, border,
+// ink, muted, accent) — the same palette the PageHeader above it uses, so
+// the header and the prose below it read as one page. TYPE: `--ui-font`
+// everywhere (these are reading screens, not data screens).
+//
+// MEASURE: the prose is clamped to `$static-page-measure` (72ch) rather than
+// running the full 1240px content column — a 15px paragraph stretched over
+// ~150 characters is unreadable. The clamp lives on the BODY column, not on
+// the page wrapper, so a full-width block (a future callout) can still span
+// the column if a page ever needs one.
+// ============================================================================
+$static-page-measure: 72ch;
+
+.static-page {
+  @include stack($space-6);
+  max-width: 820px;
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+
+  // Links inside prose are links, not buttons: accent ink, underline on
+  // hover, and the shared focus ring so a keyboard reader can see them.
+  a {
+    color: var(--ui-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover {
+      color: var(--ui-accent-solid);
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+  }
+
+  &__section {
+    @include stack($space-3);
+  }
+
+  &__section-title {
+    margin: 0;
+    font-family: var(--ui-font);
+    font-size: $fs-lg;
+    font-weight: $fw-bold;
+    line-height: $lh-tight;
+    letter-spacing: -0.01em;
+    color: var(--ui-ink);
+  }
+
+  &__body {
+    max-width: $static-page-measure;
+    @include stack($space-3);
+
+    p {
+      margin: 0;
+      font-size: $fs-body-sm;
+      line-height: 1.7;
+      color: var(--ui-muted);
+    }
+
+    // A leading sentence a page wants stated plainly (the "we are not the
+    // official cell" line on About). One emphasis style, no new colour: the
+    // accent-soft surface with full ink is the system's stated-line framing
+    // (the same one PageHeader's summary uses).
+    strong {
+      color: var(--ui-ink);
+      font-weight: $fw-bold;
+    }
+  }
+
+  // ----- Short lists (report kinds, what a good report contains) -----
+  &__list {
+    margin: 0;
+    padding-left: $space-5;
+    @include stack($space-2);
+
+    li {
+      font-size: $fs-body-sm;
+      line-height: 1.7;
+      color: var(--ui-muted);
+
+      strong {
+        color: var(--ui-ink);
+        font-weight: $fw-bold;
+      }
+    }
+  }
+
+  // ----- Callout: the one framed block on these pages -----------------
+  // Used for the honest caveats (data may be delayed; no public inbox is
+  // published). Same quiet surface the notices page's intro uses, so a
+  // framed note reads identically wherever it appears.
+  &__note {
+    padding: $space-3 $space-4;
+    background: var(--ui-quiet);
+    border: 1px solid var(--ui-border-soft);
+    border-radius: var(--ui-radius-nested);
+    font-size: $fs-body-sm;
+    line-height: 1.7;
+    color: var(--ui-muted);
+
+    strong {
+      color: var(--ui-ink);
+      font-weight: $fw-bold;
+    }
+  }
+
+  @include down('md') {
+    // Phone: the clamp is wider than the viewport anyway, and the title
+    // scale is owned by PageHeader — only the section rhythm tightens.
+    &__section {
+      gap: $space-2-5;
+    }
+
+    &__note {
+      padding: $space-2-5 $space-3;
+    }
+  }
+}

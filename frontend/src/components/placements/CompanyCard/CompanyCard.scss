@@ -516,13 +516,39 @@
   }
 
   @include down('sm') {
+    // PHONE HEADER — the company name must stay readable.
+    //
+    // Measured at a 345px viewport the name collapsed to ~30px: the "Overview"
+    // sibling link held 99px of the 311px heading row, and inside the head the
+    // avatar (44) + placed count (41) + chevron (16) + gaps (36) + padding (32)
+    // left the identity box almost nothing. Long names were unreadable, and on
+    // the live season the ~140px "Hired in '25-26 too" chip (nowrap, no shrink)
+    // overflowed that box and sat ON TOP of the name. So: stack the heading so
+    // the head takes the full card width, and let the season chip wrap UNDER the
+    // name rather than squeeze it. Both are no-ops above this breakpoint.
+    &__heading {
+      flex-direction: column;
+      align-items: stretch;
+      gap: $space-1;
+    }
+
     &__head {
+      width: 100%;
       padding: $space-3 $space-4;
       gap: $space-2-5;
     }
 
+    // The chip drops to its own line only when name + chip cannot share one,
+    // so it can never cover the name again.
     &__name {
       font-size: 16px;
+      flex-wrap: wrap;
+      row-gap: $space-1;
+    }
+
+    &__overview {
+      align-self: flex-start;
+      padding-left: $space-4;
     }
 
     &__placed-value {
