@@ -2,44 +2,36 @@
 @use '../../../styles/mixins' as *;
 
 // ============================================================================
-// Eligibility filter panel — ONE white surface holding two logical rows:
-//   1. Profile (program / branch / CGPA / X% / XII% / gap year + Apply·Reset)
-//      — every field is MANDATORY: the server evaluates only complete profiles
-//   2. Display (job type / package / More) → in-memory refine
-// Colour appears only on meaning: an error on a profile field, and the soft
-// accent tint when display filters differ from the defaults.
+// Eligibility panels — TWO surfaces, mirroring the reference design:
+//   1. Profile card (white): "Enter your academic details" — the six MANDATORY
+//      inputs, each opened by an icon tile + label row, closed by the helper
+//      line and the Check eligibility / Reset actions.
+//   2. Advanced filters (season-tinted): job type / package / More filters,
+//      the in-memory refine over verdicts that are already loaded.
+//
+// Colour appears only on meaning: an error on a profile field, the tint
+// pairs behind each decorative tile, and the accent note when display
+// filters differ from the defaults. Both surfaces ride the season tokens
+// (`--season-accent*`), so the archive re-skins them to bronze with no
+// second rule.
 // ============================================================================
+
 .eligibility-filters {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px;
+  gap: 16px;
   font-family: var(--ui-font);
 
-  // SIX mandatory fields. The old `repeat(5, 1fr) auto auto` squeezed the five
-  // real fields into 53px columns (the `auto` gap-year + actions columns ate
-  // 322px of the 661px panel) while `align-items: end` dropped every label to a
-  // different height, because CGPA and Gap year carry a hint the others do not.
-  //
-  // Three equal columns is the honest fit: 6 fields -> two even rows at ~211px
-  // each, wide enough for a full "Select program first". `start` (not `end`)
+  // SIX mandatory fields, three even columns: 6 fields -> two rows at ~211px
+  // each (wide enough for a full "Select program first"). `start` (not `end`)
   // aligns every label to the row top, so the labels AND the controls line up
   // across all six — the hint under CGPA then simply hangs below its input
   // instead of shoving the whole column around.
   &__profile {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 16px;
     align-items: start;
-  }
-
-  &__display {
-    display: grid;
-    grid-template-columns: minmax(130px, 1fr) minmax(190px, 1.3fr) auto;
-    gap: 12px;
-    align-items: end;
-    padding-top: 14px;
-    border-top: 1px dashed var(--ui-border);
   }
 
   &__req-hint {
@@ -50,27 +42,32 @@
     margin: 0;
     color: var(--ui-muted);
     font-size: 12px;
+    line-height: 1.5;
   }
 
-  // Apply/Reset get their own full-width row, right-aligned, instead of an
-  // `auto` grid cell floating at the ragged bottom of whichever field happened
-  // to be tallest. A form footer reads as a deliberate commit step rather than
-  // two buttons stranded beside the inputs.
+  // The commit step: sentence first (helper line above), then the actions,
+  // left-aligned under the fields the way the reference lays them out.
   &__actions {
     grid-column: 1 / -1;
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: center;
-    justify-content: flex-end;
     padding-top: 2px;
+  }
+
+  &__display {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(210px, 1.3fr) auto;
+    gap: 12px;
+    align-items: end;
   }
 
   &__more {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 36px;
-    padding: 0 12px;
+    height: 38px;
+    padding: 0 13px;
     border: 1px solid var(--ui-border);
     border-radius: $radius-tab;
     background: var(--ui-panel);
@@ -101,33 +98,170 @@
     }
   }
 
+  // Nested on the tinted panel: a WHITE inset so the toggle reads as a
+  // detail row of the advanced card, not as another tint block.
   &__advanced {
     display: flex;
     flex-wrap: wrap;
     gap: 10px 22px;
     padding: 12px 14px;
     border: 1px solid var(--ui-border-soft);
-    border-radius: $radius-tab;
-    background: var(--ui-bg, var(--ui-pill));
+    border-radius: $radius-md;
+    background: var(--ui-panel);
   }
 
   &__active {
+    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     margin: 0;
-    color: var(--ui-accent);
+    // The checked accent-ink/soft pair: holds AA on the tinted panel in
+    // both seasons (the stock accent drops under 4.5 on its own soft).
+    color: var(--ui-tint-accent-ink);
     font-size: 12.5px;
     font-weight: 600;
   }
 }
 
-// ----- A labelled control -----
+// ---------------------------------------------------------------------------
+//  Surface 1 — the profile card (white).
+// ---------------------------------------------------------------------------
+.eligibility-form {
+  padding: 20px 20px 18px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  box-shadow: $shadow-xs;
+
+  &__head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--ui-font);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ui-ink);
+  }
+
+  &__sub {
+    margin: 0;
+    max-width: 84ch;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ui-tint-label);
+  }
+}
+
+// ---------------------------------------------------------------------------
+//  Surface 2 — the advanced filters panel (season-tinted).
+// ---------------------------------------------------------------------------
+.eligibility-adv {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px 18px;
+  // Season wash: accent-soft already flips blue -> bronze with the archive
+  // (and to the deep tints in dark mode), so one declaration skins it.
+  background: var(--season-accent-soft, var(--ui-accent-soft));
+  border: 1px solid color-mix(in srgb, var(--season-accent, var(--ui-accent)) 22%, transparent);
+  border-radius: var(--ui-radius-card);
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__titles {
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--ui-font);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.005em;
+    color: var(--ui-ink);
+  }
+
+  &__sub {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    // Label ink, not muted: --ui-muted measures 4.37:1 on this tint, short
+    // of AA at this size; the tint-label pair holds 4.85+ everywhere.
+    color: var(--ui-tint-label);
+  }
+
+  // Same label ink rule for the controls that sit on the tint (the card's
+  // own labels keep --ui-muted, measured against white).
+  .eligibility-field__label {
+    color: var(--ui-tint-label);
+  }
+}
+
+// ---------------------------------------------------------------------------
+//  A labelled control — tile + label row, then the control itself.
+// ---------------------------------------------------------------------------
 .eligibility-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+
+  // Icon chip + label. The tile is decorative (aria-hidden) — it gives each
+  // field a scannable identity; the label beside it carries the meaning.
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: $radius-tab;
+
+    // Tints are the six checked bg/ink PAIRS from _ui.scss — the tile text
+    // always lands on the surface it was measured against, both themes.
+    &--accent {
+      background: var(--ui-tint-accent-bg);
+      color: var(--ui-tint-accent-ink);
+    }
+    &--indigo {
+      background: var(--ui-tint-indigo-bg);
+      color: var(--ui-tint-indigo-ink);
+    }
+    &--green {
+      background: var(--ui-tint-green-bg);
+      color: var(--ui-tint-green-ink);
+    }
+    &--teal {
+      background: var(--ui-tint-teal-bg);
+      color: var(--ui-tint-teal-ink);
+    }
+    &--violet {
+      background: var(--ui-tint-violet-bg);
+      color: var(--ui-tint-violet-ink);
+    }
+    &--amber {
+      background: var(--ui-tint-amber-bg);
+      color: var(--ui-tint-amber-ink);
+    }
+  }
 
   &__label {
     color: var(--ui-muted);
@@ -176,8 +310,9 @@
 
   &__hint {
     margin: 0;
-    // --ui-tint-label, not --ui-faint: this hint sits on --ui-bg where faint
-    // measures 2.44:1; the label ink holds 5.4:1 for copy that must be read.
+    // --ui-tint-label, not --ui-faint: this hint sits on --ui-panel where
+    // faint measures 2.44:1; the label ink holds 5.4:1 for copy that must
+    // be read. On the tinted panel the same pair holds 4.85+.
     color: var(--ui-tint-label);
     font-size: 11.5px;
   }
@@ -217,16 +352,19 @@
     min-height: 38px;
   }
 
+  // The legend hosts the same tile + label head as every other field. It
+  // stays a plain block (legend layout is special inside a fieldset) and the
+  // flex row lives on the span it wraps.
+  &__legend {
+    padding: 0;
+    margin: 0;
+  }
+
   &--radios {
     border: 0;
     margin: 0;
     padding: 0;
     min-inline-size: 0;
-
-    legend {
-      padding: 0;
-      margin-bottom: 6px;
-    }
   }
 
   &--pair {
@@ -240,7 +378,7 @@
   }
 
   &__dash {
-    color: var(--ui-tint-label); // readable separator (faint: 2.44:1 on --ui-bg)
+    color: var(--ui-tint-label); // readable separator (faint: 2.44:1 on --ui-panel)
     flex-shrink: 0;
   }
 
@@ -293,9 +431,12 @@
 }
 
 @include down('sm') {
-  .eligibility-filters {
-    padding: 14px;
+  .eligibility-form,
+  .eligibility-adv {
+    padding: 16px 14px;
+  }
 
+  .eligibility-filters {
     // One comfortable column — a four-accent row on a 360px line is the
     // exact thing that reads as "desktop squeezed into a phone".
     &__profile,

@@ -1,0 +1,503 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// ============================================================================
+// Chat widget — floating launcher + panel for the grounded placement chatbot.
+//
+// The panel is a fixed overlay (bottom-right) that never disturbs page layout.
+// Answer provenance is first-class here: every bot card shows its kind badge,
+// its sources and its freshness, so the widget reads as "verified answers with
+// receipts", not a free-form AI box.
+// ============================================================================
+
+.chat-widget {
+  // Above the toast layer so an open panel is never half-covered.
+  z-index: $z-toast + 10;
+
+  &__launcher {
+    @include flex-center;
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    width: 52px;
+    height: 52px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ui-accent-solid);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(27, 30, 39, 0.24);
+    transition: transform $transition-fast, box-shadow $transition-fast;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(27, 30, 39, 0.3);
+    }
+
+    @include focus-ring;
+  }
+
+  &__panel {
+    position: fixed;
+    right: 20px;
+    bottom: 84px;
+    display: flex;
+    flex-direction: column;
+    width: min(430px, calc(100vw - 32px));
+    height: min(640px, calc(100vh - 120px));
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-card);
+    box-shadow: 0 16px 48px rgba(27, 30, 39, 0.22);
+    overflow: hidden;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--ui-border-soft);
+    background: var(--ui-panel);
+  }
+
+  &__head-title {
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      display: block;
+      font-size: 14px;
+      color: var(--ui-ink);
+    }
+
+    span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--ui-muted);
+    }
+  }
+
+  &__close {
+    @include flex-center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ui-muted);
+    cursor: pointer;
+    transition: background $transition-fast, color $transition-fast;
+
+    &:hover {
+      background: var(--ui-pill);
+      color: var(--ui-ink);
+    }
+
+    @include focus-ring;
+  }
+
+  &__thread {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--ui-bg);
+  }
+
+  &__composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--ui-border-soft);
+    background: var(--ui-panel);
+  }
+
+  &__input {
+    flex: 1;
+    min-height: 40px;
+    max-height: 120px;
+    padding: 10px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-field);
+    background: var(--ui-panel);
+    font-family: var(--ui-font);
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--ui-ink);
+    resize: none;
+
+    &::placeholder {
+      color: var(--ui-muted);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--ui-accent);
+      box-shadow: 0 0 0 3px var(--ui-accent-soft);
+    }
+
+    @include focus-ring(0);
+  }
+
+  &__send {
+    @include flex-center;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: var(--ui-radius-field);
+    background: var(--ui-accent-solid);
+    color: #fff;
+    cursor: pointer;
+    transition: opacity $transition-fast;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &:not(:disabled):hover {
+      opacity: 0.9;
+    }
+
+    @include focus-ring;
+  }
+
+  // --- message bubbles -----------------------------------------------------
+
+  &__user {
+    align-self: flex-end;
+    max-width: 85%;
+    padding: 9px 12px;
+    border-radius: var(--ui-radius-panel) var(--ui-radius-panel) 4px var(--ui-radius-panel);
+    background: var(--ui-accent-soft);
+    color: var(--ui-ink);
+    font-size: 13.5px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  &__bot {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-panel);
+    background: var(--ui-panel);
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--ui-ink);
+    word-break: break-word;
+  }
+
+  &__bot-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  // Copy control: quiet until hover, never louder than the kind badge.
+  &__tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 7px;
+    border: 0;
+    border-radius: var(--ui-radius-pill);
+    background: transparent;
+    color: var(--ui-muted);
+    font-family: var(--ui-font);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background $transition-fast, color $transition-fast;
+
+    &:hover {
+      background: var(--ui-pill);
+      color: var(--ui-ink);
+    }
+
+    @include focus-ring(0);
+  }
+
+  &__answer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__bot-text {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+
+  &__detail-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+
+  &__detail-text {
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+
+  &__toggle {
+    align-self: flex-start;
+    padding: 4px 10px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-pill);
+    color: var(--ui-accent);
+    font-family: var(--ui-font);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background $transition-fast, border-color $transition-fast;
+
+    &:hover {
+      background: var(--ui-accent-soft);
+      border-color: var(--ui-accent);
+    }
+
+    @include focus-ring(0);
+  }
+
+  &__section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ui-muted);
+  }
+
+  &__notes,
+  &__clarifications {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12.5px;
+    color: var(--ui-muted);
+  }
+
+  &__sources {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__source {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 12.5px;
+  }
+
+  &__source-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__source-link {
+    color: var(--ui-accent);
+    text-decoration: none;
+    font-weight: 600;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__source-meta {
+    flex: 0 0 auto;
+    font-size: 11px;
+    color: var(--ui-faint);
+  }
+
+  &__source-actions {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 6px;
+  }
+
+  &__source-action {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--ui-accent);
+    font-family: var(--ui-font);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    @include focus-ring(0);
+  }
+
+  &__freshness {
+    font-size: 11.5px;
+    color: var(--ui-faint);
+  }
+
+  &__error {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--ui-border);
+    border-left: 3px solid var(--ui-red);
+    border-radius: var(--ui-radius-panel);
+    background: var(--ui-panel);
+    font-size: 13px;
+    color: var(--ui-ink);
+  }
+
+  &__error-text {
+    flex: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  &__retry {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-panel);
+    color: var(--ui-ink);
+    font-family: var(--ui-font);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background $transition-fast, border-color $transition-fast;
+
+    &:hover:not(:disabled) {
+      background: var(--ui-pill);
+      border-color: var(--ui-accent);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    @include focus-ring(0);
+  }
+
+  &__pending {
+    align-self: flex-start;
+    display: flex;
+    gap: 5px;
+    padding: 10px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-panel);
+    background: var(--ui-panel);
+
+    i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ui-faint);
+      animation: chat-widget-blink 1.2s infinite;
+
+      &:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+
+      &:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+    }
+  }
+
+  // --- suggested prompts ---------------------------------------------------
+
+  &__prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__prompt {
+    padding: 6px 10px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-panel);
+    color: var(--ui-accent);
+    font-family: var(--ui-font);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background $transition-fast, border-color $transition-fast;
+
+    &:hover {
+      background: var(--ui-accent-soft);
+      border-color: var(--ui-accent);
+    }
+
+    @include focus-ring(0);
+  }
+
+  &__hint {
+    font-size: 12px;
+    color: var(--ui-muted);
+  }
+
+  @keyframes chat-widget-blink {
+    0%,
+    80%,
+    100% {
+      opacity: 0.25;
+    }
+
+    40% {
+      opacity: 1;
+    }
+  }
+
+  @include down('sm') {
+    &__panel {
+      right: 8px;
+      left: 8px;
+      bottom: 76px;
+      width: auto;
+      height: min(520px, calc(100vh - 100px));
+    }
+
+    &__launcher {
+      right: 14px;
+      bottom: 14px;
+    }
+  }
+}

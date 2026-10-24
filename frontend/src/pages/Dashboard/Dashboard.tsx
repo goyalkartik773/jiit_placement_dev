@@ -534,35 +534,6 @@ export function Dashboard() {
         </Card>
       </section>
 
-      {/* Footnote in plain words: it exists to stop the two counts on this
-          page from being read as each other, so it says what each one counts
-          and where it came from rather than describing the query. The archive
-          gets its own wording because its headline and its detail feed are
-          genuinely two different populations — the source documents that, so
-          the page does too rather than papering over it. */}
-      <p className="dash-footnote">
-        {isHistorical ? (
-          <>
-            Headline figures are the official {seasonLabel} season summary —{' '}
-            {summary.studentsPlaced.toLocaleString()} students placed holding {summary.offersPlaced.toLocaleString()}{' '}
-            offers — and the branch split is the snapshot&apos;s own per-branch count, which adds up to that same total.
-            Top offers come from the detailed placement list behind the{' '}
-            <Link to="/placements">Company-Wise screen</Link>. Package bands and offer dates are not part of the
-            archived summary, so they are left off rather than estimated. The archived season has no mailbox or Superset
-            feed behind it, so the Email and Superset notices screens are live-only.
-          </>
-        ) : (
-          <>
-            Students placed counts a student once, even when they hold offers from more than one company —{' '}
-            {summary.studentsPlaced.toLocaleString()} students hold {summary.offersPlaced.toLocaleString()} offers in
-            total. The branch split counts each student in their own branch. The package bands, the average and the
-            highest package use each student&apos;s best offer, and a student whose offers name no figure is left out of
-            those three rather than counted as zero. Top 5 companies and Recently placed come from the company-wise feed
-            behind the <Link to="/placements">Company-Wise screen</Link>. Head to{' '}
-            <Link to="/email-notices">Email Notices</Link> for the source emails.
-          </>
-        )}
-      </p>
     </div>
   );
 }

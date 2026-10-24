@@ -82,10 +82,8 @@ interface ClientSidebarProps {
  */
 export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
   const { pathname } = useLocation();
-  const { label: seasonLabel, isHistorical } = useSeason();
+  const { isHistorical } = useSeason();
   const navRef = useRef<HTMLElement>(null);
-
-  // A drawer must never outlive the navigation that opened it.
   useEffect(() => onClose(), [pathname, onClose]);
 
   // Focus follows the drawer, not the button behind the scrim. Leaving focus
@@ -213,7 +211,6 @@ export function ClientSidebar({ open, onClose }: ClientSidebarProps) {
           buried at the end of the rail. */}
       <div className="client-nav__foot">
         <ThemeToggle />
-        <p className="client-nav__session">Placement cell · session {seasonLabel}</p>
       </div>
     </nav>
   );

@@ -176,6 +176,9 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
 
   const isHistorical = season === HISTORICAL_SEASON;
   const label = LABELS[season].label;
+  // A switch always moves between the two seasons, so the card being LEFT is
+  // simply the other one — no extra state needed for the crossfade's source.
+  const fromLabel = LABELS[season === LIVE_SEASON ? HISTORICAL_SEASON : LIVE_SEASON].label;
 
   return (
     <SeasonContext.Provider value={value}>
@@ -187,7 +190,13 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
           App.tsx). */}
       <SeasonDock />
       <SeasonAnnouncement />
-      <SeasonTransition active={switching} label={label} isHistorical={isHistorical} />
+      <SeasonTransition
+        active={switching}
+        label={label}
+        fromLabel={fromLabel}
+        isHistorical={isHistorical}
+        durationMs={SEASON_TRANSITION_MS}
+      />
       {isHistorical ? <div className="season-ribbon" aria-hidden="true" /> : null}
       <SeasonGuard
         visible={isHistorical && archiveApiMissing}

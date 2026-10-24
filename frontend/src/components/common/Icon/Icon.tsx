@@ -51,7 +51,11 @@ export type IconName =
   | 'globe'
   | 'phone'
   | 'trending-up'
-  | 'activity';
+  | 'message'
+  | 'send'
+  | 'copy'
+  | 'activity'
+  | 'orbit';
 
 const paths: Record<IconName, JSX.Element> = {
   search: (
@@ -85,9 +89,9 @@ const paths: Record<IconName, JSX.Element> = {
       <path d="M12 7v5l3.5 2" />
     </>
   ),
-  // Counterclockwise "history" arrow: the universal "previous / again" glyph.
-  // A circular arrow with an arrowhead, deliberately WITHOUT clock hands so it
-  // never reads as a deadline or a "recent" marker.
+  // Counterclockwise "history" arrow — the universal "previous / again" glyph
+  // (a circular arrow with an arrowhead, deliberately WITHOUT clock hands so it
+  // never reads as a deadline or a "recent" marker).
   history: (
     <>
       <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -295,7 +299,7 @@ const paths: Record<IconName, JSX.Element> = {
       <path d="M12 2.5v2M12 19.5v2M4.58 4.58l1.42 1.42M17.99 17.99l1.42 1.42M2.5 12h2M19.5 12h2M4.58 19.42l1.42-1.42M17.99 6.01l1.42-1.42" />
     </>
   ),
-  moon: <path d="M20.5 14.4A8.6 8.6 0 0 1 9.6 3.5a8.6 8.6 0 1 0 10.9 10.9z" />,
+  moon: <path d="M20.5 14.4A8.6 8.6 0 0 1 9.6 3.5a8.6 8.6 0 1 0 10.9 10.9z" fill="currentColor" stroke="none" />,
   monitor: (
     <>
       <rect x="2.5" y="4" width="19" height="13" rx="2" />
@@ -321,7 +325,25 @@ const paths: Record<IconName, JSX.Element> = {
       <polyline points="15 7 21 7 21 13" />
     </>
   ),
+  // Chat bubble: rounded rect + tail, same 2px round-cap stroke system.
+  message: (
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+  ),
+  send: <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" />,
+  copy: (
+    <>
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </>
+  ),
   activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
+  orbit: (
+    <>
+      <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-46 12 12)" />
+      <path d="M 9.4 16.7 A 5 5 0 0 1 15.6 8.9 Z" fill="currentColor" stroke="none" />
+      <circle cx="15.3" cy="16.1" r="2" fill="currentColor" stroke="none" />
+    </>
+  ),
 };
 
 interface IconProps {

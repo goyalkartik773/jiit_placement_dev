@@ -24,9 +24,14 @@ function downloadPath(jobId: string, documentId: string): string {
 }
 
 async function fetchDocumentBlob(jobId: string, doc: JobDocument, signal?: AbortSignal): Promise<Blob> {
+  return fetchDocumentBlobById(jobId, doc.id, signal);
+}
+
+/** Core blob fetch by raw ids — shared by the JobDocument and chat-source paths. */
+async function fetchDocumentBlobById(jobId: string, documentId: string, signal?: AbortSignal): Promise<Blob> {
   let res: Response;
   try {
-    res = await fetch(absoluteUrl(downloadPath(jobId, doc.id)), {
+    res = await fetch(absoluteUrl(downloadPath(jobId, documentId)), {
       method: 'GET',
       signal,
     });
@@ -90,6 +95,64 @@ export async function openDocument(jobId: string, doc: JobDocument): Promise<voi
     const objectUrl = URL.createObjectURL(blob);
     previewWindow.location.replace(objectUrl);
     // Give the tab a moment to load before the object URL is revoked.
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  } catch (error) {
+    previewWindow.close();
+    throw error;
+  }
+}
+
+// ============================================================================
+// Chat-source documents
+//
+// The chatbot answers only carry links/metadata (never file content), and its
+// document sources are the same download endpoint the job page uses:
+//   /api/jobs/{jobId}/documents/{documentId}
+// These helpers let the chat widget open/download such a link through the
+// exact same verified path as the job page — one fetch, real error surfacing,
+// no second copy of the download logic.
+// ============================================================================
+
+/** Extracts the ids from a chatbot document source URL. Null when not one. */
+export function parseChatDocumentUrl(url: string): { jobId: string; documentId: string } | null {
+  const match = /^\/api\/jobs\/([^/]+)\/documents\/([^/]+)$/.exec(url);
+  if (!match) return null;
+  return { jobId: decodeURIComponent(match[1]), documentId: decodeURIComponent(match[2]) };
+}
+
+/** Downloads a document referenced by a chatbot source URL under `name`. */
+export async function downloadChatDocument(url: string, name: string, signal?: AbortSignal): Promise<void> {
+  const ids = parseChatDocumentUrl(url);
+  if (!ids) throw new ApiError('This document link is not one of our document endpoints.');
+  const blob = await fetchDocumentBlobById(ids.jobId, ids.documentId, signal);
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = name || 'document';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30_000);
+  }
+}
+
+/** Opens a document referenced by a chatbot source URL for inline viewing. */
+export async function openChatDocument(url: string, signal?: AbortSignal): Promise<void> {
+  const ids = parseChatDocumentUrl(url);
+  if (!ids) throw new ApiError('This document link is not one of our document endpoints.');
+
+  const previewWindow = window.open('', '_blank');
+  if (!previewWindow) {
+    throw new ApiError('The preview tab was blocked — allow pop-ups for this site to view documents online.');
+  }
+  previewWindow.opener = null;
+
+  try {
+    const blob = await fetchDocumentBlobById(ids.jobId, ids.documentId, signal);
+    const objectUrl = URL.createObjectURL(blob);
+    previewWindow.location.replace(objectUrl);
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
   } catch (error) {
     previewWindow.close();

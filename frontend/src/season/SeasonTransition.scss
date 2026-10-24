@@ -2,15 +2,33 @@
 @use '../styles/mixins' as *;
 
 // ============================================================================
-//  Season switch LOADER MODAL.
+//  Season switch — crossfade / slide between the two season cards.
 //
-//  A fixed layer that, for a beat after a season change, dims the page and
-//  shows a small centred card with a spinner and the TARGET season's name.
-//  It exists so the switch reads as an intentional "loading the other season"
-//  rather than a silent flicker — the "good feel" a product switcher gives.
+//  A fixed layer that, for the transition window after a season change,
+//  FROSTS the page (full blur + a wash, so the refetch happening behind the
+//  beat is not readable) and slides the ENTERING season's card over the
+//  LEAVING one, with an arrow between them, the target's name, and a thin
+//  progress bar.
 //
-//  It blocks input while it is up (that is the modal contract) and never
-//  claims to be a progress bar: it simply fades out on its own.
+//  PERF (this covers the whole viewport and can appear on any switch, so it
+//  is held to the same rules as the rest of the app's motion):
+//    * keyframes animate ONLY `transform` / `opacity` — no layout, no
+//      repaint of the page underneath;
+//    * the frost (`backdrop-filter: blur`) is STATIC for the whole window:
+//      it recomputes only when the page behind it actually repaints (the
+//      data refetch), never per animation frame, and it exists ONLY while
+//      `.is-active` — idle is `visibility: hidden`, which removes the layer
+//      and its backdrop pass entirely, so the steady-state cost is zero;
+//    * nothing ANCESTOR of the scrim animates `opacity` — an ancestor
+//      opacity forms a backdrop root and blanks the blur mid-fade. The fade
+//      choreography therefore lives on each piece: their base (idle) pose is
+//      opacity 0 with a 180ms fade, their keyframes `from` pose matches it,
+//      and dropping `.is-active` falls straight back into that fade;
+//    * `will-change` exists only while `.is-active` (see bottom), then drops;
+//    * idle state is `visibility: hidden` → never painted, never hit-tested.
+//
+//  The bar is the transition WINDOW (its duration is set inline from the
+//  provider's own timer), not a claim about how much data has loaded.
 // ============================================================================
 
 .season-transition {
@@ -19,121 +37,378 @@
   z-index: 60; // above content, below any modal dialog (dialogs sit at 100+)
   display: grid;
   place-items: center;
-  opacity: 0;
+  // No `opacity` on this element: an ancestor with opacity < 1 would form a
+  // backdrop root and blank the scrim's blur for the whole fade. The pieces
+  // fade themselves; this element only gates VISIBILITY (delayed on exit so
+  // their 180ms fade-out has somewhere to go).
   visibility: hidden;
-  transition: opacity $transition-base, visibility $transition-base;
+  transition: visibility 0s linear 180ms;
 
   &.is-active {
-    opacity: 1;
     visibility: visible;
+    transition: visibility 0s;
   }
 }
 
-// The scrim: a soft dim + a whisper of blur so the page beneath visibly
-// "recedes" while the new season loads. It is what makes the moment feel
-// like a modal rather than a floating chip.
+// The scrim: the page behind must be FULLY out — heavily blurred under a
+// strong wash, nothing readable. The blur runs from the moment the beat
+// starts (instant on; a fade-in would show a clear first frame), and fades
+// out with the rest on exit. See the perf note above for why it is safe.
 .season-transition__scrim {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--bg, #0b0d12) 55%, transparent);
-  backdrop-filter: blur(1.5px);
+  opacity: 0;
+  transition: opacity 180ms ease; // the EXIT fade — activation overrides it
+  background: color-mix(in srgb, var(--bg, #0b0d12) 76%, transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
 }
 
-// The card itself.
-.season-transition__card {
+.season-transition.is-active .season-transition__scrim {
+  opacity: 1;
+  transition: none; // frost the instant the switch is announced
+}
+
+// ---------------------------------------------------------------------------
+//  Stage: cards + copy + bar, centred as one column.
+// ---------------------------------------------------------------------------
+.season-transition__stage {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  min-width: 268px;
-  max-width: 340px;
-  padding: 18px 20px;
+  gap: $space-5;
+  padding: 0 $space-4;
+  max-width: min(360px, calc(100vw - 32px));
+}
+
+// The overlapping pair. Fixed box so nothing reflows while they animate.
+.season-transition__cards {
+  position: relative;
+  width: 268px;
+  height: 132px;
+}
+
+// ---------------------------------------------------------------------------
+//  Season cards. Each carries its OWN skin class (`is-live` / `is-archived`)
+//  — never the page's season tokens, which already flipped to the target.
+// ---------------------------------------------------------------------------
+.season-transition__card {
+  position: absolute;
+  width: 148px;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1-5;
+  padding: 12px 14px;
   background: var(--panel);
   border: 1px solid var(--ui-border-soft);
   border-radius: $radius-lg;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22), 0 2px 10px rgba(0, 0, 0, 0.1);
-  transform: scale(0.94) translateY(6px);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2), 0 3px 10px rgba(0, 0, 0, 0.12);
+  // Base = IDLE pose (opacity 0) with the exit fade. The keyframes' `from`
+  // pose matches it exactly, so activation ramps 0 → 1 inside the animation
+  // (no transition fires) and deactivation — animation gone, value back to
+  // base — falls straight into this 180ms fade with nothing to snap.
+  opacity: 0;
+  transition: opacity 180ms ease;
 
-.season-transition.is-active .season-transition__card {
-  transform: scale(1) translateY(0);
-}
+  // From-card: up-left, slightly counter-rotated, sits behind.
+  &--from {
+    top: 0;
+    left: 0;
+    z-index: 1;
+    transform: translate3d(-14px, -10px, 0) rotate(-5deg);
+  }
 
-// The spinner ring. The outer track is a faint wash of the season's accent;
-// the arc is the accent itself and rotates. Sized so it reads at a glance
-// without shouting.
-.season-transition__ring {
-  position: relative;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+  // To-card: down-right, on top — the one arriving.
+  &--to {
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    transform: translate3d(16px, 12px, 0) rotate(4deg);
+  }
 
-  svg {
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
+  // ---- Explicit skins: blue = live, gold = archived -----------------------
+  &.is-live {
+    --st-accent: var(--blue, #3e63dd);
+    --st-accent-soft: color-mix(in srgb, var(--blue, #3e63dd) 16%, transparent);
+    border-color: color-mix(in srgb, var(--blue, #3e63dd) 35%, var(--ui-border-soft));
+  }
+
+  &.is-archived {
+    --st-accent: var(--season-accent, #9a5f16);
+    --st-accent-soft: color-mix(in srgb, var(--season-accent, #9a5f16) 18%, transparent);
+    border-color: color-mix(in srgb, var(--season-accent, #9a5f16) 40%, var(--ui-border-soft));
   }
 }
 
-.season-transition__spin {
-  animation: season-spin 900ms linear infinite;
-  transform-origin: center;
+.season-transition__card-year {
+  font-size: 17px;
+  font-weight: $fw-bold;
+  letter-spacing: 0.2px;
+  color: var(--ui-ink);
 }
 
-.season-transition__track,
-.season-transition__arc {
-  fill: none;
-  stroke-width: 4;
-  stroke-linecap: round;
+// Tag pill: dot + word, mirrors the switcher's own live/archived chips.
+.season-transition__card-tag {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  font-size: 9.5px;
+  font-weight: $fw-bold;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  border-radius: $radius-pill;
+  color: var(--st-accent);
+  background: var(--st-accent-soft);
 }
 
-.season-transition__track {
-  stroke: color-mix(in srgb, var(--season-accent, var(--ui-accent-solid)) 18%, transparent);
+.season-transition__card-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.season-transition__arc {
-  stroke: var(--season-accent, var(--ui-accent-solid));
-  // A quarter-turn arc that chases its own tail around the ring.
-  stroke-dasharray: 40 120;
+// Mini bar chart: 6 static bars, purely decorative. Heights are per-bar
+// nth-child rules (static values — no JS, no layout on animate).
+.season-transition__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 34px;
+  margin-top: auto;
 }
 
-@keyframes season-spin {
-  to {
-    transform: rotate(360deg);
+.season-transition__bar {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: var(--st-accent-soft);
+  border-bottom: 2px solid var(--st-accent);
+
+  @for $i from 1 through 6 {
+    &:nth-child(#{$i}) {
+      // Fixed sequence: low, mid, low, high, mid, high — reads as "stats".
+      height: #{28 + (($i * 37) % 62)}%;
+    }
   }
 }
 
-.season-transition__body {
+// ---------------------------------------------------------------------------
+//  The curved arrow between the cards (gold, like the design).
+// ---------------------------------------------------------------------------
+.season-transition__arrow {
+  position: absolute;
+  top: -6px;
+  left: 108px;
+  z-index: 3;
+  width: 54px;
+  height: 42px;
+  color: #d9a441;
+  opacity: 0; // idle pose = the keyframes' `from`; exit fades (see cards)
+  transition: opacity 180ms ease;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+// ---------------------------------------------------------------------------
+//  Copy + progress bar.
+// ---------------------------------------------------------------------------
+.season-transition__copy {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 3px;
-  min-width: 0;
+  text-align: center;
+  opacity: 0; // idle pose = the keyframes' `from`; exit fades (see cards)
+  transition: opacity 180ms ease;
+  transform: translate3d(0, 0, 0);
 }
 
 .season-transition__title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: $fw-bold;
-  letter-spacing: 0.1px;
   color: var(--ui-ink);
 }
 
 .season-transition__line {
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 12.5px;
   color: var(--ui-muted);
 }
 
-// Respect a reader who asked the OS for less motion: the spin and the scale
-// are niceties, never the only signal — the data, the badge and the switcher
-// all change regardless.
-@media (prefers-reduced-motion: reduce) {
-  .season-transition__spin {
-    animation: none;
+.season-transition__track {
+  width: 220px;
+  max-width: 60vw;
+  height: 6px;
+  border-radius: $radius-pill;
+  background: color-mix(in srgb, var(--ui-ink) 14%, transparent);
+  overflow: hidden;
+  opacity: 0; // idle pose; `.is-active` fades it in with st-fade
+  transition: opacity 180ms ease;
+}
+
+.season-transition__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--season-accent, #c98a2e), var(--season-accent-ink, #e7c489));
+  transform: translate3d(0, 0, 0); // base = settled; keyframes start it off-left
+}
+
+// ---------------------------------------------------------------------------
+//  THE ANIMATION. Runs only while `.is-active` is set (the provider toggles
+//  it for exactly `durationMs`). Every keyframe touches transform/opacity
+//  only — see the perf note at the top.
+//
+//  Order of the play: copy + bar first (context), the leaving card settles,
+//  the arriving card slides over it, the arrow pops last to point the way.
+// ---------------------------------------------------------------------------
+.season-transition.is-active {
+  // `both` fill on every piece: BACKWARDS holds the "from" pose through the
+  // element's delay (without it the card would flash its settled base state
+  // for a beat before the slide begins), FORWARDS holds the landing pose until
+  // the overlay fades. Since base == landing pose, removing `.is-active`
+  // afterwards is seamless — nothing snaps.
+  .season-transition__copy {
+    animation: st-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
   }
 
-  .season-transition__card {
+  .season-transition__card--from {
+    animation: st-card-from 520ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  }
+
+  .season-transition__card--to {
+    animation: st-card-to 560ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+  }
+
+  .season-transition__arrow {
+    animation: st-arrow 380ms cubic-bezier(0.22, 1, 0.36, 1) 480ms both;
+  }
+
+  .season-transition__track {
+    animation: st-fade 240ms ease 60ms both;
+  }
+
+  // The bar spans the whole window — same duration as the provider's timer
+  // (injected as --season-transition-ms), so it lands as the overlay leaves.
+  .season-transition__fill {
+    animation: st-fill var(--season-transition-ms, 820ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+}
+
+// ---- keyframes: transform / opacity ONLY ----------------------------------
+// Every `from` pose EQUALS the element's base (idle) style, so activation
+// starts exactly where the element already is — the animation owns the ramp,
+// and no transition races it on the way in.
+@keyframes st-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes st-card-from {
+  // Starts slightly larger/forward (as if just released), settles into place.
+  from {
+    opacity: 0;
+    transform: translate3d(-4px, 4px, 0) rotate(-2deg) scale(1.05);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-14px, -10px, 0) rotate(-5deg) scale(1);
+  }
+}
+
+@keyframes st-card-to {
+  // Slides in from the lower right with a little rotation, crossing over.
+  from {
+    opacity: 0;
+    transform: translate3d(58px, 44px, 0) rotate(12deg) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(16px, 12px, 0) rotate(4deg) scale(1);
+  }
+}
+
+@keyframes st-arrow {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes st-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes st-fill {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+// ---------------------------------------------------------------------------
+//  Layer-promotion: only while the show is running. Applying `will-change`
+//  permanently would pin two extra compositor layers for a layer that sits
+//  hidden 99.9% of the time; adding it with `.is-active` promotes the three
+//  moving pieces for the duration of the animation and lets them be released
+//  right after. The scrim/copy don't need it (one-shot fades).
+// ---------------------------------------------------------------------------
+.season-transition.is-active {
+  .season-transition__card--from,
+  .season-transition__card--to,
+  .season-transition__arrow {
+    will-change: transform, opacity;
+  }
+}
+
+// A reader who asked the OS for less motion: no slides, no rotation, no
+// travelling bar. The choreography above leans on base = 0 (idle) with the
+// keyframes raising each piece; with the keyframes switched off, this block
+// raises the base to 1 INSTEAD, so the overlay is simply there — fully
+// drawn, still — for the window, and leaves with the container's own
+// (switched-off) transition. The frost stays: it is a static treatment, not
+// movement, and it is the whole point of the scrim.
+@media (prefers-reduced-motion: reduce) {
+  .season-transition {
     transition: none;
-    transform: none;
+  }
+
+  .season-transition__scrim,
+  .season-transition__copy,
+  .season-transition__card--from,
+  .season-transition__card--to,
+  .season-transition__arrow,
+  .season-transition__track {
+    opacity: 1;
+    transition: none;
+  }
+
+  .season-transition.is-active {
+    .season-transition__copy,
+    .season-transition__card--from,
+    .season-transition__card--to,
+    .season-transition__arrow,
+    .season-transition__fill {
+      animation: none;
+    }
   }
 }
