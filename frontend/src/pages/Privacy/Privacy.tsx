@@ -14,8 +14,6 @@ import './Privacy.scss';
  *     sent only as an `Authorization: Bearer` header. No cookies.
  *   · `theme/ThemeProvider.tsx`   — `jiit-placement-theme` in local storage.
  *   · `season/SeasonProvider.tsx` — `jiit-placement-season` in local storage.
- *   · `season/SeasonAnnouncement.tsx` — `jiit-placement-announce-202526`
- *     (dismissal flag) in local storage.
  *   · `index.html`                — Google Analytics (GA4) tag and Google
  *     Fonts; no advertising scripts anywhere.
  *   · `services/apiClient.ts`     — no `credentials: 'include'`, no cookies.
@@ -73,10 +71,6 @@ export function Privacy() {
           <li>
             <strong>Season</strong> (<code>jiit-placement-season</code>) — which placement season
             you are currently viewing.
-          </li>
-          <li>
-            <strong>Announcement dismissal</strong> (<code>jiit-placement-announce-202526</code>) —
-            a flag recording that you closed the season notice, so it does not reappear.
           </li>
         </ul>
         <p>
