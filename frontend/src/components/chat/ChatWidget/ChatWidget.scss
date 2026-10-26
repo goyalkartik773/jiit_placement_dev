@@ -2,35 +2,404 @@
 @use '../../../styles/mixins' as *;
 
 // ============================================================================
-// Placement Assistant Teaser — Compact, feel-good announcement card.
-// Fits comfortably on all screen dimensions with ZERO internal scrolling.
+// Chat widget — floating launcher + the centered "Placement Assistant (under
+// development)" dialog.
+//
+// The dialog is sized to FIT: it never scrolls at any width from 320px phones
+// to 4K desktops. Two responsive axes, applied in order:
+//   1. width  — stacked hero + 2-up cards below 760px, tighter still ≤420px;
+//   2. height — under 640px-tall windows everything compacts; under 500px the
+//      hero's sub-copy and art go away (the title, cards and meter carry the
+//      message); under 380px landscape phones lose the secondary card copy.
+// `overflow-y: auto` on the body is a safety net for exotic sizes, not a
+// designed state — the width/height tests in this widget keep it untriggered.
 // ============================================================================
 
 .chat-widget {
   z-index: $z-toast + 10;
 
-  // ── Mobile backdrop overlay ────────────────────────────────────────────────
+  // ── Backdrop (all widths — the panel is a modal dialog) ──────────────────
   &__backdrop {
-    display: none;
     position: fixed;
     inset: 0;
     z-index: $z-toast + 8;
-    background: rgba(15, 23, 42, 0.45);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
+    background: rgba(15, 23, 42, 0.4);
     animation: chat-fade-in 0.2s ease both;
 
     @keyframes chat-fade-in {
-      from { opacity: 0; }
-      to   { opacity: 1; }
-    }
+      from {
+        opacity: 0;
+      }
 
-    @media (max-width: 520px) {
+      to {
+        opacity: 1;
+      }
+    }
+  }
+
+  // ── Centering stage ──────────────────────────────────────────────────────
+  // Grid centers the panel WITHOUT a transform, so the panel's entry
+  // animation owns transform entirely. pointer-events pass through the stage
+  // to the backdrop (click-outside-to-close) and the launcher underneath.
+  &__center {
+    position: fixed;
+    inset: 0;
+    z-index: $z-toast + 10;
+    display: grid;
+    // one definite row = viewport height, so the panel's `max-height: 100%`
+    // resolves against the viewport instead of its own content
+    grid-template-rows: minmax(0, 1fr);
+    place-items: center;
+    padding: clamp(10px, 3vh, 26px) clamp(10px, 3vw, 26px);
+    pointer-events: none;
+  }
+
+  &__panel {
+    pointer-events: auto;
+    width: min(820px, 100%);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: 18px;
+    box-shadow:
+      0 24px 70px rgba(0 0 0 / 0.22),
+      0 6px 20px rgba(0 0 0 / 0.1);
+    overflow: hidden;
+    animation: chat-panel-in 0.28s cubic-bezier(0.34, 1.28, 0.64, 1) both;
+
+    @keyframes chat-panel-in {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.97);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+  }
+
+  // ── Session header ───────────────────────────────────────────────────────
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    padding: 16px 18px 0;
+  }
+
+  &__avatar {
+    @include flex-center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-solid);
+
+    svg {
       display: block;
     }
   }
 
-  // ── Launcher FAB ───────────────────────────────────────────────────────────
+  &__head-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  &__head-title {
+    font-size: 16.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--ui-ink);
+  }
+
+  // Checked pair — bright amber on a faint amber wash in BOTH themes, so the
+  // status line keeps AA on white and doesn't glow pale on the dark panel.
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border: 1px solid color-mix(in srgb, var(--ui-tint-amber-ink) 45%, transparent);
+    border-radius: 999px;
+    background: var(--ui-tint-amber-bg);
+    color: var(--ui-tint-amber-ink);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.7;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  &__badge-dot {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &__close {
+    @include flex-center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--ui-border);
+    border-radius: 10px;
+    background: var(--ui-panel);
+    color: var(--ui-muted);
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+
+    &:hover {
+      background: var(--ui-pill);
+      color: var(--ui-ink);
+    }
+
+    @include focus-ring;
+  }
+
+  // ── Body ─────────────────────────────────────────────────────────────────
+  // The only scrolling surface, and only as a safety net at exotic heights.
+  &__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-border) transparent;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--ui-border);
+      border-radius: 999px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  }
+
+  // ── Hero: copy left, speech-bubble illustration right ────────────────────
+  &__hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+  }
+
+  &__hero-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__hero-title {
+    margin: 0;
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--ui-ink);
+  }
+
+  &__hero-title-accent {
+    display: block;
+    color: var(--ui-accent);
+  }
+
+  &__hero-sub {
+    margin: 0;
+    max-width: 52ch;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ui-muted);
+  }
+
+  &__hero-art {
+    width: 220px;
+    height: 150px;
+    flex-shrink: 0;
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  // ── Capability cards ─────────────────────────────────────────────────────
+  &__features {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__feature {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 12px;
+    background: var(--ui-panel);
+  }
+
+  &__feature-icon {
+    @include flex-center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+
+    svg {
+      display: block;
+    }
+
+    &--accent {
+      background: var(--ui-tint-accent-bg);
+      color: var(--ui-tint-accent-ink);
+    }
+
+    &--green {
+      background: var(--ui-tint-green-bg);
+      color: var(--ui-tint-green-ink);
+    }
+
+    &--violet {
+      background: var(--ui-tint-violet-bg);
+      color: var(--ui-tint-violet-ink);
+    }
+
+    &--amber {
+      background: var(--ui-tint-amber-bg);
+      color: var(--ui-tint-amber-ink);
+    }
+  }
+
+  &__feature-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  &__feature-title {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ui-ink);
+  }
+
+  &__feature-desc {
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--ui-muted);
+  }
+
+  // ── Readiness meter ──────────────────────────────────────────────────────
+  // Accent wash + the tint-label ink that is measured 6.5:1+ on any tint.
+  &__progress {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(170px, 30%);
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, var(--ui-accent-solid) 16%, transparent);
+    border-radius: 14px;
+    background: var(--ui-accent-soft);
+  }
+
+  &__progress-icon {
+    @include flex-center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--ui-panel);
+    color: var(--ui-accent);
+
+    svg {
+      display: block;
+    }
+  }
+
+  &__progress-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  &__progress-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ui-ink);
+  }
+
+  &__progress-desc {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ui-tint-label);
+  }
+
+  &__progress-meter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  &__progress-track {
+    flex: 1;
+    min-width: 0;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ui-panel);
+    overflow: hidden;
+  }
+
+  &__progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--ui-accent-solid);
+  }
+
+  &__progress-pct {
+    flex-shrink: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ui-ink);
+  }
+
+  // ── Launcher FAB (unchanged visuals) ─────────────────────────────────────
   &__launcher {
     @include flex-center;
     position: fixed;
@@ -44,7 +413,7 @@
     color: #fff;
     cursor: pointer;
     box-shadow:
-      0 4px 14px rgba(var(--ui-accent-rgb, 99 102 241) / 0.45),
+      0 4px 14px color-mix(in srgb, var(--ui-accent-solid) 45%, transparent),
       0 1px 3px rgba(0 0 0 / 0.12);
     transition:
       transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -54,17 +423,21 @@
     &:hover {
       transform: translateY(-2px) scale(1.04);
       box-shadow:
-        0 8px 22px rgba(var(--ui-accent-rgb, 99 102 241) / 0.5),
+        0 8px 22px color-mix(in srgb, var(--ui-accent-solid) 50%, transparent),
         0 2px 6px rgba(0 0 0 / 0.14);
     }
 
     &.is-open {
       background: var(--ui-muted);
-      color: var(--ui-text);
+      color: var(--ui-ink);
       box-shadow: 0 2px 8px rgba(0 0 0 / 0.12);
     }
 
     @include focus-ring;
+
+    svg {
+      display: block;
+    }
 
     @media (max-width: 520px) {
       right: max(14px, calc(10px + env(safe-area-inset-right, 0px)));
@@ -83,277 +456,221 @@
     height: 10px;
     border-radius: 50%;
     background: #22c55e;
-    border: 2px solid var(--ui-surface, #fff);
+    border: 2px solid var(--ui-panel);
     animation: chat-pip-pulse 2.4s ease infinite;
   }
 
   @keyframes chat-pip-pulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50%       { transform: scale(1.35); opacity: 0.7; }
-  }
 
-  // ── Panel shell (Fixed compact card, ZERO scrolling) ──────────────────────
-  &__panel {
-    position: fixed;
-    right: max(20px, calc(16px + env(safe-area-inset-right, 0px)));
-    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
-    width: min(390px, calc(100vw - 32px));
-    max-width: calc(100vw - 20px);
-    background: var(--ui-panel);
-    border: 1px solid var(--ui-border);
-    border-radius: 16px;
-    box-shadow:
-      0 18px 50px rgba(0 0 0 / 0.16),
-      0 3px 12px rgba(0 0 0 / 0.08);
-    overflow: hidden; // Strictly NO scrollbars
-    z-index: $z-toast + 10;
-    animation: chat-panel-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-
-    @keyframes chat-panel-in {
-      from { opacity: 0; transform: translateY(10px) scale(0.97); }
-      to   { opacity: 1; transform: translateY(0) scale(1); }
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 1;
     }
 
-    // Mobile phones: centered horizontally with even margins
-    @media (max-width: 520px) {
-      right: max(12px, env(safe-area-inset-right, 0px));
-      left: max(12px, env(safe-area-inset-left, 0px));
-      width: auto;
-      max-width: calc(100vw - 24px);
-      bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    50% {
+      transform: scale(1.35);
+      opacity: 0.7;
+    }
+  }
+
+  // ============================ responsive ================================
+  // Width axis first, height axis after — so on a landscape phone
+  // (wide + short) the height rules win the ties, which is what saves the
+  // vertical space.
+
+  @media (max-width: 760px) {
+    &__hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    &__hero-art {
+      display: none;
+    }
+
+    &__hero-title {
+      font-size: 23px;
+    }
+
+    &__features {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &__progress {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    &__progress-meter {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 420px) {
+    &__center {
+      padding: 10px;
+    }
+
+    &__panel {
       border-radius: 14px;
-    }
-  }
-
-  // ── Panel header ───────────────────────────────────────────────────────────
-  &__head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 14px;
-    border-bottom: 1px solid var(--ui-border-soft);
-    background: var(--ui-surface);
-  }
-
-  &__head-icon {
-    @include flex-center;
-    flex-shrink: 0;
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    background: var(--ui-accent-soft);
-    color: var(--ui-accent);
-  }
-
-  &__head-meta {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  &__head-title {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--ui-text);
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__teaser-badge {
-    align-self: flex-start;
-    display: inline-block;
-    font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: #f59e0b;
-    background: rgba(245 158 11 / 0.12);
-    border: 1px solid rgba(245 158 11 / 0.28);
-    border-radius: 20px;
-    padding: 1px 6px;
-    line-height: 1.5;
-    white-space: nowrap;
-  }
-
-  &__close {
-    @include flex-center;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ui-text-muted);
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-
-    &:hover {
-      background: var(--ui-muted);
-      color: var(--ui-text);
-    }
-
-    @include focus-ring;
-  }
-
-  // ── Teaser body (Fixed compact height, NO scrollbar) ───────────────────────
-  &__body {
-    padding: 13px 14px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 11px;
-    overflow: hidden; // No scrollbars
-  }
-
-  // ── Hero section (horizontal mascot + cheesy text) ─────────────────────────
-  &__hero {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  &__mascot {
-    flex-shrink: 0;
-    animation: chat-mascot-float 3.5s ease-in-out infinite;
-
-    svg {
-      display: block;
-    }
-  }
-
-  @keyframes chat-mascot-float {
-    0%, 100% { transform: translateY(0); }
-    50%       { transform: translateY(-3px); }
-  }
-
-  &__hero-text {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  &__headline {
-    margin: 0;
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--ui-text);
-    line-height: 1.35;
-  }
-
-  &__sub {
-    margin: 0;
-    font-size: 11.5px;
-    color: var(--ui-text-muted);
-    line-height: 1.45;
-  }
-
-  // ── Feature chips (2x2 grid) ───────────────────────────────────────────────
-  &__chips {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-  }
-
-  &__chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 8px;
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--ui-text);
-    background: var(--ui-muted);
-    border: 1px solid var(--ui-border-soft);
-    border-radius: 8px;
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__chip-dot {
-    flex-shrink: 0;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: #22c55e;
-  }
-
-  // ── Cheesy footer note ─────────────────────────────────────────────────────
-  &__foot {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-top: 10px;
-    border-top: 1px solid var(--ui-border-soft);
-  }
-
-  &__foot-badge {
-    flex-shrink: 0;
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 700;
-    color: #10b981;
-    background: rgba(16 185 129 / 0.12);
-    border: 1px solid rgba(16 185 129 / 0.28);
-    border-radius: 12px;
-    padding: 2px 7px;
-    line-height: 1.4;
-    white-space: nowrap;
-  }
-
-  &__foot-text {
-    font-size: 11.5px;
-    color: var(--ui-text-muted);
-    line-height: 1.35;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  // ── Narrow screen adjustments (width <= 360px) ─────────────────────────────
-  @media (max-width: 360px) {
-    &__panel {
-      left: 8px;
-      right: 8px;
-    }
-
-    &__chips {
-      grid-template-columns: 1fr;
-      gap: 4px;
-    }
-
-    &__chip {
-      font-size: 10.5px;
-      padding: 4px 7px;
-    }
-
-    &__headline {
-      font-size: 12.5px;
-    }
-
-    &__sub {
-      font-size: 10.5px;
-    }
-
-    &__foot-text {
-      font-size: 10.5px;
-    }
-  }
-
-  // ── Short landscape screen adjustments (height <= 440px) ───────────────────
-  @media (max-height: 440px) {
-    &__panel {
-      bottom: calc(52px + env(safe-area-inset-bottom, 0px));
     }
 
     &__head {
-      padding: 8px 12px;
+      gap: 10px;
+      padding: 14px 14px 0;
+    }
+
+    &__avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+    }
+
+    &__avatar svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    &__head-title {
+      font-size: 15px;
+    }
+
+    &__body {
+      padding: 14px;
+      gap: 12px;
+    }
+
+    &__hero-title {
+      font-size: 20px;
+    }
+
+    &__hero-sub {
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    &__features {
+      gap: 8px;
+    }
+
+    &__feature {
+      padding: 10px;
+      gap: 8px;
+    }
+
+    &__feature-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+    }
+
+    &__feature-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    &__feature-title {
+      font-size: 12.5px;
+    }
+
+    &__feature-desc {
+      font-size: 11px;
+    }
+
+    &__progress {
+      gap: 10px;
+      padding: 12px;
+    }
+
+    &__progress-icon {
+      width: 38px;
+      height: 38px;
+    }
+  }
+
+  // -- height axis ----------------------------------------------------------
+
+  @media (max-height: 640px) {
+    &__head {
+      padding-top: 12px;
+    }
+
+    &__body {
+      padding: 14px 16px;
+      gap: 12px;
+    }
+
+    &__hero-title {
+      font-size: 23px;
+    }
+
+    &__hero-art {
+      width: 180px;
+      height: 122px;
+    }
+
+    &__feature {
+      padding: 10px 11px;
+    }
+
+    &__progress {
+      padding: 12px 14px;
+    }
+  }
+
+  @media (max-height: 500px) {
+    // Landscape phones: the title, the cards and the meter carry the message;
+    // the sub-copy and the illustration are the first things to go.
+    &__hero-sub,
+    &__hero-art {
+      display: none;
+    }
+
+    &__hero-title {
+      font-size: 19px;
+    }
+
+    &__head {
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    &__avatar {
+      width: 36px;
+      height: 36px;
+    }
+
+    &__body {
+      padding: 12px 14px;
+      gap: 10px;
+    }
+  }
+
+  // Wide + short: back to the single-row card and meter forms, which save
+  // the most vertical space when there is enough width for them.
+  @media (max-height: 500px) and (min-width: 560px) {
+    &__features {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    &__progress {
+      grid-template-columns: auto minmax(0, 1fr) minmax(150px, 30%);
+    }
+
+    &__progress-meter {
+      grid-column: auto;
+    }
+  }
+
+  // Tiny landscape windows (≤380px tall): drop the secondary descriptions.
+  @media (max-height: 380px) {
+    &__feature-desc,
+    &__progress-desc {
+      display: none;
+    }
+
+    &__head {
+      padding-top: 6px;
     }
 
     &__body {
@@ -361,17 +678,28 @@
       gap: 8px;
     }
 
-    &__mascot svg {
-      width: 38px;
-      height: 38px;
+    &__features {
+      gap: 8px;
     }
 
-    &__chips {
-      gap: 4px;
+    &__feature {
+      padding: 8px 10px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__backdrop,
+    &__panel,
+    &__launcher-pip {
+      animation: none;
     }
 
-    &__foot {
-      padding-top: 8px;
+    &__launcher {
+      transition: none;
+
+      &:hover {
+        transform: none;
+      }
     }
   }
 }
