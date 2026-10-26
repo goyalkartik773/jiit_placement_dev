@@ -1,10 +1,89 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '../../common/Icon/Icon';
 import './ChatWidget.scss';
 
+/** Share of the build that is done — the one number both UI spots show. */
+const PROGRESS_PCT = 70;
+
+type FeatureTint = 'accent' | 'green' | 'violet' | 'amber';
+
+interface FeatureSpec {
+  key: string;
+  tint: FeatureTint;
+  title: string;
+  desc: string;
+  glyph: ReactNode;
+}
+
 /**
- * Placement Assistant teaser — compact, feel-good announcement card.
- * Designed to fit completely on all viewports with zero internal scrolling.
+ * The four promises of the assistant. Glyphs are drawn in Feather's stroke
+ * language (24 box, 2px round) so they sit with the rest of the app's icons;
+ * the tint behind each one is a checked bg/ink pair from `_ui.scss`, so the
+ * cards keep their contrast in both themes.
+ */
+const FEATURES: FeatureSpec[] = [
+  {
+    key: 'records',
+    tint: 'accent',
+    title: 'Verified Records',
+    desc: 'Answers from actual JIIT placement data',
+    glyph: (
+      <>
+        <ellipse cx="12" cy="6" rx="8" ry="3" />
+        <path d="M4 6v12c0 1.66 3.58 3 8 3s8-1.34 8-3V6" />
+        <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
+      </>
+    ),
+  },
+  {
+    key: 'eligibility',
+    tint: 'green',
+    title: 'Eligibility Checks',
+    desc: 'Find companies you qualify for',
+    glyph: (
+      <>
+        <path d="M18 20V10" />
+        <path d="M12 20V4" />
+        <path d="M6 20v-6" />
+      </>
+    ),
+  },
+  {
+    key: 'packages',
+    tint: 'violet',
+    title: 'Packages & Roles',
+    desc: 'CTC trends, role details and selection counts',
+    glyph: (
+      <>
+        <rect x="2.5" y="7.5" width="19" height="13" rx="2.5" />
+        <path d="M16 20.5V6a2.5 2.5 0 0 0-2.5-2.5h-3A2.5 2.5 0 0 0 8 6v14.5" />
+      </>
+    ),
+  },
+  {
+    key: 'deadlines',
+    tint: 'amber',
+    title: 'Deadlines & Process',
+    desc: 'Important dates, rounds and criteria',
+    glyph: (
+      <>
+        <rect x="3.5" y="5" width="17" height="16" rx="2.5" />
+        <path d="M16 3v4M8 3v4M3.5 10.5h17" />
+      </>
+    ),
+  },
+];
+
+/**
+ * Placement Assistant teaser — shown while the grounded chatbot backend is
+ * being built. A centered dialog: session header (avatar · title · status
+ * badge · close), the hero with its speech-bubble illustration, the four
+ * capability cards, and the readiness meter. The real widget will replace
+ * this drop-in once the backend is live; the launcher and the panel shell
+ * are already final so the transition will be seamless.
+ *
+ * The panel is sized to fit the viewport WITHOUT scrolling at every width —
+ * the body only ever scrolls as a safety net below ~380px-tall windows.
  */
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
@@ -30,104 +109,190 @@ export function ChatWidget() {
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
-          <div
-            className="chat-widget__panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Placement Assistant — coming soon"
-          >
-            {/* Header */}
-            <div className="chat-widget__head">
-              <div className="chat-widget__head-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="9" cy="13" r="1.25" fill="currentColor" />
-                  <circle cx="15" cy="13" r="1.25" fill="currentColor" />
-                  <path d="M10 17h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-              </div>
-              <div className="chat-widget__head-meta">
-                <span className="chat-widget__head-title">Placement Assistant</span>
-                <span className="chat-widget__teaser-badge">Under development</span>
-              </div>
-              <button
-                type="button"
-                className="chat-widget__close"
-                aria-label="Close"
-                onClick={() => setOpen(false)}
-              >
-                <Icon name="x" size={17} />
-              </button>
-            </div>
-
-            {/* Teaser Body — compact, zero-scrolling layout */}
-            <div className="chat-widget__body">
-              <div className="chat-widget__hero">
-                <div className="chat-widget__mascot" aria-hidden="true">
-                  <svg width="48" height="48" viewBox="0 0 56 56" fill="none">
-                    {/* Soft background halo */}
-                    <circle cx="28" cy="28" r="26" fill="var(--ui-accent-soft)" opacity="0.65" />
-                    {/* Antenna */}
-                    <line x1="28" y1="13" x2="28" y2="8" stroke="var(--ui-accent)" strokeWidth="2.5" strokeLinecap="round" />
-                    <circle cx="28" cy="7" r="3.5" fill="var(--ui-accent)" />
-                    <circle cx="28" cy="7" r="1.5" fill="#fff" />
-                    {/* Robot head */}
-                    <rect x="11" y="13" width="34" height="28" rx="14" fill="var(--ui-surface)" stroke="var(--ui-accent)" strokeWidth="2" />
-                    {/* Ear pieces */}
-                    <rect x="7" y="22" width="4" height="10" rx="2" fill="var(--ui-accent)" />
-                    <rect x="45" y="22" width="4" height="10" rx="2" fill="var(--ui-accent)" />
-                    {/* Visor display */}
-                    <rect x="15" y="17" width="26" height="20" rx="9" fill="var(--ui-ink)" />
-                    {/* Curved smiling cyan eyes */}
-                    <path d="M19 26c1-2.2 3-2.2 4 0" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" />
-                    <path d="M33 26c1-2.2 3-2.2 4 0" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" />
-                    {/* Rosy cheeks */}
-                    <circle cx="19" cy="30" r="1.5" fill="#f43f5e" opacity="0.8" />
-                    <circle cx="37" cy="30" r="1.5" fill="#f43f5e" opacity="0.8" />
+          {/* Grid-centered stage: it owns no transform, so the panel's entry
+              animation can animate freely; pointer-events pass through it to
+              the backdrop and the launcher underneath. */}
+          <div className="chat-widget__center">
+            <div
+              className="chat-widget__panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="chat-widget-title"
+            >
+              {/* header */}
+              <div className="chat-widget__head">
+                <span className="chat-widget__avatar" aria-hidden="true">
+                  <svg width="30" height="30" viewBox="0 0 32 32" fill="none" focusable="false">
+                    <path d="M16 5.5V8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                    <circle cx="16" cy="4" r="2" fill="currentColor" />
+                    <rect x="3" y="12.5" width="3" height="7" rx="1.5" fill="currentColor" />
+                    <rect x="26" y="12.5" width="3" height="7" rx="1.5" fill="currentColor" />
+                    <rect x="7" y="8" width="18" height="15.5" rx="5.5" fill="currentColor" />
+                    <circle cx="12.6" cy="14.5" r="2.3" fill="var(--ui-accent-soft)" />
+                    <circle cx="19.4" cy="14.5" r="2.3" fill="var(--ui-accent-soft)" />
+                    <path
+                      d="M13.4 18.8c1.6 1.3 3.6 1.3 5.2 0"
+                      stroke="var(--ui-accent-soft)"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                    <rect x="13" y="24" width="6" height="3.5" rx="1.5" fill="currentColor" />
                   </svg>
+                </span>
+                <div className="chat-widget__head-meta">
+                  <span className="chat-widget__head-title" id="chat-widget-title">
+                    Placement Assistant
+                  </span>
+                  <span className="chat-widget__badge">
+                    <span className="chat-widget__badge-dot" aria-hidden="true" />
+                    Under development
+                  </span>
                 </div>
-                <div className="chat-widget__hero-text">
-                  <p className="chat-widget__headline">
-                    Your Placement Wingman is Brewing! ☕✨
-                  </p>
-                  <p className="chat-widget__sub">
-                    Directly trained on verified JIIT placement records — accurate cutoffs, CTC insights &amp; zero hallucinations.
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  className="chat-widget__close"
+                  aria-label="Close"
+                  onClick={() => setOpen(false)}
+                >
+                  <Icon name="x" size={16} />
+                </button>
               </div>
 
-              {/* Highlights 2x2 chips */}
-              <div className="chat-widget__chips" aria-label="Upcoming capabilities">
-                <span className="chat-widget__chip">
-                  <span className="chat-widget__chip-dot" />
-                  Verified JIIT Records
-                </span>
-                <span className="chat-widget__chip">
-                  <span className="chat-widget__chip-dot" />
-                  Instant Eligibility Check
-                </span>
-                <span className="chat-widget__chip">
-                  <span className="chat-widget__chip-dot" />
-                  Package &amp; Role Insights
-                </span>
-                <span className="chat-widget__chip">
-                  <span className="chat-widget__chip-dot" />
-                  100% Grounded — No Fluff
-                </span>
-              </div>
+              {/* body */}
+              <div className="chat-widget__body">
+                {/* hero: copy left, speech-bubble illustration right */}
+                <section className="chat-widget__hero">
+                  <div className="chat-widget__hero-text">
+                    <h2 className="chat-widget__hero-title">
+                      Your Placement Assistant
+                      <span className="chat-widget__hero-title-accent">is almost here.</span>
+                    </h2>
+                    <p className="chat-widget__hero-sub">
+                      We're building an AI assistant that answers your placement questions using
+                      only this site's verified records.
+                    </p>
+                  </div>
 
-              {/* Cheesy feel-good footer */}
-              <div className="chat-widget__foot">
-                <span className="chat-widget__foot-badge">🚀 Almost Ready</span>
-                <span className="chat-widget__foot-text">
-                  Hang tight — dropping soon for the batch!
-                </span>
+                  {/* Decorative: a live chat bubble over the ghost of one, with
+                      pop strokes and sparkles. Token-fed fills, so it flips
+                      with the theme and the season like everything else. */}
+                  <div className="chat-widget__hero-art" aria-hidden="true">
+                    <svg viewBox="0 0 220 150" fill="none" focusable="false">
+                      {/* ghost bubble (behind, left) */}
+                      <path d="M32 126v14l14-14z" fill="var(--ui-pill)" />
+                      <rect x="10" y="54" width="104" height="72" rx="18" fill="var(--ui-pill)" />
+                      <rect x="26" y="74" width="72" height="7" rx="3.5" fill="var(--ui-border)" />
+                      <rect x="26" y="90" width="52" height="7" rx="3.5" fill="var(--ui-border)" />
+                      {/* pop strokes */}
+                      <path
+                        d="M74 12v16"
+                        stroke="var(--ui-tint-violet-ink)"
+                        strokeWidth="5"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M90 6v16"
+                        stroke="var(--ui-accent-solid)"
+                        strokeWidth="5"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M106 12v14"
+                        stroke="var(--ui-accent-solid)"
+                        strokeWidth="5"
+                        strokeLinecap="round"
+                      />
+                      {/* live bubble */}
+                      <path d="M100 116v22l22-22z" fill="var(--ui-accent-solid)" />
+                      <rect x="78" y="40" width="124" height="76" rx="20" fill="var(--ui-accent-solid)" />
+                      <circle cx="114" cy="78" r="6" fill="#fff" />
+                      <circle cx="140" cy="78" r="6" fill="#fff" />
+                      <circle cx="166" cy="78" r="6" fill="#fff" />
+                      {/* sparkles */}
+                      <path
+                        d="M204 8l4 8 8 4-8 4-4 8-4-8-8-4 8-4z"
+                        fill="var(--ui-accent-solid)"
+                      />
+                      <path
+                        d="M190 127l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"
+                        fill="var(--ui-accent-solid)"
+                      />
+                    </svg>
+                  </div>
+                </section>
+
+                {/* capability cards */}
+                <ul className="chat-widget__features">
+                  {FEATURES.map((feature) => (
+                    <li className="chat-widget__feature" key={feature.key}>
+                      <span
+                        className={`chat-widget__feature-icon chat-widget__feature-icon--${feature.tint}`}
+                        aria-hidden="true"
+                      >
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          focusable="false"
+                        >
+                          {feature.glyph}
+                        </svg>
+                      </span>
+                      <span className="chat-widget__feature-text">
+                        <span className="chat-widget__feature-title">{feature.title}</span>
+                        <span className="chat-widget__feature-desc">{feature.desc}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                {/* readiness meter */}
+                <section className="chat-widget__progress" aria-label="Development progress">
+                  <span className="chat-widget__progress-icon" aria-hidden="true">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3.5 2" />
+                    </svg>
+                  </span>
+                  <div className="chat-widget__progress-copy">
+                    <span className="chat-widget__progress-title">Almost Ready</span>
+                    <span className="chat-widget__progress-desc">
+                      Our team is putting the final touches. Stay tuned — this feature will be live
+                      soon!
+                    </span>
+                  </div>
+                  <div className="chat-widget__progress-meter">
+                    <div
+                      className="chat-widget__progress-track"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={PROGRESS_PCT}
+                      aria-label="Launch progress"
+                    >
+                      <span
+                        className="chat-widget__progress-fill"
+                        style={{ width: `${PROGRESS_PCT}%` }}
+                      />
+                    </div>
+                    <span className="chat-widget__progress-pct">{PROGRESS_PCT}%</span>
+                  </div>
+                </section>
               </div>
             </div>
           </div>
@@ -137,10 +302,7 @@ export function ChatWidget() {
       <button
         id="chat-launcher"
         type="button"
-        className={[
-          'chat-widget__launcher',
-          open ? 'is-open' : '',
-        ].filter(Boolean).join(' ')}
+        className={['chat-widget__launcher', open ? 'is-open' : ''].filter(Boolean).join(' ')}
         aria-label={open ? 'Close Placement Assistant' : 'Open Placement Assistant (coming soon)'}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
