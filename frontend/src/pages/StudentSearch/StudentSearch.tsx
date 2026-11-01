@@ -9,7 +9,7 @@ import { Icon } from '../../components/common/Icon/Icon';
 import { ListSkeleton } from '../../components/common/ListSkeleton/ListSkeleton';
 import { SearchField } from '../../components/common/SearchField/SearchField';
 import { Pagination } from '../../components/jobs/Pagination/Pagination';
-import { Avatar } from '../../components/ui/Avatar/Avatar';
+import { Avatar, tintIndex } from '../../components/ui/Avatar/Avatar';
 import {
   BRANCH_COLORS,
   badgeColors,
@@ -112,15 +112,26 @@ function BranchCell({ row }: { row: StudentSearchRow }) {
  * straddle two pages; `offers` is the array that rides along. Nothing is
  * filtered or sorted here beyond the browser's own needs — search, paging and
  * ordering all belong to `fn_api_select_student_search_v1`.
+ *
+ * Layout follows the placement mock-up: breadcrumb + title + the live count
+ * as a stat tile, a search card (box, Search, Clear, the hint and the example
+ * chips), then the three-column table. The mock-up's filter row, sort, export,
+ * card/table toggle, selection checkboxes and kebab menus are NOT built — none
+ * of them exist in this screen's data path, and this pass is design-only.
  */
 export function StudentSearch() {
   useDocumentTitle('Student Search');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState('');
+  // The Search button flushes the debounce (show the query NOW instead of in
+  // 400ms) and Clear empties both sides at once. Typing still searches live,
+  // exactly as before — these are affordances over the same search, not a
+  // second mode of it.
+  const [submitted, setSubmitted] = useState('');
 
   const debouncedSearch = useDebounce(searchInput, 400);
-  const search = debouncedSearch.trim();
+  const search = (searchInput === submitted ? submitted : debouncedSearch).trim();
 
   const { data, initialLoading, refreshing, error, reload } = useStudentSearch(page, pageSize, search);
   const { isHistorical, setSeason } = useSeason();
@@ -132,40 +143,80 @@ export function StudentSearch() {
     setPage(1);
   };
 
+  const onSearchNow = () => {
+    setSubmitted(searchInput);
+    setPage(1);
+  };
+
+  const onClear = () => {
+    setSearchInput('');
+    setSubmitted('');
+    setPage(1);
+  };
+
   const heading = search ? `Students matching "${search}"` : 'Student search';
-  const countLabel = data
-    ? `${data.totalCount} ${data.totalCount === 1 ? 'student' : 'students'} found`
-    : 'Searching the student directory...';
 
   return (
     <div className="page stu-page">
-      {/* ----- Page head ----- */}
-      <section className="page-head">
-        <div className="page-head__text">
-          <p className="page-head__eyebrow">Placements - offer students and their companies</p>
-          <h1 className="page-head__title">{heading}</h1>
-          <p className="page-head__count" aria-live="polite">
-            {countLabel}
-            {refreshing ? <span className="page-head__refreshing"> Updating...</span> : null}
+      {/* ----- Page head: breadcrumb, title, the count as a stat tile ----- */}
+      <section className="stu-page__head">
+        <div className="stu-page__head-text">
+          <p className="stu-page__crumbs">
+            <Icon name="home" size={13} />
+            <span>Placements</span>
+            <span className="stu-page__crumb-sep" aria-hidden="true">
+              ›
+            </span>
+            <span>Offer Students and Their Companies</span>
           </p>
+          <h1 className="stu-page__title">{heading}</h1>
+          <p className="stu-page__sub">Find students and explore all their placement offers.</p>
+        </div>
+
+        {/* Same figure the old count line printed — now in the mock-up's
+            tile. aria-live keeps the announcement the count line had. */}
+        <div className="stu-page__stat" aria-live="polite">
+          <span className="stu-page__stat-icon" aria-hidden="true">
+            <Icon name="users" size={18} />
+          </span>
+          <span className="stu-page__stat-body">
+            <strong className="stu-page__stat-value">{data ? data.totalCount : '—'}</strong>
+            <span className="stu-page__stat-label">{data ? 'Students found' : 'Searching the directory…'}</span>
+          </span>
+          {refreshing ? <span className="stu-page__stat-live">Updating…</span> : null}
         </div>
       </section>
 
       {/* The archive says so in words before a single figure is read. */}
       {isHistorical ? <ArchivedNote onSwitchToLive={() => setSeason(LIVE_SEASON)} /> : null}
 
-      {/* ----- Toolbar ----- */}
+      {/* ----- Toolbar: search box, its buttons, the hint, the examples ----- */}
       <section className="stu-page__toolbar" aria-label="Search students">
-        <SearchField
-          value={searchInput}
-          onChange={(value) => {
-            setSearchInput(value);
-            setPage(1);
+        <form
+          className="stu-page__searchrow"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSearchNow();
           }}
-          label="Search students by name, enrolment number, email or company"
-          placeholder="Name, enrolment no., email or company..."
-          id="stu-search"
-        />
+        >
+          <SearchField
+            value={searchInput}
+            onChange={(value) => {
+              setSearchInput(value);
+              setPage(1);
+            }}
+            label="Search students by name, enrolment number, email or company"
+            placeholder="Name, enrolment no., email or company..."
+            id="stu-search"
+          />
+          <Button type="submit" variant="primary" icon="search" disabled={!searchInput.trim()}>
+            Search
+          </Button>
+          <Button type="button" variant="soft" icon="x" disabled={!searchInput} onClick={onClear}>
+            Clear
+          </Button>
+        </form>
+
         <p className="stu-page__hint">
           <Icon name="info" size={14} />
           Matches the student&apos;s name, enrolment number and email, plus the company. Every offer the student holds is
@@ -210,7 +261,7 @@ export function StudentSearch() {
             title="No matching students"
             description={`Nothing matched "${search}". Try a partial enrolment number, an email domain, or a company name.`}
             action={
-              <Button variant="primary" icon="x" onClick={() => setSearchInput('')}>
+              <Button variant="primary" icon="x" onClick={onClear}>
                 Clear search
               </Button>
             }
@@ -274,7 +325,7 @@ function StudentRow({ row }: { row: StudentSearchRow }) {
   const name = (row.studentname ?? '').trim();
   const email = (row.email ?? '').trim();
   const rollno = row.rollno;
-  const multi = row.offers.length > 1;
+  const offerCount = row.offers.length;
 
   return (
     <tr className="stu-row">
@@ -283,27 +334,36 @@ function StudentRow({ row }: { row: StudentSearchRow }) {
           <Avatar name={name || rollno} size={44} radius={13} />
           <div className="stu__ident">
             <span className="stu__name">{name || 'Name not recorded'}</span>
-            {/* The roll is the primary key a reader scans for, so it gets its
-                own line rather than sitting inline with the email. Null is a
-                real state (16 roll-less MCA / BCA rows) and reads as a dash. */}
-            <span className="stu__roll">{rollno ?? '—'}</span>
-            {email ? (
-              <a className="stu__mail" href={`mailto:${email}`} title={email}>
-                {email}
-              </a>
-            ) : null}
-          </div>
-          {multi ? (
-            <span className="stu__count" title={`${row.offers.length} companies`}>
-              {row.offers.length}
+            {/* Enrolment number and mail share the mock-up's single meta
+                line; the roll still leads (it is the key a reader scans for)
+                and null is a real state (16 roll-less MCA / BCA rows) that
+                reads as a dash. */}
+            <span className="stu__meta">
+              <span className="stu__roll">{rollno ?? '—'}</span>
+              {email ? (
+                <>
+                  <span className="stu__meta-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <a className="stu__mail" href={`mailto:${email}`} title={email}>
+                    {email}
+                  </a>
+                </>
+              ) : null}
             </span>
-          ) : null}
+          </div>
         </div>
       </td>
 
       <BranchCell row={row} />
 
       <td data-label="Offers" className="stu__cell stu__cell--offers">
+        {/* The mock-up prints the offer count over the list; it replaces the
+            accent count chip the identity cell used to carry — same number,
+            moved to where the offers are. */}
+        <span className="stu__offers-count">
+          {offerCount} Offer{offerCount === 1 ? '' : 's'}
+        </span>
         <ul className="stu__offers">
           {row.offers.map((offer, index) => {
             const view = packageView(offer);
@@ -315,7 +375,13 @@ function StudentRow({ row }: { row: StudentSearchRow }) {
             const companyKey = offer.jobid ? company : null;
 
             return (
-              <li className="stu-offer" key={`${offer.jobid ?? offer.offeremailid ?? 'o'}-${index}`}>
+              // The strip takes the SAME tint family as this company's mark
+              // (both derive from tintIndex(company)), so the logo and its row
+              // read as one unit the way the mock-up's coloured offer bands do.
+              <li
+                className={`stu-offer stu-offer--f${tintIndex(company)}`}
+                key={`${offer.jobid ?? offer.offeremailid ?? 'o'}-${index}`}
+              >
                 <Avatar name={company} size={34} radius={10} className="stu-offer__mark" />
 
                 <div className="stu-offer__body">

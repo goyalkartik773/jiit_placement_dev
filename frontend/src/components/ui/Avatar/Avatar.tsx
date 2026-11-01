@@ -14,7 +14,7 @@ interface AvatarProps {
   className?: string;
 }
 
-function tintIndex(name: string | null | undefined): number {
+export function tintIndex(name: string | null | undefined): number {
   const value = name ?? '';
   let hash = 0;
   for (let i = 0; i < value.length; i += 1) hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
