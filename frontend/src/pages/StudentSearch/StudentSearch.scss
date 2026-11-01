@@ -2,20 +2,24 @@
 @use '../../styles/mixins' as *;
 
 // ============================================================================
-// Student search — the directory screen: one row per person, every company
-// they hold an offer from listed in the third column.
+// Student search — the directory screen, drawn from the placement mock-up.
 //
-// House rules inherited from the other calm data screens: Plus Jakarta Sans
-// end to end (re-scoped off `_typography.scss`'s IBM Plex for headings and
-// state titles, which are overridden rather than edited), one accent, green
-// only for money, red only for a failed refresh. Every surface, ink and pill
-// reads a `--ui-*` token, so both themes are a token swap and nothing here
-// hard-codes a colour that would need a second copy later.
+// Structure, top to bottom: a cardless head (breadcrumb → title → subtitle on
+// the left, the live count as a stat tile on the right), the search card
+// (box + Search + Clear on one row, the hint, the example chips), then the
+// results panel — one row per person, every company they hold an offer from
+// in the third column.
 //
-// Below `md` the table stops being a table visually (still a table in the
+// House rules hold: Plus Jakarta Sans end to end, one accent, green only for
+// money, red only for a failed refresh. Every surface, ink and pill reads a
+// `--ui-*` token, so both themes are a token swap. The mock-up's filter row,
+// sort/export controls, card/table toggle and selection checkboxes are
+// deliberately absent — this pass restyles what the screen already does and
+// adds no capability.
+//
+// Below `lg` the table stops being a table visually (still a table in the
 // DOM, so the caption, the row/cell semantics and the headers survive) and
-// each cell stacks with its column name printed above it — a three-column
-// grid cannot hold a company, a role, a date and a package in 600px.
+// each cell stacks with its column name printed above it.
 // ============================================================================
 
 .stu-page {
@@ -55,37 +59,132 @@
     }
   }
 
-  .page-head__eyebrow {
-    font-family: var(--ui-font);
-    color: var(--ui-accent);
-  }
-
-  .page-head__title {
-    font-family: var(--ui-font);
-    font-size: 26px;
-    font-weight: 800;
-    line-height: $lh-tight;
-    letter-spacing: -0.015em;
-    color: var(--ui-ink);
-  }
-
-  .page-head__count {
-    font-family: var(--ui-font);
-    font-size: 13px;
-    color: var(--ui-muted);
-  }
-
-  .page-head__refreshing {
-    font-family: var(--ui-font);
-    color: var(--ui-accent);
-  }
-
   // Empty/error titles are <h2>; keep this screen on the design-system font.
   .state-shell__title {
     font-family: var(--ui-font);
   }
 
-  // ----- Toolbar: the search box teaches what it accepts -------------------
+  // ----- Page head -----
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-4;
+    flex-wrap: wrap;
+  }
+
+  &__head-text {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  &__crumbs {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--ui-font);
+    font-size: 12.5px;
+    font-weight: 600;
+    // --ui-muted: the trail is navigation context, not decoration — muted
+    // clears 4.5:1 on the page background in both themes (faint would not).
+    color: var(--ui-muted);
+
+    > svg {
+      flex-shrink: 0;
+      // The home glyph leads the trail; faint is its weight here, the muted
+      // text it sits beside carries the reading.
+      color: var(--ui-faint);
+    }
+  }
+
+  &__crumb-sep {
+    color: var(--ui-faint);
+    user-select: none;
+  }
+
+  &__title {
+    font-family: var(--ui-font);
+    font-size: 28px;
+    font-weight: 800;
+    line-height: $lh-tight;
+    letter-spacing: -0.02em;
+    color: var(--ui-ink);
+  }
+
+  &__sub {
+    font-family: var(--ui-font);
+    font-size: 14px;
+    line-height: $lh-snug;
+    color: var(--ui-muted);
+  }
+
+  // ----- Stat tile: the count line, in the mock-up's tile ---------------
+  // Same figure as before (`totalCount`), same aria-live announcement — only
+  // the presentation changed. One tile, because companies / average package /
+  // total offers are not in this screen's payload and this pass adds no
+  // fetches to invent them.
+  &__stat {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 15px 10px 11px;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-panel);
+    font-family: var(--ui-font);
+  }
+
+  &__stat-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    // Blue identity tint for the head count — the accent family, both themes
+    // ship the pair.
+    background: var(--ui-tint-accent-bg);
+    color: var(--ui-tint-accent-ink);
+  }
+
+  &__stat-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  &__stat-value {
+    font-family: var(--ui-font);
+    font-size: 20px;
+    font-weight: 800;
+    line-height: $lh-tight;
+    letter-spacing: -0.01em;
+    color: var(--ui-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__stat-label {
+    font-size: 12px;
+    line-height: $lh-snug;
+    color: var(--ui-muted);
+    white-space: nowrap;
+  }
+
+  // A re-fetch tugging at the tile: the accent, small, beside the figure —
+  // the same "Updating..." the old count line printed.
+  &__stat-live {
+    align-self: flex-start;
+    margin-top: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ui-accent);
+    white-space: nowrap;
+  }
+
+  // ----- Toolbar: box, buttons, hint, examples --------------------------
   &__toolbar {
     display: flex;
     flex-direction: column;
@@ -96,40 +195,37 @@
     border-radius: var(--ui-radius-panel);
   }
 
-  .search-field {
-    input {
-      padding: 12px $space-8;
-      border: 1px solid var(--ui-border);
-      border-radius: var(--ui-radius-field);
+  // The mock-up's single search line: box first, Search and Clear beside it.
+  // The form is what lets Enter flush the debounce like a click.
+  &__searchrow {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+
+    .search-field {
+      flex: 1 1 320px;
+      min-width: 0;
+    }
+  }
+
+  // The labelled Clear owns clearing on this screen (the mock-up's row), so
+  // the field's own × would be a second exit for the same action.
+  .search-field__clear {
+    display: none;
+  }
+
+  .search-field input {
+    padding: 11px $space-4 11px 42px;
+    background: var(--ui-bg);
+    border-radius: var(--ui-radius-field);
+    font-family: var(--ui-font);
+    font-size: 14.5px;
+    font-weight: 500;
+
+    // A filled field lifts to the panel on focus so the ring reads as
+    // activation, not as a second border.
+    &:focus {
       background: var(--ui-panel);
-      font-family: var(--ui-font);
-      font-size: 14.5px;
-      font-weight: 500;
-      color: var(--ui-ink);
-
-      &::placeholder {
-        color: var(--ui-muted);
-      }
-
-      &:focus {
-        border-color: var(--ui-accent);
-        box-shadow: 0 0 0 3px rgba(62, 99, 221, 0.14);
-      }
-    }
-
-    &__icon {
-      left: $space-3;
-      color: var(--ui-muted);
-    }
-
-    &__clear {
-      background: var(--ui-pill);
-      color: var(--ui-muted);
-
-      &:hover {
-        background: var(--ui-track);
-        color: var(--ui-ink);
-      }
     }
   }
 
@@ -257,19 +353,12 @@
       padding: $space-3;
     }
 
+    // iOS will not zoom a sub-16px field. The labelled Clear sits outside
+    // the input, so the right padding only has to clear the text, not a
+    // button.
     .search-field input {
-      font-size: 16px; // iOS will not zoom a sub-16px field
-      // The clear button becomes a 44px target below, so the text has to end
-      // clear of it rather than underneath it.
-      padding-right: 52px;
-    }
-
-    // 30px is a mouse size; the button is the only way out of a typed query
-    // without backspacing it, so it gets a thumb-sized box on a phone.
-    .search-field__clear {
-      right: 4px;
-      width: 44px;
-      height: 44px;
+      font-size: 16px;
+      padding-right: $space-4;
     }
 
     // Example chips are buttons, not tags — 44px tall so a thumb lands on
@@ -280,18 +369,33 @@
       padding: $space-0-5 $space-3-5;
     }
 
-    // Type floor for this tier: the two chip captions and the page eyebrow
-    // are all 10.5–11px labels at desktop widths.
+    // Type floor for this tier: the two chip captions and the breadcrumb
+    // are all 10.5–12.5px labels at desktop widths.
     &__examples-label,
     &__example-key,
-    .page-head__eyebrow {
+    &__crumbs {
       font-size: $fs-xs;
     }
   }
 
   @include down('sm') {
-    .page-head__title {
+    &__title {
       font-size: 24px;
+    }
+
+    // The box takes the full line and the two buttons drop beneath it —
+    // a 320px phone cannot hold a placeholder and two words side by side.
+    &__searchrow {
+      flex-wrap: wrap;
+
+      .search-field {
+        flex-basis: 100%;
+      }
+    }
+
+    // The tile follows the head text instead of fighting it for width.
+    &__stat {
+      width: 100%;
     }
   }
 }
@@ -361,7 +465,7 @@
   .stu__ident {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
     min-width: 0;
   }
 
@@ -372,14 +476,28 @@
     color: var(--ui-ink);
   }
 
-  // Enrolment number on its own line: it is the key a reader scans for, and
-  // tabular figures keep 8-digit and 10-digit rolls in the same visual rhythm.
+  // The mock-up folds enrolment number and mail onto one meta line under
+  // the name; tabular figures keep 8-digit and 10-digit rolls in the same
+  // visual rhythm, and the mail keeps its own ellipsis.
+  .stu__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+    min-width: 0;
+  }
+
   .stu__roll {
     font-size: 12.5px;
     font-weight: 600;
     letter-spacing: 0.04em;
     color: var(--ui-muted);
     font-variant-numeric: tabular-nums;
+  }
+
+  .stu__meta-sep {
+    color: var(--ui-faint);
+    user-select: none;
   }
 
   .stu__mail {
@@ -401,26 +519,6 @@
       color: var(--ui-accent);
       text-decoration: underline;
     }
-  }
-
-  // "2 companies" — accent-filled because it is a count worth noticing, and
-  // `--ui-accent-solid` is the fill in this system that is measured to carry
-  // white text in BOTH themes (plain --ui-accent is #7d9bff in dark and would
-  // drop white to 2.4:1).
-  .stu__count {
-    flex-shrink: 0;
-    min-width: 22px;
-    height: 22px;
-    margin-left: auto;
-    padding: 0 6px;
-    background: var(--ui-accent-solid);
-    border-radius: var(--ui-radius-pill);
-    font-size: 11.5px;
-    font-weight: 700;
-    line-height: 22px;
-    text-align: center;
-    color: #fff;
-    font-variant-numeric: tabular-nums;
   }
 
   // ----- Branch cell -----
@@ -445,26 +543,60 @@
   }
 
   // ----- Offers cell -----
+  // "1 Offer" / "2 Offers" over the list — the count the identity cell's
+  // accent chip used to carry, printed where the offers are.
+  .stu__offers-count {
+    display: block;
+    margin-bottom: 7px;
+    font-family: var(--ui-font);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--ui-muted);
+  }
+
   .stu__offers {
     display: flex;
     flex-direction: column;
-    gap: $space-2-5;
+    gap: $space-2;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  // Each offer is an inset card, not a bare line: company, role, outcome and
-  // package have to stay scannable when a student holds three of them.
+  // Each offer is a tinted band, not a bare line: company, role, outcome and
+  // package have to stay scannable when a student holds three of them. The
+  // band takes the SAME hue family as the company's mark (f0…f4 mirror the
+  // avatar's t0…t4, both derived from tintIndex(company)), mixed back toward
+  // the panel so the mark still reads as a mark on top of it.
   .stu-offer {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: start;
+    align-items: center;
     gap: $space-3;
-    padding: $space-3;
-    background: var(--ui-bg);
-    border: 1px solid var(--ui-border-soft);
-    border-radius: var(--ui-radius-nested);
+    padding: 10px $space-3;
+    border-radius: 10px;
+    color: var(--ui-ink);
+
+    &--f0 {
+      background: color-mix(in srgb, var(--ui-tint-accent-bg) 55%, var(--ui-panel));
+    }
+
+    &--f1 {
+      background: color-mix(in srgb, var(--ui-tint-red-bg) 55%, var(--ui-panel));
+    }
+
+    &--f2 {
+      background: color-mix(in srgb, var(--ui-tint-green-bg) 55%, var(--ui-panel));
+    }
+
+    &--f3 {
+      background: color-mix(in srgb, var(--ui-tint-violet-bg) 55%, var(--ui-panel));
+    }
+
+    &--f4 {
+      background: color-mix(in srgb, var(--ui-tint-amber-bg) 55%, var(--ui-panel));
+    }
   }
 
   .stu-offer__mark {
@@ -512,7 +644,7 @@
 
   .stu-offer__kind {
     padding: 2px 6px;
-    background: var(--ui-pill);
+    background: var(--ui-panel);
     border-radius: 6px;
     font-size: 10px;
     font-weight: 700;
@@ -574,7 +706,7 @@
     // than greyed-out text, so the row does not look broken.
     &--none {
       color: var(--ui-tint-label);
-      background: var(--ui-pill);
+      background: var(--ui-panel);
       font-weight: 600;
     }
   }
@@ -585,7 +717,7 @@
     justify-content: center;
     width: 26px;
     height: 26px;
-    background: var(--ui-pill);
+    background: var(--ui-panel);
     border-radius: 7px;
     // tint-label, not muted: muted on the pill this button sits on is
     // 4.36:1, which fails for its 14px glyph.
@@ -616,7 +748,7 @@
 // measured against the viewport — it is measured against the CONTENT column,
 // and the left rail plus page padding eat ~124px of every viewport. At 860px
 // the content is ~736px, which is the least a 33/17/50 three-column split can
-// take before the offer cards start clipping against the panel; at 640px the
+// take before the offer bands start clipping against the panel; at 640px the
 // content is 516px and they were being cut off.
 //
 // The table stays a table in the DOM (caption, th and scope all intact); only
@@ -686,7 +818,7 @@
   }
 }
 
-// The three columns need ~640px of page before the Offer cards stop
+// The three columns need ~640px of page before the offer bands stop
 // feeling squeezed; below that they need a lot more than a shrink.
 @include down('sm') {
   .stu-table .stu-row {
@@ -696,6 +828,7 @@
   .stu-table .stu-offer {
     grid-template-columns: auto minmax(0, 1fr);
     padding: $space-2-5;
+    align-items: start;
 
     .stu-offer__aside {
       grid-column: 2;
@@ -724,17 +857,16 @@
 @include down('md') {
   // ----- 1. Type floor -----
   .stu-table .stu__chip,
-  .stu-table .stu__count,
   .stu-table .stu-offer__kind {
     font-size: $fs-xs;
   }
 
   // ----- 2. Tap floor -----
-  // The enrolment number sits directly above this line, so the tap box has
-  // to reach past it: 12px of padding lands the border box on 44px and the
+  // The enrolment number sits on the same meta line, so the tap box has to
+  // reach past it: 12px of padding lands the border box on 44px and the
   // -8px margin gives most of that height back to the identity stack, which
   // costs ~9px per row instead of ~25. The leftover 5px reaches into the
-  // 3px gap — the roll is not a target, so nothing is shadowed.
+  // gap — the roll is not a target, so nothing is shadowed.
   .stu-table .stu__mail {
     min-height: 44px;
     padding: 12px 0;
@@ -761,6 +893,15 @@
     align-items: center;
     min-height: 44px;
     margin-block: -4px;
+  }
+
+  // The Search/Clear buttons drop under the box at this width; each keeps
+  // its natural width (they fit side by side on 320px) and gets a
+  // thumb-sized face.
+  .stu-page__searchrow {
+    .btn {
+      min-height: 44px;
+    }
   }
 
   // ----- Pagination (rendered inside this page) -----
