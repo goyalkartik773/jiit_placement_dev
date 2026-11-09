@@ -130,6 +130,27 @@
       gtag('js', new Date());
       gtag('config', 'G-ZXJDTYCQ3S');
     </script>
+    <!--
+      Google AdSense — site-level loader for publisher ca-pub-5869346900112606.
+
+      Like the GA4 id above, the publisher id is PUBLIC by design: it is the
+      site's identity to AdSense, not a credential, and it is visible in every
+      page's source.
+
+      This tag only ENABLES AdSense for the origin (it is what lets the site be
+      reviewed and lets ad units render). It does not itself display an ad —
+      individual placements need an `<ins class="adsbygoogle">` unit followed by
+      `(adsbygoogle = window.adsbygoogle || []).push({})`.
+
+      `async` keeps it off the critical path: if Google is unreachable or a
+      content blocker drops the request, the page renders exactly as before and
+      nothing in the app depends on it.
+    -->
+    <script
+      async
+      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5869346900112606"
+      crossorigin="anonymous"
+    ></script>
   </head>
   <body>
     <div id="root"></div>
