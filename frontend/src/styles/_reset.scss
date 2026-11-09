@@ -15,10 +15,15 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  // Floor 34: clip, never `hidden` — `clip` does not create a scroll container,
+  // so `position: sticky` keeps working while a stray wide child cannot open a
+  // horizontal scrollbar at any width from 320 to 1920.
+  overflow-x: clip;
 }
 
 body {
   min-height: 100vh;
+  overflow-x: clip;
   font-family: $font-sans;
   font-size: $fs-base;
   line-height: $lh-normal;

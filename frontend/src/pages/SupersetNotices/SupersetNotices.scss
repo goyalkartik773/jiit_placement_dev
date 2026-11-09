@@ -17,7 +17,7 @@
     color: var(--ui-muted);
     background: var(--ui-quiet);
     border: 1px solid var(--ui-border-soft);
-    border-radius: var(--ui-radius-nested);
+    border-radius: $radius-md;
   }
 
   &__intro-link {
@@ -49,7 +49,7 @@
     padding: $space-3 $space-4;
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-card);
+    border-radius: $radius-lg;
   }
 
   // ----- Inline refresh-failure banner -----

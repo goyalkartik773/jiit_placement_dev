@@ -7,7 +7,7 @@
 // White surface, one hairline, 16px radius, no shadow beyond the page's own.
 // The company name is the only large type on the screen; everything else is
 // a step down. Tokens only: --ui-panel / --ui-border / --ui-ink / --ui-muted
-// / --ui-accent. Plus Jakarta Sans throughout.
+// / --ui-accent. Hanken Grotesk throughout.
 // ============================================================================
 
 .co-hero {
@@ -17,7 +17,7 @@
   padding: $space-5 $space-6 $space-6;
   background: var(--ui-panel);
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-card);
+  border-radius: $radius-lg;
 
   // ----- Breadcrumb --------------------------------------------------------
   &__crumb {
@@ -103,8 +103,7 @@
     margin: 0 0 2px;
     font-size: $fs-2xs;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     // --ui-muted (4.9:1), not --ui-faint (2.6:1): this labels the whole screen.
     color: var(--ui-muted);
 
@@ -171,7 +170,7 @@
     // `.co-activity__tag` below).
     color: var(--ui-tint-label);
     background: var(--ui-pill);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
 
     strong {
       font-size: $fs-body-sm;

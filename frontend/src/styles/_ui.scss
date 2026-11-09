@@ -14,7 +14,7 @@
 //   · the six STAT TINTS below are card identities, not meanings: they name a
 //     hero tile's type and appear on StatCard only - never on a pill, tag or
 //     status, so they cannot be mistaken for a status signal
-//   · Plus Jakarta Sans everywhere on these screens, tabular numerals
+//   · Hanken Grotesk everywhere on these screens, tabular numerals
 // ============================================================================
 :root {
   // Surfaces
@@ -82,16 +82,14 @@
   --ui-sunken: #fbfcfd; // expanded company body
   --ui-quiet: #fafbfc; // description preview box
 
-  // Type
-  --ui-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+  // Type — same Hanken Grotesk as `$font-sans`/`--font-sans`, so the "calm"
+  // data screens and the legacy screens can no longer disagree on a family.
+  --ui-font: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
 
-  // Radius scale (top-level card → panel → nested → pill)
-  --ui-radius-card: 16px;
-  --ui-radius-panel: 14px;
-  --ui-radius-nested: 12px;
-  --ui-radius-field: 11px;
-  --ui-radius-pill: 999px;
+  // Radius lives in `_variables.scss` as the single `$radius-*` scale — the
+  // `--ui-radius-*` copy of these values was folded into it during the Phase 0
+  // merge (card→lg, nested→md, panel/field added to the SCSS scale).
 }
 
 // ----- Dark palette for the same system ------------------------------------

@@ -8,7 +8,7 @@
   padding: 1px 5px;
   background: var(--ui-quiet);
   border: 1px solid var(--ui-border-soft);
-  border-radius: var(--ui-radius-field);
+  border-radius: $radius-field;
   font-family: $font-mono;
   font-size: $fs-xs;
   color: var(--ui-ink);

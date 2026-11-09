@@ -68,7 +68,7 @@ export function JobMetrics({ job }: JobMetricsProps) {
         </span>
         <span className="metrics__sub">
           {job.deadline
-            ? `${deadlinePassed ? 'CLOSED' : 'OPEN'}${deadlineRel ? ` · ${deadlineRel}` : ''}`
+            ? `${deadlinePassed ? 'Closed' : 'Open'}${deadlineRel ? ` · ${deadlineRel}` : ''}`
             : `Posted ${postedAt ? formatDate(postedAt) : '—'}`}
         </span>
       </div>

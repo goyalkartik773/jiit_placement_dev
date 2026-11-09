@@ -8,7 +8,7 @@
 // override, the 18px padding and the 12px rhythm between those blocks.
 // ============================================================================
 .ui-card.job-card {
-  // The shared surface ships 16px (var(--ui-radius-card)). Jobs tightens to
+  // The shared surface ships 16px ($radius-lg). Jobs tightens to
   // the 6–9px scale — see the radius note at the foot of Jobs.scss. Scoped
   // with both classes so it outranks .ui-card regardless of stylesheet order.
   border-radius: $radius-compact;
@@ -24,7 +24,7 @@
   transition: box-shadow 140ms ease, border-color 140ms ease, transform 140ms ease;
 
   &:hover {
-    border-color: #d3d7de;
+    border-color: var(--ui-border-hover);
     box-shadow: $shadow-card-hover;
     transform: translateY(-1px);
   }
@@ -88,7 +88,7 @@
     border-radius: $radius-sm;
     font-size: 10.5px;
     font-weight: 800;
-    letter-spacing: 0.05em;
+    letter-spacing: normal;
     line-height: 1.6;
     white-space: nowrap;
 
@@ -196,8 +196,7 @@
     color: var(--ui-muted);
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     line-height: 1.4;
   }
 
@@ -458,13 +457,13 @@
       padding: 12px 16px;
       border-radius: $radius-tab;
       background: var(--ui-accent-solid); // white label — measured in BOTH themes
-      color: #ffffff;
+      color: $on-fill;
       font-size: 15px;
       font-weight: 700;
       transition: background-color 140ms ease, color 140ms ease;
 
       &:hover {
-        color: #ffffff;
+        color: $on-fill;
         text-decoration: none;
       }
     }

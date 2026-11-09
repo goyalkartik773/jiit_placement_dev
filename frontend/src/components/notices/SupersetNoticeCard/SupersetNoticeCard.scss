@@ -18,7 +18,7 @@
   font-family: var(--ui-font);
   background: var(--ui-panel);
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-card);
+  border-radius: $radius-lg;
   transition: border-color $transition-fast;
 
   // Hover affordance, not copy: the resting border is --ui-border and this
@@ -64,7 +64,7 @@
     letter-spacing: 0.01em;
     color: var(--ui-tint-label); // 4.93:1 on --ui-pill (muted: 4.36)
     background: var(--ui-pill);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
 
     &--active {
       color: var(--ui-tint-green-ink); // 4.85:1 (--ui-green on this bg: 2.98)
@@ -89,7 +89,7 @@
     letter-spacing: 0.01em;
     color: var(--ui-accent);
     background: var(--ui-accent-soft);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
   }
 
   // ----- title as the anchor (content — the disclosure is the footer's
@@ -137,7 +137,6 @@
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.02em;
-    text-transform: uppercase;
     color: var(--ui-accent);
     cursor: pointer;
     transition: color $transition-fast;

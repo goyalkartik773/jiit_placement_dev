@@ -221,6 +221,19 @@ export function initials(name: string | null | undefined): string {
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 
+/**
+ * Sentence case for a server token that arrives in caps: "ALL SYSTEMS
+ * OPERATIONAL" -> "All systems operational", "STOPPED" -> "Stopped".
+ *
+ * Every small status label routes through this so none of them ships as
+ * tracked caps (Floor 67), while the raw uppercased token stays available
+ * for tone/action lookups that key off it.
+ */
+export function sentenceCase(value: string): string {
+  const text = value.trim().toLowerCase();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+}
+
 /** How close a date is, in whole calendar days (negative = already past). */
 export function daysUntil(value: string | null | undefined): number | null {
   if (!value) return null;

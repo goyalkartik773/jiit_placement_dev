@@ -4,7 +4,7 @@
 // ============================================================================
 // Branch-wise statistics — the additive block on the Company-Wise page.
 // Same calm system: one accent + green (money) + amber (attention) + neutral
-// grey, Plus Jakarta Sans, tabular numerals everywhere numbers line up.
+// grey, Hanken Grotesk, tabular numerals everywhere numbers line up.
 // Colour only where the meaning is real:
 //   amber  = Upto 5.99 L        accent = 6.00 - 12.99 L
 //   green  = 13.00 L and above  faint  = Not disclosed
@@ -18,7 +18,7 @@
   // The shared <Card> ships the 16px card radius; this panel sits inside a
   // page of 14px panels, so it matches them.
   &.ui-card {
-    border-radius: var(--ui-radius-panel);
+    border-radius: $radius-panel;
   }
 
   // ----- head ---------------------------------------------------------------
@@ -119,14 +119,14 @@
     color: var(--ui-muted);
     background: var(--ui-quiet);
     border: 1px dashed var(--ui-border);
-    border-radius: var(--ui-radius-nested);
+    border-radius: $radius-md;
   }
 
   // ----- keyboard-scrollable table region -----------------------------------
   &__scroll {
     overflow-x: auto;
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-nested);
+    border-radius: $radius-md;
 
     &:focus-visible {
       outline: 2px solid var(--ui-accent);
@@ -156,8 +156,7 @@
       border-bottom-color: var(--ui-border);
       font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      letter-spacing: normal;
       color: var(--ui-muted);
       white-space: nowrap;
     }
@@ -233,15 +232,14 @@
     height: 6px;
     overflow: hidden;
     background: var(--ui-track);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
   }
 
   &__fill {
     display: block;
     height: 100%;
     background: var(--ui-accent);
-    border-radius: var(--ui-radius-pill);
-    transition: width $transition-base;
+    border-radius: $radius-pill;
   }
 
   // ----- band legend swatches (meaning-coloured) -----------------------------
@@ -289,7 +287,7 @@
       height: 34px;
       padding: 0 30px 0 $space-3;
       border: 1px solid var(--ui-border);
-      border-radius: var(--ui-radius-field);
+      border-radius: $radius-field;
       background: var(--ui-panel)
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23697086' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
         no-repeat right 10px center;
@@ -314,7 +312,7 @@
       &:focus {
         outline: none;
         border-color: var(--ui-accent);
-        box-shadow: 0 0 0 3px rgba(62, 99, 221, 0.14);
+        box-shadow: 0 0 0 3px var(--focus-halo);
       }
     }
   }
@@ -329,7 +327,7 @@
     list-style: none;
     background: var(--ui-quiet);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-nested);
+    border-radius: $radius-md;
   }
 
   &__bar {
@@ -375,7 +373,6 @@
     min-height: 3px;
     background: var(--ui-accent);
     border-radius: 6px 6px 3px 3px;
-    transition: height $transition-base;
   }
 
   &__bar-label {

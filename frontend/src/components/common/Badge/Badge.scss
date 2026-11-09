@@ -11,7 +11,6 @@
   font-size: $fs-2xs;
   font-weight: $fw-bold;
   letter-spacing: $tracking-wide;
-  text-transform: uppercase;
   line-height: 1.4;
   white-space: nowrap;
 
@@ -76,7 +75,7 @@
     font-family: $font-mono;
     font-size: $fs-foot;
     font-weight: $fw-medium;
-    letter-spacing: 0.05em;
+    letter-spacing: normal;
     line-height: 1.4;
     text-transform: none;
   }

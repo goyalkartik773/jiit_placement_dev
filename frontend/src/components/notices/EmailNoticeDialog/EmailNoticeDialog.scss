@@ -35,7 +35,7 @@
     height: 100%;
     padding: 0;
     border: 0;
-    background: rgba(15, 23, 42, 0.55);
+    background: var(--scrim-strong);
     cursor: default;
   }
 
@@ -52,7 +52,7 @@
     min-height: 0;
     background: var(--ews-panel);
     border: 1px solid var(--ews-line);
-    border-radius: var(--ui-radius-card);
+    border-radius: $radius-lg;
     box-shadow: $shadow-lg;
     overflow: hidden;
 
@@ -86,8 +86,7 @@
     margin: 0;
     font-size: 10.5px;
     font-weight: 750;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--ews-muted);
   }
 
@@ -169,7 +168,7 @@
       width: 100%;
       max-width: none;
       max-height: 92vh;
-      border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
+      border-radius: $radius-lg $radius-lg 0 0;
       // The sheet sits ON the bottom edge, so its scroll box would put the
       // last line of a notice under the home indicator. The inset is the
       // sheet's own padding — panel-coloured, inside the border — which

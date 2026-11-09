@@ -10,13 +10,13 @@
 // Expanded body: --ui-sunken background + top border, one bordered roles list,
 // separate job cards (CTC green, status/date as one sentence, accent-tinted
 // "Placed students" button) and the offer-window footnote.
-// Plus Jakarta Sans only — no monospace anywhere on this screen.
+// Hanken Grotesk only — no monospace anywhere on this screen.
 // ============================================================================
 .company-card {
   transition: border-color $transition-fast, box-shadow $transition-base;
 
   &:hover {
-    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
+    box-shadow: 0 2px 8px var(--shadow-cool-06);
   }
 
   // ----- Expandable header -----
@@ -40,7 +40,7 @@
     // pixels off the header is 368px of scroll the reader never does.
     padding: $space-3 $space-4;
     border: 0;
-    border-radius: var(--ui-radius-card);
+    border-radius: $radius-lg;
     background: transparent;
     font-family: var(--ui-font);
     text-align: left;
@@ -104,14 +104,14 @@
     letter-spacing: 0.01em;
     line-height: 1.5;
     white-space: nowrap;
-    color: #7a4a0d;
-    background: linear-gradient(135deg, #f9e7c2 0%, #efd09a 48%, #f6e0bb 100%);
-    border: 1px solid rgba(154, 95, 22, 0.42);
-    box-shadow: 0 1px 2px rgba(154, 95, 22, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    color: var(--prior-ink);
+    background: var(--prior-fill);
+    border: 1px solid var(--prior-edge);
+    box-shadow: 0 1px 2px var(--prior-lift), inset 0 1px 0 var(--prior-glint);
     transition: transform $transition-fast, box-shadow $transition-fast;
 
     > svg {
-      color: #9a5f16;
+      color: var(--prior-icon);
     }
 
     // The glint: a skewed highlight parked off to the left, swept across on hover.
@@ -119,7 +119,7 @@
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, 0.8) 50%, transparent 68%);
+      background: linear-gradient(105deg, transparent 32%, var(--prior-sheen) 50%, transparent 68%);
       transform: translateX(-130%);
       transition: transform 0.55s ease;
       pointer-events: none;
@@ -130,27 +130,16 @@
   .company-card__head:hover &__prior,
   .company-card__head:focus-visible &__prior {
     transform: translateY(-1px);
-    box-shadow: 0 3px 9px rgba(154, 95, 22, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    box-shadow: 0 3px 9px var(--prior-lift-hover), inset 0 1px 0 var(--prior-glint-hover);
 
     &::after {
       transform: translateX(130%);
     }
   }
 
-  [data-theme='dark'] &__prior {
-    color: #f5d199;
-    background: linear-gradient(135deg, #35270f 0%, #241a0b 55%, #35270f 100%);
-    border-color: rgba(224, 164, 88, 0.48);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-
-    > svg {
-      color: #e0a458;
-    }
-
-    &::after {
-      background: linear-gradient(105deg, transparent 32%, rgba(240, 196, 131, 0.28) 50%, transparent 68%);
-    }
-  }
+  // The badge's DARK skin is not restated here: both skins are declared as
+  // --prior-* tokens in the token block, so this component names its colours
+  // exactly once and the theme decides which skin resolves.
 
   // One readable sentence instead of one chip per fact:
   // "2 jobs · Last offer 27 Sep 2026" / "2 jobs · No offers recorded"
@@ -255,7 +244,7 @@
     padding: $space-4 $space-5 $space-5;
     background: var(--ui-sunken);
     border-top: 1px solid var(--ui-border);
-    border-radius: 0 0 var(--ui-radius-card) var(--ui-radius-card);
+    border-radius: 0 0 $radius-lg $radius-lg;
     font-family: var(--ui-font);
 
     &[hidden] {
@@ -272,8 +261,7 @@
     font-family: var(--ui-font);
     font-size: 12.5px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: normal;
     color: var(--ui-muted);
   }
 
@@ -295,8 +283,7 @@
     font-family: var(--ui-font);
     font-size: 11.5px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: normal;
     color: var(--ui-muted);
   }
 
@@ -315,7 +302,7 @@
     list-style: none;
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-nested);
+    border-radius: $radius-md;
     overflow: hidden;
   }
 
@@ -395,7 +382,7 @@
     padding: $space-3 $space-4;
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-nested);
+    border-radius: $radius-md;
     font-family: var(--ui-font);
   }
 
@@ -499,7 +486,7 @@
     font-weight: 700;
 
     &:hover:not(:disabled) {
-      background: rgba(62, 99, 221, 0.16);
+      background: color-mix(in srgb, var(--ui-accent) 16%, transparent);
       border-color: transparent;
       color: var(--ui-accent);
     }

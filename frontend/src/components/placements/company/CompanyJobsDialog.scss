@@ -21,7 +21,7 @@
     height: 100%;
     padding: 0;
     border: 0;
-    background: rgba(15, 23, 42, 0.46);
+    background: var(--scrim);
     cursor: default;
   }
 
@@ -36,7 +36,7 @@
     flex-direction: column;
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-card);
+    border-radius: $radius-lg;
     box-shadow: $shadow-lg;
     overflow: hidden;
 
@@ -58,8 +58,7 @@
     margin: 0 0 3px;
     font-size: $fs-2xs;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     // --ui-muted, not --ui-faint: the dialog's own label.
     color: var(--ui-muted);
   }
@@ -116,7 +115,7 @@
     align-items: center;
     gap: $space-3;
     padding: $space-3 $space-3;
-    border-radius: var(--ui-radius-nested);
+    border-radius: $radius-md;
     transition: background $transition-fast;
 
     + .co-jobs__row {
@@ -207,7 +206,7 @@
       width: 100%;
       max-width: none;
       max-height: 88vh;
-      border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
+      border-radius: $radius-lg $radius-lg 0 0;
     }
   }
 }

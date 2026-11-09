@@ -6,7 +6,7 @@
 //
 // ONE row rhythm for both: 44px rows, hairline dividers, no zebra, no boxed
 // cells, hover tint only. Headers are the system's uppercase 11px caps; body
-// is Plus Jakarta Sans; numbers are `tabular-nums` so columns align without a
+// is Hanken Grotesk; numbers are `tabular-nums` so columns align without a
 // second type family.
 //
 // Both live in a wrapper that scrolls HORIZONTALLY below their minimum width
@@ -22,7 +22,7 @@
   margin: $space-3;
   padding: $space-6 $space-4;
   background: var(--ui-sunken);
-  border-radius: var(--ui-radius-panel);
+  border-radius: $radius-panel;
 
   .state-shell__icon {
     width: 42px;
@@ -66,8 +66,7 @@
     padding: $space-3 $space-4;
     font-size: $fs-2xs;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     // --ui-muted (4.9:1), not --ui-faint: the column header of a data table.
     color: var(--ui-muted);
     text-align: left;
@@ -153,14 +152,14 @@
     height: 4px;
     margin-top: 5px;
     background: var(--ui-track);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     overflow: hidden;
 
     > span {
       display: block;
       height: 100%;
       background: var(--ui-accent);
-      border-radius: var(--ui-radius-pill);
+      border-radius: $radius-pill;
     }
   }
 
@@ -249,7 +248,7 @@
     display: inline-block;
     padding: 3px 8px;
     background: var(--ui-pill);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     font-size: $fs-xs;
     color: var(--ui-tint-label);
     white-space: nowrap;

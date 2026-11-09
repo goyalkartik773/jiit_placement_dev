@@ -9,7 +9,7 @@ import { useWorkers } from '../../../hooks/useWorkers';
 import { runWorkerNow, setWorkerAutomatic, startWorker, stopWorker } from '../../../services/adminService';
 import { ADMIN_WORKER_IDS } from '../../../types/admin.types';
 import type { AdminWorkerId, AdminWorkerStatus } from '../../../types/admin.types';
-import { formatDateTime, formatRelative } from '../../../utils/format';
+import { formatDateTime, formatRelative, sentenceCase } from '../../../utils/format';
 import { WorkerConsole } from './WorkerConsole';
 import {
   activityBlock,
@@ -61,12 +61,6 @@ type Verb = 'start' | 'stop' | 'run-now' | 'automatic';
 function relative(value: string | null | undefined, fallback = '—'): string {
   if (!value) return fallback;
   return formatRelative(value) ?? formatDateTime(value);
-}
-
-/** Server health sentence ("ALL SYSTEMS OPERATIONAL") → sentence case. */
-function sentenceCase(value: string): string {
-  const text = value.trim().toLowerCase();
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
 function Fact({ label, value, tone }: { label: string; value: string; tone?: ViewTone }): ReactElement {
@@ -161,7 +155,9 @@ function WorkerCard({ status, selected, busy, onSelect, onViewLogs, onAction }: 
           <p className="wcard__desc">{status.description ?? ''}</p>
         </div>
 
-        <span className={`wstate wstate--${tone}`}>{state}</span>
+        {/* `state` is uppercased for the tone/action lookups; the badge itself
+            is set in sentence case (Floor 67) via the local helper. */}
+        <span className={`wstate wstate--${tone}`}>{sentenceCase(state)}</span>
       </div>
 
       {metrics.length > 0 && (
@@ -395,7 +391,7 @@ export function WorkersPanel({
               <div className="wdetail__titlerow">
                 <h3 className="wdetail__name">{active.name ?? active.worker}</h3>
                 <span className={`wstate wstate--${stateTone(active.state)}`}>
-                  {(active.state ?? 'STOPPED').toUpperCase()}
+                  {sentenceCase(active.state ?? 'stopped')}
                 </span>
               </div>
               <p className="wdetail__desc">{active.description ?? ''}</p>

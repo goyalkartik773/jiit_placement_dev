@@ -22,7 +22,7 @@ interface ProgressBarProps {
  * COLOURS: none of its own. Track, fill and cap all read `currentColor`, so
  * the host decides the hue — a `StatCard` passes its `--tile-ink`, a branch
  * row passes its `BRANCH_COLORS` text. The only token read here is
- * `--ui-radius-pill` from `styles/_ui.scss`.
+ * `$radius-pill` from `styles/_ui.scss`.
  */
 export function ProgressBar({ current, total, className = '' }: ProgressBarProps) {
   const pct = total > 0 ? Math.min(100, Math.max(0, (current / total) * 100)) : 0;

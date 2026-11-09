@@ -100,7 +100,7 @@ $static-page-measure: 72ch;
     padding: $space-3 $space-4;
     background: var(--ui-quiet);
     border: 1px solid var(--ui-border-soft);
-    border-radius: var(--ui-radius-nested);
+    border-radius: $radius-md;
     font-size: $fs-body-sm;
     line-height: 1.7;
     color: var(--ui-muted);

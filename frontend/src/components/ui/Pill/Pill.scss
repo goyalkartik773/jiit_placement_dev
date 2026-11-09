@@ -1,3 +1,5 @@
+@use '../../../styles/variables' as *;
+
 // Shared pill/badge — one shape, five tones.
 //   neutral (default) — tags, chips, unselected filters
 //   accent            — primary / eligible selection
@@ -10,7 +12,7 @@
   gap: 8px;
   max-width: 100%;
   padding: 5px 12px; // >=12px each side so the label never crowds the edge
-  border-radius: var(--ui-radius-pill);
+  border-radius: $radius-pill;
   background: var(--ui-pill);
   // --ui-tint-label, not --ui-muted: on --ui-pill the stock muted ink reaches
   // only 4.36:1; the label ink holds 4.93:1 on the same fill.

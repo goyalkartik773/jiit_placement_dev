@@ -30,7 +30,7 @@
     color: var(--ui-accent);
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: normal;
   }
 
   // Spec: 28–32px / 650. The legacy rule was 26px/800 — oversized and over-
@@ -107,7 +107,7 @@
   gap: $space-3;
   padding: $space-3 $space-4;
   background: var(--ui-red-soft);
-  border: 1px solid rgba(213, 72, 75, 0.35);
+  border: 1px solid color-mix(in srgb, var(--ui-red) 35%, transparent);
   border-radius: $radius-compact;
   color: var(--ui-red);
   font-size: $fs-sm;
@@ -137,7 +137,7 @@
 
 // ============================================================================
 // Radius system — 6 to 9px everywhere on this screen.
-// `--ui-radius-card` (16px) / `--ui-radius-panel` (14px) are the shared calm-
+// `$radius-lg` (16px) / `$radius-panel` (14px) are the shared calm-
 // system defaults and still govern Placements, Analytics and Email Notices;
 // the jobs screens tighten to a 6–9px scale so a grid of nine cards reads as
 // one surface rather than a stack of pillows. Scoped to `.jobs-page` rather

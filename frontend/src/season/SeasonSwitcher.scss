@@ -35,8 +35,8 @@
   // One highlight token drives the tint, border, glow, status and ripple.
   // Live leans green (real-time), archived leans the heritage bronze — so the
   // control announces its mode AND its clickability before a word is read.
-  --switch-hi: var(--green, #1b9e5a);
-  --switch-hi-ink: var(--green-ink, #0f7a56);
+  --switch-hi: var(--green);
+  --switch-hi-ink: var(--green-ink);
 
   position: relative;
   display: flex;
@@ -57,22 +57,22 @@
   border-radius: $radius-md;
   // A coloured glow + drop shadow lift it clearly off the sticky top bar.
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.07),
+    0 1px 2px var(--shadow-07),
     0 0 16px -6px color-mix(in srgb, var(--switch-hi) 70%, transparent);
   cursor: pointer;
   transition: border-color $transition-fast, box-shadow $transition-fast,
     background $transition-fast, transform $transition-fast;
 
   &.is-archived {
-    --switch-hi: var(--season-accent, #b06e1a);
-    --switch-hi-ink: var(--season-accent-ink, #7f4d0f);
+    --switch-hi: var(--season-accent);
+    --switch-hi-ink: var(--season-accent-ink);
   }
 
   &:hover {
     transform: translateY(-1px);
     border-color: color-mix(in srgb, var(--switch-hi) 75%, transparent);
     box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.12),
+      0 4px 12px var(--shadow-12),
       0 0 20px -4px color-mix(in srgb, var(--switch-hi) 85%, transparent);
   }
 
@@ -88,7 +88,7 @@
     border-color: color-mix(in srgb, var(--switch-hi) 70%, transparent);
     box-shadow:
       0 0 0 3px color-mix(in srgb, var(--switch-hi) 18%, transparent),
-      0 4px 12px rgba(0, 0, 0, 0.1);
+      0 4px 12px var(--shadow-10);
     transform: translateY(0);
   }
 
@@ -157,8 +157,7 @@
   gap: 4px;
   font-size: 9.5px;
   font-weight: $fw-bold;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  letter-spacing: normal;
   // The mode word carries the season tint instead of muted grey, so the control
   // is impossible to mistake for passive chrome.
   color: var(--switch-hi-ink);
@@ -219,7 +218,7 @@
   background: var(--panel);
   border: 1px solid var(--ui-border-soft);
   border-radius: $radius-lg;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 12px 32px var(--shadow-14), 0 2px 8px var(--shadow-06);
   // The menu enters with a small, quick settle — the "this opened" beat.
   animation: season-menu-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -240,8 +239,7 @@
   margin: 4px 8px 6px;
   font-size: 10px;
   font-weight: $fw-bold;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  letter-spacing: normal;
   color: var(--ui-muted);
 }
 
@@ -282,13 +280,13 @@
   border-radius: $radius-sm;
 
   .season-switcher__item.is-live & {
-    color: var(--green-ink, #0f7a56);
-    background: var(--green-soft, #e9f8ef);
+    color: var(--green-ink);
+    background: var(--green-soft);
   }
 
   .season-switcher__item.is-heritage & {
-    color: var(--season-accent-ink, #8a5312);
-    background: var(--season-accent-soft, #fbf1e3);
+    color: var(--season-accent-ink);
+    background: var(--season-accent-soft);
   }
 }
 
@@ -310,18 +308,17 @@
   padding: 1.5px 7px;
   font-size: 9px;
   font-weight: $fw-bold;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  letter-spacing: normal;
   border-radius: $radius-pill;
 
   &.is-live {
-    color: var(--green-ink, #0f7a56);
-    background: var(--green-soft, #e9f8ef);
+    color: var(--green-ink);
+    background: var(--green-soft);
   }
 
   &.is-archived {
-    color: var(--season-accent-ink, #8a5312);
-    background: var(--season-accent-soft, #fbf1e3);
+    color: var(--season-accent-ink);
+    background: var(--season-accent-soft);
   }
 }
 
