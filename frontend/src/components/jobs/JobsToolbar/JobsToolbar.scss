@@ -46,7 +46,7 @@
       &:focus {
         outline: none;
         border-color: var(--ui-accent);
-        box-shadow: 0 0 0 3px rgba(62, 99, 221, 0.14);
+        box-shadow: 0 0 0 3px var(--focus-halo);
       }
     }
   }
@@ -257,9 +257,9 @@
       min-width: 22px;
       height: 22px;
       padding: 0 7px;
-      border-radius: var(--ui-radius-pill);
+      border-radius: $radius-pill;
       background: var(--ui-accent-solid);
-      color: #ffffff;
+      color: $on-fill;
       font-size: 12px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
@@ -279,7 +279,7 @@
       position: fixed;
       inset: 0;
       z-index: 44; // above the 56px bar (30) and the drawer veil (35)
-      background: rgba(17, 20, 28, 0.42);
+      background: var(--scrim-drawer);
       cursor: pointer;
       overscroll-behavior: contain;
       animation: client-scrim-in 160ms ease;
@@ -318,7 +318,7 @@
         width: 40px;
         height: 4px;
         margin: 10px auto 2px;
-        border-radius: var(--ui-radius-pill);
+        border-radius: $radius-pill;
         background: var(--ui-faint);
       }
     }
@@ -394,8 +394,7 @@
       color: var(--ui-muted);
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      letter-spacing: normal;
     }
 
     &__select {

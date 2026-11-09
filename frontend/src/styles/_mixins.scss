@@ -50,15 +50,6 @@
   box-shadow: $shadow-xs;
 }
 
-/// Uppercase caption label (overview keys, stat labels…)
-@mixin field-label {
-  font-size: $fs-2xs;
-  font-weight: $fw-bold;
-  text-transform: uppercase;
-  letter-spacing: $tracking-caps;
-  color: $text-muted;
-}
-
 /// One-line ellipsis (min-width:0 so flex items may shrink)
 @mixin truncate {
   min-width: 0;

@@ -25,7 +25,7 @@
     padding: $space-7 $space-6;
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-card);
+    border-radius: $radius-lg;
     box-shadow: $shadow-card;
     text-align: center;
   }
@@ -36,7 +36,7 @@
     height: 44px;
     color: var(--ui-tint-red-ink);
     background: var(--ui-tint-red-bg);
-    border-radius: var(--ui-radius-nested);
+    border-radius: $radius-md;
   }
 
   &__title {
@@ -66,7 +66,7 @@
     min-height: 40px;
     padding: $space-2 $space-4;
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-field);
+    border-radius: $radius-field;
     background: var(--ui-panel);
     font-family: var(--ui-font);
     font-size: $fs-body-sm;

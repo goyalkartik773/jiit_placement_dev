@@ -1,3 +1,5 @@
+@use '../../../styles/variables' as *;
+
 // ============================================================================
 // Product mark (the "JP" monogram).
 //
@@ -16,7 +18,7 @@
   justify-content: center;
   flex-shrink: 0;
   background: var(--ui-accent-solid); // solid, not --ui-accent: white initials sit on it in BOTH themes
-  color: #fff;
+  color: $on-fill;
   line-height: 1;
 
   &--lg {

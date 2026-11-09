@@ -183,8 +183,7 @@
     padding: 3px 9px;
     font-size: 10.5px;
     font-weight: 750;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--ews-muted);
     background: color-mix(in srgb, var(--ews-ink) 6%, transparent);
     border-radius: $radius-pill;
@@ -356,8 +355,7 @@
   &__file-kind {
     font-size: 9.5px;
     font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     // Same faint-as-text problem as `__when`: this is a label, and it is
     // read at 9.5px, which needs 4.5:1 more than most.
     color: var(--ews-muted);
@@ -503,7 +501,6 @@
     height: 100%;
     background: var(--ews-accent);
     border-radius: $radius-pill;
-    transition: width $transition-fast;
   }
 
   &__evidence {
@@ -617,9 +614,8 @@
       padding: 9px 12px;
       font-size: 10.5px;
       font-weight: 800;
-      letter-spacing: 0.05em;
+      letter-spacing: normal;
       text-align: left;
-      text-transform: uppercase;
       color: var(--ews-muted);
       background: var(--ews-bg);
       border-bottom: 1px solid var(--ews-line);

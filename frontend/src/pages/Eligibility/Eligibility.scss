@@ -56,7 +56,7 @@
   overflow: hidden;
   padding: 26px 28px;
   border: 1px solid color-mix(in srgb, var(--season-accent, var(--ui-accent)) 22%, transparent);
-  border-radius: var(--ui-radius-card);
+  border-radius: $radius-lg;
   // The banner wash: the season accent at three strengths over the panel —
   // strongest at the top-right where the art sits. Both stops are
   // `color-mix`, so live = blue, archive = bronze, dark = the same hues on
@@ -83,8 +83,7 @@
     margin: 0;
     font-size: $fs-2xs;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     // Season ink, not the page accent: it has to clear 4.5:1 on the wash
     // above in BOTH seasons (bronze in the archive).
     color: var(--season-accent-ink, var(--ui-accent));
@@ -152,7 +151,7 @@
     }
 
     .art-cap-band {
-      fill: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 74%, #000);
+      fill: color-mix(in srgb, var(--season-accent, var(--ui-accent)) 74%, var(--black));
     }
 
     .art-cap {

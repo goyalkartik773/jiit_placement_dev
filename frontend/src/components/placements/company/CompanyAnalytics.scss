@@ -44,8 +44,7 @@
     font-family: var(--ui-font);
     font-size: $fs-2xs;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     color: var(--ui-tint-label);
   }
 
@@ -65,7 +64,7 @@
 .co-empty {
   padding: $space-6 $space-4;
   background: var(--ui-sunken);
-  border-radius: var(--ui-radius-panel);
+  border-radius: $radius-panel;
 
   .state-shell__icon {
     width: 42px;

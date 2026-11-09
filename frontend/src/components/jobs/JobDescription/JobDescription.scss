@@ -30,7 +30,7 @@
     margin-top: $space-4; // paragraph rhythm
   }
 
-  // ----- Headings (Plus Jakarta via the global rules) -----
+  // ----- Headings (Hanken Grotesk via the global rules) -----
   h1,
   h2,
   h3,
@@ -193,8 +193,7 @@
     color: $ink;
     font-size: $fs-2xs;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     white-space: nowrap;
   }
 

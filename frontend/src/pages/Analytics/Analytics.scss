@@ -32,7 +32,7 @@
 .analytics-banner {
   padding: 14px 16px;
   border: 1px solid var(--ui-border-soft);
-  border-radius: var(--ui-radius-card);
+  border-radius: $radius-lg;
   background: var(--ui-tint-neutral-bg);
 
   p {
@@ -64,7 +64,7 @@
   gap: $space-5;
   padding: 14px 16px;
   border: 1px solid var(--ui-border-soft);
-  border-radius: var(--ui-radius-card);
+  border-radius: $radius-lg;
   background: var(--ui-panel);
 }
 
@@ -78,8 +78,7 @@
 .analytics-controls__label {
   font-size: 11px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: normal;
   color: var(--ui-tint-label);
 }
 
@@ -93,7 +92,7 @@
   display: inline-flex;
   gap: 3px;
   padding: 3px;
-  border-radius: var(--ui-radius-pill);
+  border-radius: $radius-pill;
   background: var(--ui-track);
 }
 
@@ -104,7 +103,7 @@
   gap: 6px;
   padding: 5px 11px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-pill);
+  border-radius: $radius-pill;
   background: var(--ui-panel);
   color: var(--ui-muted);
   font-family: inherit;
@@ -147,7 +146,7 @@
 .analytics-seg {
   padding: 5px 13px;
   border: 0;
-  border-radius: var(--ui-radius-pill);
+  border-radius: $radius-pill;
   background: transparent;
   color: var(--ui-muted);
   font-family: inherit;
@@ -168,7 +167,7 @@
   &.is-active {
     background: var(--ui-panel);
     color: var(--ui-accent);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+    box-shadow: 0 1px 2px var(--shadow-08);
   }
 }
 
@@ -176,7 +175,7 @@
   min-width: 170px;
   padding: 7px 30px 7px 11px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-field);
+  border-radius: $radius-field;
   background: var(--ui-panel);
   color: var(--ui-ink);
   font-family: inherit;
@@ -243,7 +242,7 @@
     overflow-x: auto;
     overflow-y: hidden;
     padding-bottom: 4px;
-    border-radius: var(--ui-radius-nested);
+    border-radius: $radius-md;
 
     &:focus-visible {
       outline: 2px solid var(--ui-accent);
@@ -279,8 +278,7 @@
     font-family: var(--ui-font);
     font-size: 10px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: normal;
     fill: var(--ui-tint-label);
   }
 
@@ -288,7 +286,7 @@
     fill: transparent;
 
     &:hover {
-      fill: rgb(0 0 0 / 3%);
+      fill: var(--shadow-03);
     }
   }
 
@@ -385,7 +383,7 @@
     align-items: center;
     gap: 10px;
     padding: 7px 8px;
-    border-radius: var(--ui-radius-field);
+    border-radius: $radius-field;
 
     &:hover {
       background: var(--ui-track);
@@ -437,7 +435,7 @@
 
   &__chip {
     padding: 4px 10px;
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.01em;
@@ -476,8 +474,7 @@
     dt {
       font-size: 11px;
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: normal;
       color: var(--ui-tint-label);
     }
 
@@ -612,7 +609,7 @@
   // right-hand "LPA" caption is already `start`-anchored, so it is unaffected.
   .analytics-chart__axis-unit {
     font-size: $fs-xs;
-    letter-spacing: 0.04em;
+    letter-spacing: normal;
     text-anchor: start;
   }
 

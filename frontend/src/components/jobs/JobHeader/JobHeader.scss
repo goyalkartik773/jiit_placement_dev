@@ -23,8 +23,7 @@
     color: $text-secondary;
     font-size: $fs-xs;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     text-decoration: none;
 
     @include down('md') {
@@ -244,8 +243,7 @@
     font-family: $font-mono;
     font-size: $fs-2xs;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     color: $text-muted;
   }
 
@@ -326,8 +324,7 @@
   &__deadline-label {
     font-size: $fs-2xs;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     color: $text-muted;
   }
 
