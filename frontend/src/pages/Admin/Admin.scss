@@ -44,8 +44,7 @@
     font-family: var(--font-mono);
     font-size: $fs-label;
     font-weight: $fw-semibold;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--blue);
   }
 

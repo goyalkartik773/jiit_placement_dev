@@ -22,7 +22,7 @@
 .season-guard__scrim {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--bg, #0b0d12) 62%, transparent);
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
   backdrop-filter: blur(2px);
 }
 
@@ -36,7 +36,7 @@
   background: var(--panel);
   border: 1px solid var(--ui-border-soft);
   border-radius: $radius-lg;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28), 0 2px 10px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 24px 60px var(--shadow-28), 0 2px 10px var(--shadow-12);
   // A gentle settle so the arrival reads as intentional.
   animation: season-guard-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -57,9 +57,9 @@
   @include flex-center;
   width: 42px;
   height: 42px;
-  color: var(--amber-ink, #8a5a08);
-  background: var(--amber-soft, #fdf3e2);
-  border: 1px solid var(--amber-border, #f1ddb9);
+  color: var(--amber-ink);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
   border-radius: 50%;
 }
 
@@ -111,7 +111,7 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: $fw-semibold;
-  color: #ffffff;
+  color: $on-fill;
   background: var(--ui-accent-solid);
   border: none;
   border-radius: $radius-pill;
@@ -139,7 +139,7 @@
   right: 0;
   height: 3px;
   z-index: 55; // above content and the dock, below the guard (70) and dialogs
-  background: var(--season-ribbon, linear-gradient(90deg, #9a5f16, #e7c489));
+  background: var(--season-ribbon);
   pointer-events: none;
 }
 

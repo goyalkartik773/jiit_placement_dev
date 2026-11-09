@@ -3,7 +3,7 @@
 
 // ============================================================================
 // Company-Wise Placement — calm data screen.
-// One accent + green (money/positive) + red (warnings); Plus Jakarta Sans only.
+// One accent + green (money/positive) + red (warnings); Hanken Grotesk only.
 // `_typography.scss` forces IBM Plex on h1–h6 globally, so the page heading is
 // re-scoped to the design-system font right here (that file stays untouched).
 // No monospace anywhere on this screen.
@@ -90,7 +90,7 @@
 
     // 14px panel radius (the shared <Card> ships with the 16px card radius)
     &.ui-card {
-      border-radius: var(--ui-radius-panel);
+      border-radius: $radius-panel;
     }
   }
 
@@ -157,7 +157,7 @@
     padding: $space-3 $space-4;
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-panel);
+    border-radius: $radius-panel;
   }
 
   // Search field — a plain rounded (11px) bordered input, no special styling.
@@ -168,7 +168,7 @@
     input {
       padding: 11px $space-8;
       border: 1px solid var(--ui-border);
-      border-radius: var(--ui-radius-field);
+      border-radius: $radius-field;
       background: var(--ui-panel);
       font-family: var(--ui-font);
       font-size: 14px;
@@ -181,7 +181,7 @@
 
       &:focus {
         border-color: var(--ui-accent);
-        box-shadow: 0 0 0 3px rgba(62, 99, 221, 0.14);
+        box-shadow: 0 0 0 3px var(--focus-halo);
       }
     }
 
@@ -241,7 +241,7 @@
     &[aria-pressed='true'] {
       background: var(--ui-panel);
       color: var(--ui-accent);
-      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1);
+      box-shadow: 0 1px 2px var(--shadow-cool-10);
     }
 
     &[aria-pressed='true']:hover {
@@ -259,7 +259,7 @@
     margin-left: auto;
     padding: 0 $space-3;
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-field);
+    border-radius: $radius-field;
     background: var(--ui-panel);
     transition: border-color $transition-fast, box-shadow $transition-fast;
 
@@ -272,7 +272,7 @@
 
     &:focus-within {
       border-color: var(--ui-accent);
-      box-shadow: 0 0 0 3px rgba(62, 99, 221, 0.14);
+      box-shadow: 0 0 0 3px var(--focus-halo);
     }
 
     > span {
@@ -335,8 +335,8 @@
     gap: $space-3;
     padding: $space-3 $space-4;
     background: var(--ui-red-soft);
-    border: 1px solid rgba(213, 72, 75, 0.28);
-    border-radius: var(--ui-radius-panel);
+    border: 1px solid var(--error-halo);
+    border-radius: $radius-panel;
     font-family: var(--ui-font);
     font-size: 13px;
     color: var(--ui-red);

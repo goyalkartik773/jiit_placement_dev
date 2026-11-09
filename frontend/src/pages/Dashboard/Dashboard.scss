@@ -62,8 +62,8 @@
   // type — the tell-tale "gradient hero". Pulled out to the corner and down
   // to 0.11 so it reads as light entering the panel rather than as an effect.
   background:
-    radial-gradient(circle at 96% 8%, rgba(62, 99, 221, 0.11), transparent 42%),
-    #080d19;
+    radial-gradient(circle at 96% 8%, color-mix(in srgb, var(--ui-accent) 11%, transparent), transparent 42%),
+    var(--dash-hero);
   color: #fff;
   font-family: var(--ui-font);
 
@@ -82,9 +82,8 @@
     max-width: calc(100% - 240px);
     font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #8fa8ff;
+    letter-spacing: $tracking-label;
+    color: var(--dash-eyebrow);
   }
 
   // A 1px track with a soft highlight travelling along it. Not a progress
@@ -106,7 +105,7 @@
       position: absolute;
       inset: 0 auto 0 0;
       width: 34%;
-      background: linear-gradient(90deg, transparent, rgba(143, 168, 255, 0.95), transparent);
+      background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--dash-eyebrow) 95%, transparent), transparent);
       animation: dash-feed-sweep 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
   }
@@ -126,13 +125,13 @@
 
   // The one word allowed to carry colour inside the headline.
   &__accent {
-    color: #5b7cff;
+    color: var(--dash-accent);
   }
 
   &__sub {
     max-width: 560px;
     margin: $space-3 0 0;
-    color: #aab4c8;
+    color: var(--dash-sub);
     font-size: 16.5px;
     font-weight: 400;
     line-height: 1.5;
@@ -161,7 +160,7 @@
     margin-top: 5px; // optically level with the 11.5px label beside it
     flex-shrink: 0;
     border-radius: 50%;
-    background: #22c55e;
+    background: var(--live);
 
     // A radar ping. One ring leaves the dot every 2s and dissolves before the
     // next — the whole difference between a label that SAYS live and a thing
@@ -170,7 +169,7 @@
       content: '';
       position: absolute;
       inset: -3px;
-      border: 1px solid #22c55e;
+      border: 1px solid var(--live);
       border-radius: 50%;
       animation: dash-live-ping 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
     }
@@ -185,14 +184,13 @@
   &__live-label {
     font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #cbd5e1;
+    letter-spacing: $tracking-label;
+    color: var(--dash-live-label);
   }
 
   &__live-sub {
     font-size: 12.5px;
-    color: #8b95a9;
+    color: var(--dash-live-sub);
   }
 
   // The archive is the opposite of "live": a frozen snapshot that is pulling
@@ -433,7 +431,7 @@
     gap: 12px;
     margin: 0 -8px;
     padding: 4px 8px;
-    border-radius: var(--ui-radius-field);
+    border-radius: $radius-field;
     transition: background $transition-fast;
 
     // Hover is a whole-row affordance: the label, the fill and the value
@@ -515,7 +513,7 @@
     height: 100%;
     border-radius: 999px;
     background: var(--ui-accent);
-    transition: width $transition-base, filter $transition-fast;
+    transition: filter $transition-fast;
 
     // Four fills, one per meaning. The band ramp (teal → accent → indigo →
     // green) steps with the package scale, so a colour alone locates a bar on

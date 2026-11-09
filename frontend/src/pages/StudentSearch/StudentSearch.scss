@@ -10,7 +10,7 @@
 // results panel — one row per person, every company they hold an offer from
 // in the third column.
 //
-// House rules hold: Plus Jakarta Sans end to end, one accent, green only for
+// House rules hold: Hanken Grotesk end to end, one accent, green only for
 // money, red only for a failed refresh. Every surface, ink and pill reads a
 // `--ui-*` token, so both themes are a token swap. The mock-up's filter row,
 // sort/export controls, card/table toggle and selection checkboxes are
@@ -132,7 +132,7 @@
     padding: 10px 15px 10px 11px;
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-panel);
+    border-radius: $radius-panel;
     font-family: var(--ui-font);
   }
 
@@ -192,7 +192,7 @@
     padding: $space-4;
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-panel);
+    border-radius: $radius-panel;
   }
 
   // The mock-up's single search line: box first, Search and Clear beside it.
@@ -217,7 +217,7 @@
   .search-field input {
     padding: 11px $space-4 11px 42px;
     background: var(--ui-bg);
-    border-radius: var(--ui-radius-field);
+    border-radius: $radius-field;
     font-family: var(--ui-font);
     font-size: 14.5px;
     font-weight: 500;
@@ -262,8 +262,7 @@
     font-family: var(--ui-font);
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     // --ui-muted, not --ui-faint: this label sits on the white PANEL, where
     // faint measures 2.59:1. Faint is the token for timestamps and
     // placeholders; a word that names the row below it is not one of those.
@@ -277,7 +276,7 @@
     padding: 5px 11px;
     background: var(--ui-pill);
     border: 1px solid transparent;
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     font-family: var(--ui-font);
     font-size: 12.5px;
     font-weight: 600;
@@ -303,8 +302,7 @@
   &__example-key {
     font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     // --ui-tint-label, not --ui-muted: this sits on `--ui-pill`, and muted on
     // pill is 4.36:1 — the same hair's-breadth miss that forced NEUTRAL_BADGE
     // off muted. tint-label is 4.92 light / 6.95 dark on this exact surface.
@@ -319,8 +317,8 @@
     gap: $space-3;
     padding: $space-3 $space-4;
     background: var(--ui-red-soft);
-    border: 1px solid rgba(213, 72, 75, 0.28);
-    border-radius: var(--ui-radius-panel);
+    border: 1px solid var(--error-halo);
+    border-radius: $radius-panel;
     font-family: var(--ui-font);
     font-size: 13px;
     color: var(--ui-red);
@@ -335,7 +333,7 @@
   &__panel {
     background: var(--ui-panel);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-panel);
+    border-radius: $radius-panel;
     // The header row carries a background of its own; clipping it to the
     // rounded corners is the only reason this is `hidden` rather than a
     // plain border-radius on the table.
@@ -413,8 +411,7 @@
     text-align: left;
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     // --ui-muted: a column HEADER is structural, not decorative, and faint
     // measures 2.44:1 on the light `--ui-bg` it sits on. Muted is 4.63 light
     // / 8.15 dark — both clear the 4.5:1 that an 11px label needs.
@@ -490,7 +487,7 @@
   .stu__roll {
     font-size: 12.5px;
     font-weight: 600;
-    letter-spacing: 0.04em;
+    letter-spacing: normal;
     color: var(--ui-muted);
     font-variant-numeric: tabular-nums;
   }
@@ -648,8 +645,7 @@
     border-radius: 6px;
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--ui-tint-label);
   }
 
@@ -786,8 +782,7 @@
       content: attr(data-label);
       font-size: $fs-xs;
       font-weight: 700;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
+      letter-spacing: normal;
       // --ui-tint-label, not --ui-faint: below this breakpoint this pseudo
       // stops being chrome and becomes the only thing naming the row, and
       // faint measures 2.59:1 on the white panel it sits on. tint-label is

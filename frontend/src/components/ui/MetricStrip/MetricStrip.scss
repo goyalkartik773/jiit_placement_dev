@@ -10,7 +10,7 @@
 // keep in sync with the breakpoints.
 //
 // COLOURS — tokens only: `--ui-border` (outer outline), `--ui-border-soft`
-// (the divider showing through the gap), `--ui-radius-card`, `$shadow-xs`.
+// (the divider showing through the gap), `$radius-lg`, `$shadow-xs`.
 // The cells bring their own `--ui-tint-*-bg` fills.
 //
 // The column count intentionally mirrors `.ui-stat-card-row` — the Dashboard
@@ -29,7 +29,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   background: var(--ui-border-soft);
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-card);
+  border-radius: $radius-lg;
   overflow: hidden;
   box-shadow: $shadow-xs;
 

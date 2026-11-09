@@ -52,8 +52,7 @@
   &__label {
     font-size: $fs-tag; // 9.5px
     font-weight: $fw-semibold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     color: var(--faint);
   }
 

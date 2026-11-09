@@ -66,8 +66,7 @@
   &__type {
     font-size: 9px;
     font-weight: $fw-bold;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
+    letter-spacing: normal;
   }
 
   &__body {

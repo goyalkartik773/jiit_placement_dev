@@ -23,8 +23,7 @@
   margin: 0 0 4px;
   font-size: $fs-2xs;
   font-weight: $fw-bold;
-  text-transform: uppercase;
-  letter-spacing: $tracking-caps;
+  letter-spacing: normal;
   // --ui-muted (4.9:1), not --ui-faint (2.6:1): this names the section.
   color: var(--ui-muted);
 }

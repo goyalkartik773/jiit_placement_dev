@@ -44,8 +44,7 @@
   &__label {
     font-size: 10.5px;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     color: $text-muted;
     overflow: hidden;
     text-overflow: ellipsis;

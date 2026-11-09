@@ -174,7 +174,7 @@
     display: block;
     height: 12px;
     background: var(--ui-track);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     overflow: hidden;
   }
 
@@ -182,7 +182,7 @@
     display: block;
     height: 100%;
     background: var(--ui-accent);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
   }
 
   &__value {

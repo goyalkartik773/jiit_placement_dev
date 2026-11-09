@@ -3,7 +3,7 @@ import { Button } from '../../common/Button/Button';
 import { Icon } from '../../common/Icon/Icon';
 import { useToast } from '../../common/Toast/Toast';
 import { formatDuration } from '../../../utils/adminScripts';
-import { formatDateTime, formatRelative } from '../../../utils/format';
+import { formatDateTime, formatRelative, sentenceCase } from '../../../utils/format';
 import { clockTime, logLineToText, severityTone, stateTone, WORKER_ICON } from './workerView';
 import type { ViewTone } from './workerView';
 import type { WorkerStreamPhase } from '../../../services/adminService';
@@ -38,11 +38,13 @@ const SEVERITY_WORD: Record<SeverityFilter, string> = {
   ERROR: 'Error',
 };
 
+// Sentence case to match CONN_FOOTER directly below and to keep every small
+// status label off tracked caps (Floor 67).
 const CONN_LABEL: Record<WorkerStreamPhase, string> = {
-  connecting: 'CONNECTING',
-  live: 'LIVE',
-  reconnecting: 'RECONNECTING',
-  offline: 'OFFLINE',
+  connecting: 'Connecting',
+  live: 'Live',
+  reconnecting: 'Reconnecting',
+  offline: 'Offline',
 };
 
 const CONN_FOOTER: Record<WorkerStreamPhase, string> = {
@@ -213,7 +215,7 @@ export function WorkerConsole({
             title={detail ?? undefined}
           >
             <span className="wconsole__dot" aria-hidden="true" />
-            {paused ? 'PAUSED' : CONN_LABEL[phase]}
+            {paused ? 'Paused' : CONN_LABEL[phase]}
           </span>
         </div>
 
@@ -221,7 +223,7 @@ export function WorkerConsole({
           <Icon name={WORKER_ICON[worker as keyof typeof WORKER_ICON] ?? 'terminal'} size={14} />
           <span className="wconsole__svc-name">{displayName}</span>
           <span className={`wconsole__svc-state wconsole__svc-state--${serviceTone}`}>
-            {state.toUpperCase()}
+            {sentenceCase(state)}
           </span>
         </div>
 

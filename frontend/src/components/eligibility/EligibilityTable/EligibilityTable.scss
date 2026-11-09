@@ -23,7 +23,7 @@
     min-height: 36px;
     padding: 0 13px;
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     background: var(--ui-panel);
     color: var(--ui-muted);
     font-family: var(--ui-font);
@@ -52,7 +52,7 @@
   &__count {
     min-width: 22px;
     padding: 1px 7px;
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     background: var(--ui-pill);
     color: var(--ui-tint-label); // 4.93:1 on --ui-pill (muted: 4.36)
     font-size: 12px;
@@ -66,7 +66,7 @@
   // pinned white-text fill in both themes (TabBar makes the same call).
   &__tab.is-active &__count {
     background: var(--ui-accent-solid);
-    color: #ffffff;
+    color: $on-fill;
   }
 }
 
@@ -98,8 +98,7 @@
     color: var(--ui-muted);
     font-size: 11.5px;
     font-weight: 750;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     white-space: nowrap;
     z-index: 1;
     box-shadow: inset 0 -1px 0 var(--ui-border);
@@ -109,7 +108,7 @@
     transition: background $transition-fast;
 
     &:hover {
-      background: var(--ui-quiet, #fafbfc);
+      background: var(--ui-quiet);
     }
 
     &:last-child th,

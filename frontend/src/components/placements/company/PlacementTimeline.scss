@@ -15,7 +15,7 @@
   height: 34px;
   background: var(--ui-panel);
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-field);
+  border-radius: $radius-field;
   color: var(--ui-muted);
   transition: border-color $transition-fast, background $transition-fast;
 

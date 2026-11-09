@@ -25,8 +25,7 @@
     font-family: var(--font-mono);
     font-size: $fs-foot; // 10.5px
     font-weight: $fw-semibold;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--muted);
   }
 
@@ -202,7 +201,6 @@
     font-size: $fs-body-sm; // 14px
     font-weight: $fw-semibold;
     letter-spacing: $tracking-wide;
-    text-transform: uppercase;
     color: var(--ink);
 
     button {
@@ -309,8 +307,7 @@
     font-family: var(--font-mono);
     font-size: $fs-tag; // 9.5px
     font-weight: $fw-medium;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--faint);
   }
 }
@@ -326,7 +323,6 @@
   font-size: $fs-tag;
   font-weight: $fw-semibold;
   letter-spacing: $tracking-wide;
-  text-transform: uppercase;
   white-space: nowrap;
   background: $surface-muted;
   color: $text-secondary;
@@ -370,7 +366,7 @@
     width: 13px;
     height: 13px;
     border-radius: $radius-pill;
-    background: #fff;
+    background: $on-fill;
     box-shadow: $shadow-xs;
     transition: transform 150ms ease;
   }
@@ -461,7 +457,7 @@
     font-family: var(--font-mono);
     font-size: $fs-tag;
     font-weight: $fw-semibold;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     color: var(--muted);
     flex-shrink: 0;
   }
@@ -505,8 +501,7 @@
     font-family: var(--font-mono);
     font-size: $fs-tag;
     font-weight: $fw-medium;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--faint);
     margin-bottom: 3px;
   }
@@ -541,7 +536,7 @@
 
   &__head {
     padding: $space-3 $space-4;
-    background: #12182a;
+    background: var(--term-head);
     border-bottom: 1px solid var(--term-line);
   }
 
@@ -556,9 +551,8 @@
     font-family: var(--font-mono);
     font-size: $fs-foot;
     font-weight: $fw-semibold;
-    letter-spacing: $tracking-caps;
-    text-transform: uppercase;
-    color: #8b94ab;
+    letter-spacing: normal;
+    color: var(--term-label);
   }
 
   &__conn {
@@ -569,9 +563,9 @@
     font-size: $fs-label;
     font-weight: $fw-semibold;
     letter-spacing: $tracking-wide;
-    color: #8b94ab;
+    color: var(--term-label);
 
-    &--live { color: #55d48a; }
+    &--live { color: var(--term-ok); }
     &--connecting, &--reconnecting { color: $term-warn; }
     &--offline { color: $term-error; }
   }
@@ -589,15 +583,14 @@
     align-items: center;
     gap: $space-2;
     margin-top: $space-2;
-    color: #8b94ab;
+    color: var(--term-label);
   }
 
   &__svc-name {
     font-size: $fs-body-sm;
     font-weight: $fw-semibold;
     letter-spacing: $tracking-wide;
-    text-transform: uppercase;
-    color: #e6eaf2;
+    color: var(--term-strong);
   }
 
   &__svc-state {
@@ -607,13 +600,13 @@
     letter-spacing: $tracking-wide;
     padding: 2px 6px;
     border-radius: $radius-xs;
-    background: #1b2135;
-    color: #8b94ab;
+    background: var(--term-chip);
+    color: var(--term-label);
 
-    &--ok { background: rgba(85, 212, 138, 0.14); color: #55d48a; }
-    &--info { background: rgba(157, 184, 255, 0.14); color: $term-cmd; }
-    &--warn { background: rgba(230, 180, 92, 0.14); color: $term-warn; }
-    &--bad { background: rgba(255, 138, 128, 0.14); color: $term-error; }
+    &--ok { background: var(--term-ok-soft); color: var(--term-ok); }
+    &--info { background: var(--term-info-soft); color: $term-cmd; }
+    &--warn { background: var(--term-warn-soft); color: $term-warn; }
+    &--bad { background: var(--term-error-soft); color: $term-error; }
   }
 
   // Run context — which run this window is describing, and why it is quiet.
@@ -628,7 +621,7 @@
     line-height: 1.5;
   }
 
-  &__ctx-run { color: #7d869b; }
+  &__ctx-run { color: var(--term-dim); }
 
   &__ctx-idle { color: $term-warn; }
 
@@ -637,7 +630,7 @@
     align-items: center;
     gap: $space-3;
     padding: $space-2 $space-3;
-    background: #0d1220;
+    background: var(--term-tools);
     border-bottom: 1px solid var(--term-line);
     flex-wrap: wrap;
   }
@@ -651,10 +644,10 @@
     max-width: 320px;
     padding: 0 $space-2;
     height: 30px;
-    background: #0a0e1a;
+    background: var(--term-inset);
     border: 1px solid var(--term-line);
     border-radius: $radius-sm;
-    color: #6f788c;
+    color: $term-muted;
 
     &:focus-within { border-color: $term-cmd; }
 
@@ -664,9 +657,9 @@
       background: none;
       border: 0;
       outline: none;
-      color: #dbe1ee;
+      color: var(--term-input);
       font-size: $fs-body-compact;
-      &::placeholder { color: #616a80; }
+      &::placeholder { color: var(--term-placeholder); }
       &::-webkit-search-cancel-button { display: none; }
     }
 
@@ -674,10 +667,10 @@
       display: inline-flex;
       background: none;
       border: 0;
-      color: #6f788c;
+      color: $term-muted;
       cursor: pointer;
       padding: 2px;
-      &:hover { color: #dbe1ee; }
+      &:hover { color: var(--term-input); }
     }
   }
 
@@ -685,7 +678,7 @@
     display: inline-flex;
     gap: 2px;
     padding: 2px;
-    background: #0a0e1a;
+    background: var(--term-inset);
     border: 1px solid var(--term-line);
     border-radius: $radius-sm;
   }
@@ -700,14 +693,14 @@
     border-radius: $radius-xs;
     font-size: $fs-label;
     font-weight: $fw-medium;
-    color: #6f788c;
+    color: $term-muted;
     cursor: pointer;
     transition: background 120ms ease, color 120ms ease;
 
-    &:hover { color: #b9c1d4; }
+    &:hover { color: var(--term-hover); }
 
     &.is-on {
-      background: #1b2740;
+      background: var(--term-on);
       color: $term-cmd;
     }
   }
@@ -715,7 +708,7 @@
   &__count {
     font-family: var(--font-mono);
     font-size: $fs-label;
-    color: #6f788c;
+    color: $term-muted;
     white-space: nowrap;
   }
 
@@ -731,11 +724,11 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: #2f3852 transparent;
+    scrollbar-color: var(--term-scroll) transparent;
 
     &::-webkit-scrollbar { width: 10px; }
     &::-webkit-scrollbar-thumb {
-      background: #2f3852;
+      background: var(--term-scroll);
       border-radius: $radius-pill;
       border: 3px solid var(--term-bg);
     }
@@ -749,13 +742,13 @@
   &__empty-title {
     font-size: $fs-body-sm;
     font-weight: $fw-semibold;
-    color: #c3cbdc;
+    color: var(--term-title);
   }
   &__empty-body {
     margin-top: $space-2;
     font-size: $fs-body-compact;
     line-height: 1.6;
-    color: #7d869b;
+    color: var(--term-dim);
     max-width: 46ch;
     margin-left: auto;
     margin-right: auto;
@@ -768,18 +761,18 @@
     grid-template-areas: 'time sev event' 'msg msg msg';
     gap: 3px $space-3;
     padding: 7px $space-4;
-    border-bottom: 1px solid rgba(42, 49, 66, 0.55);
+    border-bottom: 1px solid var(--term-rule);
 
     &:last-child { border-bottom: 0; }
 
-    &:hover { background: rgba(255, 255, 255, 0.025); }
+    &:hover { background: var(--term-wash); }
   }
 
   &__time {
     grid-area: time;
     font-family: var(--font-mono);
     font-size: 11.5px;
-    color: #6f788c;
+    color: $term-muted;
     font-variant-numeric: tabular-nums;
   }
 
@@ -796,7 +789,7 @@
     grid-area: event;
     font-family: var(--font-mono);
     font-size: 11px;
-    color: #5f6879;
+    color: var(--term-event);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -806,21 +799,21 @@
     grid-area: msg;
     font-size: 12.5px;
     line-height: 1.55;
-    color: #d7dded;
+    color: var(--term-msg);
     overflow-wrap: anywhere;
   }
 
   &__row--error {
     .wconsole__sev { color: $term-error; }
-    .wconsole__msg { color: #ffb4ab; }
+    .wconsole__msg { color: var(--term-error-text); }
   }
   &__row--warn {
     .wconsole__sev { color: $term-warn; }
-    .wconsole__msg { color: #f0d3a4; }
+    .wconsole__msg { color: var(--term-warn-text); }
   }
   &__row--dim {
-    .wconsole__sev { color: #6f788c; }
-    .wconsole__msg { color: #97a0b4; }
+    .wconsole__sev { color: $term-muted; }
+    .wconsole__msg { color: var(--term-sev); }
   }
 
   &__foot {
@@ -828,7 +821,7 @@
     align-items: center;
     gap: $space-3;
     padding: $space-2 $space-3;
-    background: #12182a;
+    background: var(--term-head);
     border-top: 1px solid var(--term-line);
     flex-wrap: wrap;
   }
@@ -838,43 +831,43 @@
     align-items: center;
     gap: $space-2;
     font-size: $fs-label;
-    color: #7d869b;
+    color: var(--term-dim);
     white-space: nowrap;
 
-    &--live { color: #55d48a; }
+    &--live { color: var(--term-ok); }
     &--connecting, &--reconnecting { color: $term-warn; }
     &--offline { color: $term-error; }
   }
 
   &__ago {
-    color: #6f788c;
+    color: $term-muted;
   }
 
   &__notice {
     font-size: $fs-label;
-    color: #7d869b;
+    color: var(--term-dim);
     min-width: 0;
   }
 
   // Restate the shared (light-theme) buttons for the dark surface.
   .wconsole__tools .btn,
   .wconsole__foot .btn {
-    color: #9aa4bb;
+    color: var(--term-btn);
     border-color: transparent;
 
     &:hover:not(:disabled) {
-      background: #1b2135;
-      color: #e6eaf2;
+      background: var(--term-chip);
+      color: var(--term-strong);
       border-color: transparent;
     }
 
     &.btn--soft {
-      background: #1b2740;
+      background: var(--term-on);
       color: $term-cmd;
-      &:hover:not(:disabled) { background: #22304f; color: $term-cmd; }
+      &:hover:not(:disabled) { background: var(--term-btn-hover); color: $term-cmd; }
     }
 
-    &:disabled { color: #4e576b; }
+    &:disabled { color: var(--term-disabled); }
   }
 }
 

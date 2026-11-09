@@ -132,7 +132,7 @@
     z-index: 35;
     border: 0;
     padding: 0;
-    background: rgba(17, 20, 28, 0.42);
+    background: var(--scrim-drawer);
     cursor: pointer;
     overscroll-behavior: contain;
     animation: client-scrim-in 160ms ease;

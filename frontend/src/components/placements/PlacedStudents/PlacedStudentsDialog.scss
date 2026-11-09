@@ -26,7 +26,7 @@
 // RULES CARRIED OVER FROM the deleted PlacedStudents.scss:
 //   1. `overflow-wrap` never `anywhere` on a label — names and roles break
 //      at spaces only, so "Specialist Programmer" is not shredded.
-//   2. A single Plus Jakarta Sans ramp. No monospace: identifiers are set in
+//   2. A single Hanken Grotesk ramp. No monospace: identifiers are set in
 //      `tabular-nums` instead, which aligns them without a second family.
 //   3. The selected row is marked by BOTH a tint and an inset bar, so the
 //      link between row and pane is never carried by colour alone.
@@ -46,7 +46,7 @@
     height: 100%;
     padding: 0;
     border: 0;
-    background: rgba(15, 23, 42, 0.46);
+    background: var(--scrim);
     cursor: default;
   }
 
@@ -101,8 +101,7 @@
     margin: 0;
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--ui-muted);
   }
 
@@ -156,7 +155,7 @@
     gap: 5px;
     padding: 6px 12px;
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     background: var(--ui-bg);
     font-size: 12.5px;
     color: var(--ui-muted);
@@ -176,7 +175,7 @@
     height: 34px;
     padding: 0;
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     background: var(--ui-panel);
     color: var(--ui-muted);
     cursor: pointer;
@@ -235,8 +234,8 @@
     gap: $space-2;
     margin: $space-4;
     padding: $space-2-5 $space-3;
-    border: 1px solid rgba(213, 72, 75, 0.28);
-    border-radius: var(--ui-radius-field);
+    border: 1px solid var(--error-halo);
+    border-radius: $radius-field;
     background: var(--ui-red-soft);
     color: var(--ui-red);
     font-size: 13px;
@@ -272,9 +271,8 @@
       color: var(--ui-muted);
       font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: normal;
       text-align: left;
-      text-transform: uppercase;
       white-space: nowrap;
     }
 
@@ -428,7 +426,7 @@
     max-width: 100%;
     padding: 3px 10px;
     border: 1px solid transparent;
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     font-size: 12px;
     font-weight: 700;
     line-height: 1.45;
@@ -486,7 +484,7 @@
       min-width: 132px;
       padding: 7px 30px 7px 11px;
       border: 1px solid var(--ui-border);
-      border-radius: var(--ui-radius-field);
+      border-radius: $radius-field;
       background: var(--ui-panel);
       color: var(--ui-ink);
       font-family: var(--ui-font);
@@ -513,7 +511,7 @@
     gap: 5px;
     padding: 7px 11px;
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-field);
+    border-radius: $radius-field;
     background: transparent;
     color: var(--ui-muted);
     font-family: var(--ui-font);
@@ -578,7 +576,7 @@
     align-self: flex-start;
     padding: 6px 12px 6px 9px;
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-pill);
+    border-radius: $radius-pill;
     background: var(--ui-panel);
     color: var(--ui-ink);
     font-family: var(--ui-font);
@@ -619,8 +617,7 @@
     margin: 0;
     font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--ui-muted);
   }
 
@@ -681,8 +678,7 @@
     margin: 0;
     font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--ui-muted);
   }
 
@@ -718,8 +714,7 @@
     margin: 0;
     font-size: 11.5px;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--ui-muted);
 
     > svg {

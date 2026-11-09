@@ -67,8 +67,7 @@ body.is-nav-locked {
   &__eyebrow {
     font-size: $fs-2xs;
     font-weight: $fw-bold;
-    text-transform: uppercase;
-    letter-spacing: $tracking-caps;
+    letter-spacing: normal;
     color: $primary;
   }
 

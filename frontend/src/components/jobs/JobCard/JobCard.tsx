@@ -113,7 +113,7 @@ function JobCardComponent({ job }: JobCardProps) {
               className={`job-card__deadline-badge job-card__deadline-badge--${deadlineState}`}
               title={job.deadline ? `Apply by ${formatDate(job.deadline)}` : undefined}
             >
-              {deadlineState === 'open' ? 'OPEN' : deadlineState === 'closing' ? 'CLOSING SOON' : 'CLOSED'}
+              {deadlineState === 'open' ? 'Open' : deadlineState === 'closing' ? 'Closing soon' : 'Closed'}
             </span>
           ) : null}
           {documentCount > 0 ? (

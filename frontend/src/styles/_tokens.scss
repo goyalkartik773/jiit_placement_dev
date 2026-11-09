@@ -118,8 +118,126 @@
   --term-line: #2a3142;
   --term-text: #b9f2c4;
 
+  // Console ink — text steps inside the terminal. Theme-invariant like the
+  // three above: the console is dark in both modes, so unlike the rest of the
+  // palette these are declared once here and never re-stated per theme.
+  --term-strong: #e6eaf2; // primary console text
+  --term-input: #dbe1ee; // input text + resting control text
+  --term-msg: #d7dded; // log message body
+  --term-title: #c3cbdc; // empty-state headline
+  --term-hover: #b9c1d4; // hovered control text
+  --term-btn: #9aa4bb; // footer button label
+  --term-sev: #97a0b4; // message severity column
+  --term-label: #8b94ab; // section + field labels
+  --term-dim: #7d869b; // secondary copy
+  --term-ok: #55d48a; // LIVE / OK status text
+  --term-event: #5f6879; // event kind
+  --term-placeholder: #616a80; // input placeholder
+  --term-disabled: #4e576b; // disabled control text
+  --term-warn-text: #f0d3a4; // warning message text
+  --term-error-text: #ffb4ab; // error message text
+
+  // Console surfaces — header, wells, chips and rules.
+  --term-head: #12182a; // header / footer strip
+  --term-tools: #0d1220; // tool row
+  --term-inset: #0a0e1a; // search + level filter wells
+  --term-chip: #1b2135; // state pill + resting button
+  --term-on: #1b2740; // selected / soft-button fill
+  --term-btn-hover: #22304f; // hovered button fill
+  --term-scroll: #2f3852; // scrollbar thumb
+  --term-rule: rgba(42, 49, 66, 0.55); // row divider
+  --term-wash: rgba(255, 255, 255, 0.025); // hovered row wash
+
+  // Console status chip fills (status colour at 14% over the console).
+  --term-ok-soft: rgba(85, 212, 138, 0.14);
+  --term-info-soft: rgba(157, 184, 255, 0.14);
+  --term-warn-soft: rgba(230, 180, 92, 0.14);
+  --term-error-soft: rgba(255, 138, 128, 0.14);
+
+  // ----- Admin shell chrome (top bar + API readout only) -----
+  // The admin bar is deliberately dark in BOTH themes — "reads like a console,
+  // not the friendly student dashboard" — while the shell body below it is the
+  // themed `--bg`. These therefore go with the terminal block, not the palette.
+  --admin-bar: #12151c; // sticky bar background
+  --admin-bar-rule: #232833; // bar bottom border
+  --admin-bar-ink: #e6e9ef; // bar text
+  --admin-slash: #59617a; // brand separator
+  --admin-dim: #8f9ab5; // "console" label
+  --admin-nav: #97a1bb; // nav link + API readout text
+  --admin-hover: #1b202b; // hovered / active nav fill
+  --admin-edge: #2b3242; // nav + API border
+  --admin-api: #171b24; // API readout pill fill
+  --admin-dot: #3fbf8f; // live API pulse
+
+  // ----- Scrim + shadow ink -----
+  // Only the COLOUR of a backdrop or a shadow is tokenised here; every offset,
+  // blur and spread stays with its own rule, so nothing about a shadow's shape
+  // changes. Values are named by alpha because the app previously spelled the
+  // same ink as `rgba(0 0 0 / 0.12)` in one file and `rgba(0, 0, 0, 0.12)` in
+  // another — those now resolve to one token and can never drift apart.
+  --scrim: rgba(15, 23, 42, 0.46); // dialog backdrop
+  --scrim-soft: rgba(15, 23, 42, 0.4); // chat backdrop
+  --scrim-strong: rgba(15, 23, 42, 0.55); // stacked dialog backdrop
+  --scrim-drawer: rgba(17, 20, 28, 0.42); // toolbar + shell drawer
+
+  --shadow-03: rgba(0, 0, 0, 0.03);
+  --shadow-06: rgba(0, 0, 0, 0.06);
+  --shadow-07: rgba(0, 0, 0, 0.07);
+  --shadow-08: rgba(0, 0, 0, 0.08);
+  --shadow-10: rgba(0, 0, 0, 0.1);
+  --shadow-12: rgba(0, 0, 0, 0.12);
+  --shadow-14: rgba(0, 0, 0, 0.14);
+  --shadow-20: rgba(0, 0, 0, 0.2);
+  --shadow-22: rgba(0, 0, 0, 0.22);
+  --shadow-28: rgba(0, 0, 0, 0.28);
+  --shadow-45: rgba(0, 0, 0, 0.45);
+  --shadow-cool-06: rgba(16, 24, 40, 0.06);
+  --shadow-cool-10: rgba(16, 24, 40, 0.1);
+  --shadow-cool-16: rgba(16, 24, 40, 0.16);
+  --shadow-navy-22: rgba(17, 20, 28, 0.22);
+
+  // Derived halos. These carry NO literal colour: they mix down from an
+  // existing token, so they hold their strength while following the theme.
+  --focus-halo: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+  --error-halo: color-mix(in srgb, var(--ui-red) 28%, transparent);
+
+  // ----- Live pulse -----
+  // Deliberately NOT the category `--green`: a status dot has to read as "on"
+  // from across a card, so it is one constant green in both themes.
+  --live: #22c55e;
+
+  // ----- "Prior offer" badge (CompanyCard) -----
+  // The one component that keeps a two-skin palette. Both skins live HERE, in
+  // the token block, instead of a [data-theme] rule inside the component — so
+  // the component states its colours exactly once.
+  --prior-ink: #7a4a0d;
+  --prior-fill: linear-gradient(135deg, #f9e7c2 0%, #efd09a 48%, #f6e0bb 100%);
+  --prior-edge: rgba(154, 95, 22, 0.42);
+  --prior-lift: rgba(154, 95, 22, 0.2);
+  --prior-glint: rgba(255, 255, 255, 0.65);
+  --prior-sheen: rgba(255, 255, 255, 0.8);
+  --prior-icon: #9a5f16;
+  // Hover/focus lift and inset are deliberately shared by BOTH themes: the
+  // hover rule outranks the theme override in the cascade, so these have
+  // always applied unchanged in dark mode. Declaring them once preserves that.
+  --prior-lift-hover: rgba(154, 95, 22, 0.3);
+  --prior-glint-hover: rgba(255, 255, 255, 0.65);
+
+  // ----- Dashboard hero + its live rail -----
+  --dash-hero: #080d19;
+  --dash-eyebrow: #8fa8ff;
+  --dash-accent: #5b7cff;
+  --dash-sub: #aab4c8;
+  --dash-live-label: #cbd5e1;
+  --dash-live-sub: #8b95a9;
+
+  // ----- Fixed accents with no slot in the main palette -----
+  --season-arrow: #d9a441; // gold arrow in the season-switch overlay
+  --ui-border-hover: #d3d7de; // card hover border
+  --black: #000000; // the darkening end of a color-mix, never a fill
+
   // ----- Type -----
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+  --font-sans: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, 'Liberation Mono', Menlo, monospace;
 
@@ -218,13 +336,24 @@
   --shadow-ring: rgba(255, 255, 255, 0.06);
   --shadow-ring-hover: rgba(255, 255, 255, 0.1);
 
-  // ----- Terminal (unchanged — a console is dark in both themes) -----
+  // ----- Terminal (unchanged - a console is dark in both themes) -----
   --term-bg: #0f1420;
   --term-line: #2a3142;
   --term-text: #b9f2c4;
 
+  // ----- "Prior offer" badge - the dark skin (light values at :root) -----
+  --prior-ink: #f5d199;
+  --prior-fill: linear-gradient(135deg, #35270f 0%, #241a0b 55%, #35270f 100%);
+  --prior-edge: rgba(224, 164, 88, 0.48);
+  --prior-lift: rgba(0, 0, 0, 0.45);
+  --prior-glint: rgba(255, 255, 255, 0.05);
+  --prior-sheen: rgba(240, 196, 131, 0.28);
+  --prior-icon: #e0a458;
+  // --prior-lift-hover / --prior-glint-hover are intentionally NOT restated:
+  // the hover rule outranks this block, so dark has always used the light pair.
+
   // ----- Type (unchanged) -----
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+  --font-sans: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, 'Liberation Mono', Menlo, monospace;
 
