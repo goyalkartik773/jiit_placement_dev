@@ -217,7 +217,25 @@ if [ "$Caddyfile_before" != "$Caddyfile_after" ]; then
   health / 200 || die "proxy did not come back after a Caddyfile change"
 fi
 
-# ---- 10. record what is live (these files are git-ignored) ----------------
+# ---- 10. housekeeping: reclaim disk space (never fails the deploy) --------
+# Every deploy pulls two new images and leaves the previous tags behind. On
+# 2026-11-10 they filled the 19 GB root volume to 100% and PostgreSQL stopped
+# accepting connections (57P03), so reclaiming space is part of a deploy now
+# instead of a manual chore nobody remembers.
+#
+# Scope: `docker image prune` NEVER touches an image a container is running,
+# and 168h (7 days) keeps the previous production-<sha> around far longer than
+# anyone would use it for a rollback. Volumes — pgdata above all — are not
+# images and are never touched by prune.
+log "prune: images unused for 7 days"
+docker image prune -a -f --filter "until=168h" 2>&1 | sed 's/^/    /' || log "prune skipped (not fatal)"
+log "disk: $(df -h / | awk 'NR==2 {print $3 " used, " $4 " free (" $5 ")"}')"
+_disk_pct="$(df -P / | awk 'NR==2 {gsub(/%/, "", $5); print $5}')"
+if [ "${_disk_pct:-0}" -ge 90 ]; then
+  log "WARNING: root filesystem is ${_disk_pct}% full — resize the EBS volume (docs/DEPLOYMENT.md)"
+fi
+
+# ---- 11. record what is live (these files are git-ignored) ----------------
 printf '%s\n' "$SHA" > .deployed-sha
 date -u +%Y-%m-%dT%H:%M:%SZ > .deployed-at
 {
