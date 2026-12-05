@@ -2,107 +2,81 @@
 @use '../../../styles/mixins' as *;
 
 // ============================================================================
-// Chat widget — floating launcher + the centered "Placement Assistant (under
-// development)" dialog.
-//
-// The dialog is sized to FIT: it never scrolls at any width from 320px phones
-// to 4K desktops. Two responsive axes, applied in order:
-//   1. width  — stacked hero + 2-up cards below 760px, tighter still ≤420px;
-//   2. height — under 640px-tall windows everything compacts; under 500px the
-//      hero's sub-copy and art go away (the title, cards and meter carry the
-//      message); under 380px landscape phones lose the secondary card copy.
-// `overflow-y: auto` on the body is a safety net for exotic sizes, not a
-// designed state — the width/height tests in this widget keep it untriggered.
+// Chat widget — non-blocking right-side drawer (no background blur/scrim),
+// keeping the main website readable and interactive on the left.
 // ============================================================================
 
 .chat-widget {
   z-index: $z-toast + 10;
 
-  // ── Backdrop (all widths — the panel is a modal dialog) ──────────────────
-  &__backdrop {
+  &__drawer-wrap {
     position: fixed;
-    inset: 0;
-    z-index: $z-toast + 8;
-    background: var(--scrim-soft);
-    animation: chat-fade-in 0.2s ease both;
-
-    @keyframes chat-fade-in {
-      from {
-        opacity: 0;
-      }
-
-      to {
-        opacity: 1;
-      }
-    }
-  }
-
-  // ── Centering stage ──────────────────────────────────────────────────────
-  // Grid centers the panel WITHOUT a transform, so the panel's entry
-  // animation owns transform entirely. pointer-events pass through the stage
-  // to the backdrop (click-outside-to-close) and the launcher underneath.
-  &__center {
-    position: fixed;
-    inset: 0;
+    right: 16px;
+    bottom: 16px;
+    width: min(480px, calc(100vw - 24px));
+    max-height: calc(100vh - 32px);
     z-index: $z-toast + 10;
-    display: grid;
-    // one definite row = viewport height, so the panel's `max-height: 100%`
-    // resolves against the viewport instead of its own content
-    grid-template-rows: minmax(0, 1fr);
-    place-items: center;
-    padding: clamp(10px, 3vh, 26px) clamp(10px, 3vw, 26px);
+    display: flex;
+    align-items: flex-end;
     pointer-events: none;
   }
 
   &__panel {
     pointer-events: auto;
-    width: min(820px, 100%);
-    max-height: 100%;
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - 32px);
     display: flex;
     flex-direction: column;
     background: var(--ui-panel);
-    border: 1px solid var(--ui-border);
-    border-radius: 18px;
+    border: 0;
+    border-radius: 26px;
     box-shadow:
-      0 24px 70px var(--shadow-22),
-      0 6px 20px var(--shadow-10);
+      0 24px 60px -12px rgba(15, 23, 42, 0.16),
+      0 6px 20px rgba(15, 23, 42, 0.06);
     overflow: hidden;
-    animation: chat-panel-in 0.28s cubic-bezier(0.34, 1.28, 0.64, 1) both;
+    animation: chat-drawer-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 
-    @keyframes chat-panel-in {
+    @keyframes chat-drawer-in {
       from {
         opacity: 0;
-        transform: translateY(16px) scale(0.97);
+        transform: translateX(28px);
       }
-
       to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translateX(0);
       }
     }
   }
 
-  // ── Session header ───────────────────────────────────────────────────────
+  // ── Header ───────────────────────────────────────────────────────────────
   &__head {
     display: flex;
     align-items: center;
     gap: 12px;
     flex-shrink: 0;
-    padding: 16px 18px 0;
+    padding: 18px 20px 14px;
   }
 
-  &__avatar {
-    @include flex-center;
+  &__brand-logo {
     flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
-    background: var(--ui-accent-soft);
-    color: var(--ui-accent-solid);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 0;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+    padding: 3px;
+  }
 
-    svg {
-      display: block;
-    }
+  &__head-divider {
+    width: 1px;
+    height: 40px;
+    background: var(--ui-border);
+    flex-shrink: 0;
   }
 
   &__head-meta {
@@ -111,332 +85,653 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 5px;
+    gap: 3px;
   }
 
   &__head-title {
     font-size: 16.5px;
     font-weight: 700;
     line-height: 1.2;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     color: var(--ui-ink);
   }
 
-  // Checked pair — bright amber on a faint amber wash in BOTH themes, so the
-  // status line keeps AA on white and doesn't glow pale on the dark panel.
   &__badge {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     padding: 2px 9px;
-    border: 1px solid color-mix(in srgb, var(--ui-tint-amber-ink) 45%, transparent);
     border-radius: 999px;
-    background: var(--ui-tint-amber-bg);
-    color: var(--ui-tint-amber-ink);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1.7;
-    letter-spacing: normal;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
     white-space: nowrap;
+
+    &--online {
+      border: 1px solid #bbf7d0;
+      background: #ecfdf5;
+      color: #15803d;
+    }
+
+    &--offline {
+      border: 1px solid color-mix(in srgb, var(--ui-tint-amber-ink) 45%, transparent);
+      background: var(--ui-tint-amber-bg);
+      color: var(--ui-tint-amber-ink);
+    }
   }
 
   &__badge-dot {
     flex-shrink: 0;
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: currentColor;
+    background: #16a34a;
+
+    .chat-widget__badge--offline & {
+      background: currentColor;
+    }
+  }
+
+  &__head-sub {
+    font-size: 12.5px;
+    color: var(--ui-muted);
+    line-height: 1.3;
+  }
+
+  &__head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+
+  &__head-action-sep {
+    width: 1px;
+    height: 22px;
+    background: var(--ui-border);
+    flex-shrink: 0;
   }
 
   &__close {
     @include flex-center;
     flex-shrink: 0;
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     border: 1px solid var(--ui-border);
     border-radius: 10px;
     background: var(--ui-panel);
     color: var(--ui-muted);
     cursor: pointer;
-    transition:
-      background 0.15s ease,
-      color 0.15s ease;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
       background: var(--ui-pill);
       color: var(--ui-ink);
     }
 
+    &--circle {
+      border-radius: 50%;
+      border: 0;
+      background: #f8fafc;
+      color: #1e293b;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+    }
+
+    &--plain {
+      border-color: transparent;
+      background: transparent;
+      color: var(--ui-ink);
+    }
+
     @include focus-ring;
   }
 
-  // ── Body ─────────────────────────────────────────────────────────────────
-  // The only scrolling surface, and only as a safety net at exotic heights.
-  &__body {
+  // ── Live Body ────────────────────────────────────────────────────────────
+  &__body--live {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__messages {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+    padding: 6px 20px 14px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 18px;
+    gap: 12px;
     scrollbar-width: thin;
     scrollbar-color: var(--ui-border) transparent;
 
-    &::-webkit-scrollbar {
-      width: 6px;
-    }
-
+    &::-webkit-scrollbar { width: 6px; }
     &::-webkit-scrollbar-thumb {
       background: var(--ui-border);
       border-radius: 999px;
     }
-
-    &::-webkit-scrollbar-track {
-      background: transparent;
-    }
+    &::-webkit-scrollbar-track { background: transparent; }
   }
 
-  // ── Hero: copy left, speech-bubble illustration right ────────────────────
-  &__hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  // ── Welcome Hero Banner Card ─────────────────────────────────────────────
+  &__hero-card {
+    position: relative;
+    display: flex;
     align-items: center;
-    gap: 24px;
+    min-height: 174px;
+    padding: 24px 24px 22px;
+    border-radius: 22px;
+    border: 0;
+    background: linear-gradient(135deg, #f7faff 0%, #eaf2ff 55%, #d6e6ff 100%);
+    box-shadow: 0 6px 22px -8px rgba(37, 99, 235, 0.12);
+    overflow: hidden;
   }
 
-  &__hero-text {
+  &__hero-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right center;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  &__hero-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 66%;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
 
   &__hero-title {
     margin: 0;
-    font-size: 27px;
-    font-weight: 800;
-    line-height: 1.2;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
     letter-spacing: -0.02em;
-    color: var(--ui-ink);
-  }
-
-  &__hero-title-accent {
-    display: block;
-    color: var(--ui-accent);
+    color: #0f172a;
+    white-space: nowrap;
   }
 
   &__hero-sub {
     margin: 0;
-    max-width: 52ch;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--ui-muted);
-  }
-
-  &__hero-art {
-    width: 220px;
-    height: 150px;
-    flex-shrink: 0;
-
-    svg {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-  }
-
-  // ── Capability cards ─────────────────────────────────────────────────────
-  &__features {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  &__feature {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    min-width: 0;
-    padding: 12px;
-    border: 1px solid var(--ui-border);
-    border-radius: 12px;
-    background: var(--ui-panel);
-  }
-
-  &__feature-icon {
-    @include flex-center;
-    flex-shrink: 0;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-
-    svg {
-      display: block;
-    }
-
-    &--accent {
-      background: var(--ui-tint-accent-bg);
-      color: var(--ui-tint-accent-ink);
-    }
-
-    &--green {
-      background: var(--ui-tint-green-bg);
-      color: var(--ui-tint-green-ink);
-    }
-
-    &--violet {
-      background: var(--ui-tint-violet-bg);
-      color: var(--ui-tint-violet-ink);
-    }
-
-    &--amber {
-      background: var(--ui-tint-amber-bg);
-      color: var(--ui-tint-amber-ink);
-    }
-  }
-
-  &__feature-text {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  &__feature-title {
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.3;
-    color: var(--ui-ink);
-  }
-
-  &__feature-desc {
-    font-size: 11.5px;
+    font-size: 12.5px;
     line-height: 1.45;
-    color: var(--ui-muted);
+    color: #334155;
   }
 
-  // ── Readiness meter ──────────────────────────────────────────────────────
-  // Accent wash + the tint-label ink that is measured 6.5:1+ on any tint.
-  &__progress {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) minmax(170px, 30%);
+  &__hero-pill {
+    display: inline-flex;
     align-items: center;
-    gap: 14px;
-    padding: 14px 16px;
-    border: 1px solid color-mix(in srgb, var(--ui-accent-solid) 16%, transparent);
-    border-radius: 14px;
-    background: var(--ui-accent-soft);
+    gap: 7px;
+    align-self: flex-start;
+    margin-top: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 0;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #1e293b;
+    white-space: nowrap;
   }
 
-  &__progress-icon {
-    @include flex-center;
+  &__hero-pill-icon {
+    flex-shrink: 0;
+    display: block;
+  }
+
+  // ── 2x2 Quick-Action Cards ───────────────────────────────────────────────
+  &__suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    &--grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+  }
+
+  &__action-card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 15px 14px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--ui-panel);
+    color: var(--ui-ink);
+    cursor: pointer;
+    text-align: left;
+    box-shadow:
+      0 4px 16px -2px rgba(15, 23, 42, 0.06),
+      0 1px 4px rgba(15, 23, 42, 0.03);
+    transition:
+      transform 0.14s ease,
+      box-shadow 0.14s ease;
+
+    &::after {
+      content: '';
+      position: absolute;
+      width: 96px;
+      height: 54px;
+      pointer-events: none;
+      background-repeat: no-repeat;
+      background-size: contain;
+    }
+
+    &--blue::after {
+      left: 0;
+      bottom: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60'%3E%3Cpath d='M0 60V24c28 16 62 28 120 36H0z' fill='%2393c5fd' fill-opacity='0.45'/%3E%3Cpath d='M0 60V38c24 10 52 18 92 22H0z' fill='%2360a5fa' fill-opacity='0.35'/%3E%3C/svg%3E");
+    }
+
+    &--purple::after {
+      right: 0;
+      bottom: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60'%3E%3Cpath d='M120 60V24c-28 16-62 28-120 36h120z' fill='%23c4b5fd' fill-opacity='0.48'/%3E%3Cpath d='M120 60V38c-24 10-52 18-92 22h92z' fill='%23a78bfa' fill-opacity='0.35'/%3E%3C/svg%3E");
+    }
+
+    &--green::after {
+      left: 0;
+      bottom: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60'%3E%3Cpath d='M0 60V24c28 16 62 28 120 36H0z' fill='%236ee7b7' fill-opacity='0.45'/%3E%3Cpath d='M0 60V38c24 10 52 18 92 22H0z' fill='%2334d399' fill-opacity='0.35'/%3E%3C/svg%3E");
+    }
+
+    &--amber::after {
+      right: 0;
+      bottom: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60'%3E%3Cpath d='M120 60V24c-28 16-62 28-120 36h120z' fill='%23fde68a' fill-opacity='0.65'/%3E%3Cpath d='M120 60V38c-24 10-52 18-92 22h92z' fill='%23fcd34d' fill-opacity='0.45'/%3E%3C/svg%3E");
+    }
+
+    &:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.12);
+    }
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border: 0;
+      box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.1);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  &__action-icon {
+    position: relative;
+    z-index: 1;
     flex-shrink: 0;
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background: var(--ui-panel);
-    color: var(--ui-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 
-    svg {
-      display: block;
-    }
+    &--blue { background: #dbeafe; color: #1d4ed8; }
+    &--purple { background: #ede9fe; color: #6d28d9; }
+    &--green { background: #d1fae5; color: #059669; }
+    &--amber { background: #fef3c7; color: #d97706; }
   }
 
-  &__progress-copy {
+  &__action-text {
+    position: relative;
+    z-index: 1;
+    flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
   }
 
-  &__progress-title {
-    font-size: 15px;
+  &__action-label {
+    font-size: 13.5px;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.25;
     color: var(--ui-ink);
   }
 
-  &__progress-desc {
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--ui-tint-label);
+  &__action-sub {
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--ui-muted);
   }
 
-  &__progress-meter {
+  &__action-chevron {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__suggestion--pill,
+  &__retry {
+    border: 0;
+    background: var(--ui-panel);
+    color: var(--ui-ink);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+
+    &:hover:not(:disabled) {
+      background: var(--ui-pill);
+    }
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  // ── Messages & Tables ────────────────────────────────────────────────────
+  &__msg { display: flex; }
+  &__msg--user { justify-content: flex-end; }
+  &__msg--assistant { justify-content: flex-start; }
+
+  &__msg-bubble {
+    max-width: min(100%, 420px);
+    border: 1px solid var(--ui-border);
+    background: var(--ui-panel);
+    border-radius: 16px;
+    padding: 11px 14px;
+    box-shadow: 0 1px 2px var(--shadow-06);
+  }
+
+  &__msg--user &__msg-bubble {
+    background: #0f295c;
+    border-color: #0f295c;
+    color: #fff;
+  }
+
+  &__msg--user &__msg-text {
+    color: #fff;
+  }
+
+  &__msg-text {
+    white-space: pre-wrap;
+    line-height: 1.5;
+    font-size: 13.5px;
+    color: var(--ui-ink);
+    word-break: break-word;
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+  }
+
+  &__kind,
+  &__pill {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-bg);
+    color: var(--ui-muted);
+  }
+
+  &__kind--verified { color: var(--ui-tint-green-ink, #166534); }
+  &__kind--partial,
+  &__kind--ambiguous { color: var(--ui-tint-amber-ink, #92400e); }
+  &__kind--unsupported,
+  &__kind--unavailable { color: var(--ui-danger, #b91c1c); }
+
+  &__table-wrap {
+    margin-top: 10px;
+    max-height: 240px;
+    overflow: auto;
+    border: 1px solid var(--ui-border);
+    border-radius: 10px;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--ui-border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--ui-bg);
+      position: sticky;
+      top: 0;
+      font-weight: 600;
+    }
+  }
+
+  &__table-note,
+  &__inline-error {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--ui-muted);
+  }
+
+  &__inline-error { color: var(--ui-danger, #b91c1c); }
+
+  &__details {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--ui-muted);
+
+    summary {
+      cursor: pointer;
+      color: var(--ui-ink);
+    }
+
+    ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+  }
+
+  &__clarify { margin-top: 10px; }
+  &__clarify-title {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--ui-ink);
+  }
+
+  // ── Pill Composer + Trust Footer ─────────────────────────────────────────
+  &__footer {
+    flex-shrink: 0;
+    padding: 10px 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--ui-panel);
+  }
+
+  &__composer {
     display: flex;
     align-items: center;
     gap: 10px;
-    min-width: 0;
+    padding: 6px 6px 6px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow:
+      0 4px 18px rgba(15, 23, 42, 0.06),
+      0 1px 3px rgba(15, 23, 42, 0.04);
+    transition: box-shadow 0.15s ease;
+
+    &:focus-within {
+      box-shadow:
+        0 6px 22px rgba(15, 23, 42, 0.09),
+        0 1px 4px rgba(15, 23, 42, 0.05);
+    }
   }
 
-  &__progress-track {
+  &__composer-lead {
+    display: inline-flex;
+    align-items: center;
+    color: var(--ui-muted);
+    flex-shrink: 0;
+  }
+
+  &__input {
     flex: 1;
     min-width: 0;
-    height: 8px;
-    border-radius: 999px;
-    background: var(--ui-panel);
-    overflow: hidden;
-  }
-
-  &__progress-fill {
-    display: block;
-    height: 100%;
-    border-radius: 999px;
-    background: var(--ui-accent-solid);
-  }
-
-  &__progress-pct {
-    flex-shrink: 0;
+    resize: none;
+    border: 0;
+    background: transparent;
+    padding: 7px 0;
+    font: inherit;
     font-size: 13.5px;
-    font-weight: 700;
+    line-height: 1.4;
+    max-height: 110px;
     color: var(--ui-ink);
+
+    &::placeholder {
+      color: var(--ui-muted);
+    }
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      box-shadow: none;
+    }
   }
 
-  // ── Launcher FAB (unchanged visuals) ─────────────────────────────────────
+  &__send {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb 0%, #0b4ce5 100%);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: linear-gradient(135deg, #1d4ed8 0%, #093ec4 100%);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+      transform: scale(1.04);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    @include focus-ring;
+  }
+
+  &__trust-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--ui-muted);
+    text-align: center;
+
+    &::before,
+    &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--ui-border);
+      opacity: 0.7;
+    }
+
+    svg {
+      color: #0f295c;
+      flex-shrink: 0;
+    }
+  }
+
+  // ── Floating Launcher FAB ────────────────────────────────────────────────
   &__launcher {
-    @include flex-center;
     position: fixed;
     right: max(20px, calc(16px + env(safe-area-inset-right, 0px)));
     bottom: max(20px, calc(16px + env(safe-area-inset-bottom, 0px)));
-    width: 52px;
-    height: 52px;
+    width: 54px;
+    height: 54px;
     border: 0;
     border-radius: 50%;
-    background: var(--ui-accent-solid);
-    color: $on-fill;
+    background: #0f295c;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     box-shadow:
-      0 4px 14px color-mix(in srgb, var(--ui-accent-solid) 45%, transparent),
-      0 1px 3px var(--shadow-12);
-    transition:
-      transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-      box-shadow 0.22s ease;
+      0 10px 26px color-mix(in srgb, #0f295c 38%, transparent),
+      0 2px 6px var(--shadow-14);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.18s ease, visibility 0.18s ease;
     z-index: $z-toast + 12;
 
     &:hover {
       transform: translateY(-2px) scale(1.04);
-      box-shadow:
-        0 8px 22px color-mix(in srgb, var(--ui-accent-solid) 50%, transparent),
-        0 2px 6px var(--shadow-14);
     }
 
     &.is-open {
-      background: var(--ui-muted);
-      color: var(--ui-ink);
-      box-shadow: 0 2px 8px var(--shadow-12);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
     }
 
     @include focus-ring;
 
-    svg {
-      display: block;
-    }
+    svg { display: block; }
 
     @media (max-width: 520px) {
       right: max(14px, calc(10px + env(safe-area-inset-right, 0px)));
@@ -446,259 +741,87 @@
     }
   }
 
-  // Pulsing "new" pip on the launcher when closed
-  &__launcher-pip {
-    position: absolute;
-    top: 5px;
-    right: 5px;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--live);
-    border: 2px solid var(--ui-panel);
-    animation: chat-pip-pulse 2.4s ease infinite;
-  }
-
-  @keyframes chat-pip-pulse {
-
-    0%,
-    100% {
-      transform: scale(1);
-      opacity: 1;
+  // ── Responsive ───────────────────────────────────────────────────────────
+  @media (max-width: 520px) {
+    &__drawer-wrap {
+      top: 8px;
+      right: 8px;
+      bottom: 8px;
+      left: 8px;
+      width: auto;
     }
 
-    50% {
-      transform: scale(1.35);
-      opacity: 0.7;
+    &__panel { border-radius: 18px; }
+    &__head { padding: 14px 14px 10px; }
+    &__messages { padding: 4px 14px 12px; }
+    &__footer { padding: 8px 14px 12px; }
+
+    &__hero-card {
+      min-height: 152px;
+      padding: 16px 14px;
     }
+
+    &__hero-copy {
+      max-width: 68%;
+    }
+
+    &__hero-title {
+      font-size: 16px;
+      white-space: normal;
+    }
+    &__hero-sub { font-size: 12px; }
   }
 
-  // ============================ responsive ================================
-  // Width axis first, height axis after — so on a landscape phone
-  // (wide + short) the height rules win the ties, which is what saves the
-  // vertical space.
-
-  @media (max-width: 760px) {
-    &__hero {
+  @media (max-width: 360px) {
+    &__suggestions--grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
-    }
-
-    &__hero-art {
-      display: none;
-    }
-
-    &__hero-title {
-      font-size: 23px;
-    }
-
-    &__features {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    &__progress {
-      grid-template-columns: auto minmax(0, 1fr);
-    }
-
-    &__progress-meter {
-      grid-column: 1 / -1;
-    }
-  }
-
-  @media (max-width: 420px) {
-    &__center {
-      padding: 10px;
-    }
-
-    &__panel {
-      border-radius: 14px;
-    }
-
-    &__head {
-      gap: 10px;
-      padding: 14px 14px 0;
-    }
-
-    &__avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-    }
-
-    &__avatar svg {
-      width: 26px;
-      height: 26px;
-    }
-
-    &__head-title {
-      font-size: 15px;
-    }
-
-    &__body {
-      padding: 14px;
-      gap: 12px;
-    }
-
-    &__hero-title {
-      font-size: 20px;
-    }
-
-    &__hero-sub {
-      font-size: 12.5px;
-      line-height: 1.5;
-    }
-
-    &__features {
-      gap: 8px;
-    }
-
-    &__feature {
-      padding: 10px;
-      gap: 8px;
-    }
-
-    &__feature-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-    }
-
-    &__feature-icon svg {
-      width: 16px;
-      height: 16px;
-    }
-
-    &__feature-title {
-      font-size: 12.5px;
-    }
-
-    &__feature-desc {
-      font-size: 11px;
-    }
-
-    &__progress {
-      gap: 10px;
-      padding: 12px;
-    }
-
-    &__progress-icon {
-      width: 38px;
-      height: 38px;
-    }
-  }
-
-  // -- height axis ----------------------------------------------------------
-
-  @media (max-height: 640px) {
-    &__head {
-      padding-top: 12px;
-    }
-
-    &__body {
-      padding: 14px 16px;
-      gap: 12px;
-    }
-
-    &__hero-title {
-      font-size: 23px;
-    }
-
-    &__hero-art {
-      width: 180px;
-      height: 122px;
-    }
-
-    &__feature {
-      padding: 10px 11px;
-    }
-
-    &__progress {
-      padding: 12px 14px;
-    }
-  }
-
-  @media (max-height: 500px) {
-    // Landscape phones: the title, the cards and the meter carry the message;
-    // the sub-copy and the illustration are the first things to go.
-    &__hero-sub,
-    &__hero-art {
-      display: none;
-    }
-
-    &__hero-title {
-      font-size: 19px;
-    }
-
-    &__head {
-      gap: 10px;
-      padding-top: 8px;
-    }
-
-    &__avatar {
-      width: 36px;
-      height: 36px;
-    }
-
-    &__body {
-      padding: 12px 14px;
-      gap: 10px;
-    }
-  }
-
-  // Wide + short: back to the single-row card and meter forms, which save
-  // the most vertical space when there is enough width for them.
-  @media (max-height: 500px) and (min-width: 560px) {
-    &__features {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    &__progress {
-      grid-template-columns: auto minmax(0, 1fr) minmax(150px, 30%);
-    }
-
-    &__progress-meter {
-      grid-column: auto;
-    }
-  }
-
-  // Tiny landscape windows (≤380px tall): drop the secondary descriptions.
-  @media (max-height: 380px) {
-    &__feature-desc,
-    &__progress-desc {
-      display: none;
-    }
-
-    &__head {
-      padding-top: 6px;
-    }
-
-    &__body {
-      padding: 10px 12px;
-      gap: 8px;
-    }
-
-    &__features {
-      gap: 8px;
-    }
-
-    &__feature {
-      padding: 8px 10px;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    &__backdrop,
-    &__panel,
-    &__launcher-pip {
+    &__panel {
       animation: none;
     }
+  }
+}
 
-    &__launcher {
-      transition: none;
+[data-theme='dark'] {
+  .chat-widget__hero-card {
+    background: linear-gradient(135deg, #162238 0%, #1a2c4e 55%, #1d3560 100%);
+  }
 
-      &:hover {
-        transform: none;
-      }
-    }
+  .chat-widget__hero-bg {
+    opacity: 0.25;
+  }
+
+  .chat-widget__hero-title {
+    color: #f8fafc;
+  }
+
+  .chat-widget__hero-sub {
+    color: #cbd5e1;
+  }
+
+  .chat-widget__hero-pill {
+    background: rgba(15, 23, 42, 0.85);
+    color: #e2e8f0;
+  }
+
+  .chat-widget__close--circle {
+    background: #1e293b;
+    color: #e2e8f0;
+  }
+
+  .chat-widget__action-chevron {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+
+  .chat-widget__composer {
+    background: #1e293b;
+  }
+
+  .chat-widget__trust-note svg {
+    color: #93c5fd;
   }
 }

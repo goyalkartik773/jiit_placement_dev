@@ -2,26 +2,15 @@
 @use '../styles/mixins' as *;
 
 // ============================================================================
-//  Season switcher — a workspace-style popover docked TOP-RIGHT of the shell.
-//
-//  The TRIGGER shows only the current season (icon + year + a live/archived
-//  word + chevron). OPENING it reveals a labelled menu where each season gets
-//  a row, a one-line description and a check — the pattern every mature
-//  product uses for "which workspace am I in?" (Notion, Slack, Linear).
-//
-//  The menu's two rows are deliberately NOT styled as twins: the live row
-//  leans green, the archived row on a warm heritage tone, so a frozen
-//  snapshot can never be mistaken for the feed.
+//  Placement Season Switcher — Premium Glass Popover & Dock
+//  Matches high-fidelity modern UI with 3D illustration and interactive cards.
 // ============================================================================
 
-// The fixed top-right host. It sits on the same row as the sticky top bar
-// (56px + safe-area). z-index clears the bar's 30 so it reads as part of the
-// bar, but stays under the nav scrim (35) so an open mobile drawer covers it.
 .season-dock {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 8px);
-  right: 16px;
-  z-index: 32;
+  right: 18px;
+  z-index: 45;
 }
 
 .season-switcher {
@@ -29,51 +18,74 @@
 }
 
 // ---------------------------------------------------------------------------
-//  Trigger — one season, legible at a glance.
+//  Trigger Button — Modern Rounded Pill with Live/Archived Indicators
 // ---------------------------------------------------------------------------
 .season-switcher__trigger {
-  // One highlight token drives the tint, border, glow, status and ripple.
-  // Live leans green (real-time), archived leans the heritage bronze — so the
-  // control announces its mode AND its clickability before a word is read.
-  --switch-hi: var(--green);
-  --switch-hi-ink: var(--green-ink);
-
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   height: 44px;
-  padding: 0 11px 0 13px;
+  padding: 0 14px 0 12px;
   font-family: inherit;
-  color: var(--ui-ink);
-  // Accent-tinted glass over the panel: reads as an active CONTROL rather than
-  // the passive grey chip a first-time reader used to scroll straight past.
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--switch-hi) 11%, var(--panel)) 0%,
-    color-mix(in srgb, var(--switch-hi) 4%, var(--panel)) 100%
-  );
-  border: 1px solid color-mix(in srgb, var(--switch-hi) 48%, var(--ui-border-soft));
-  border-radius: $radius-md;
-  // A coloured glow + drop shadow lift it clearly off the sticky top bar.
-  box-shadow:
-    0 1px 2px var(--shadow-07),
-    0 0 16px -6px color-mix(in srgb, var(--switch-hi) 70%, transparent);
+  border-radius: 16px;
   cursor: pointer;
-  transition: border-color $transition-fast, box-shadow $transition-fast,
-    background $transition-fast, transform $transition-fast;
+  transition: all $transition-fast cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
 
-  &.is-archived {
-    --switch-hi: var(--season-accent);
-    --switch-hi-ink: var(--season-accent-ink);
+  // Live session trigger style (Blue)
+  &.is-live {
+    background: #eff6ff;
+    border: 1.5px solid #bfdbfe;
+    color: #0f172a;
+    box-shadow: 0 2px 8px -2px rgba(37, 99, 235, 0.16);
+
+    .season-switcher__trigger-icon {
+      color: #2563eb;
+    }
+
+    .season-switcher__trigger-status {
+      color: #1d4ed8;
+    }
+
+    .season-switcher__trigger-dot {
+      background: #2563eb;
+      animation: season-live-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    &:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.25);
+      transform: translateY(-1px);
+    }
   }
 
-  &:hover {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--switch-hi) 75%, transparent);
-    box-shadow:
-      0 4px 12px var(--shadow-12),
-      0 0 20px -4px color-mix(in srgb, var(--switch-hi) 85%, transparent);
+  // Archived session trigger style (Yellow / Amber)
+  &.is-archived {
+    background: #fefce8;
+    border: 1.5px solid #fde68a;
+    color: #0f172a;
+    box-shadow: 0 2px 8px -2px rgba(217, 119, 6, 0.14);
+
+    .season-switcher__trigger-icon {
+      color: #d97706;
+    }
+
+    .season-switcher__trigger-status {
+      color: #b45309;
+    }
+
+    .season-switcher__trigger-dot {
+      background: #f59e0b;
+    }
+
+    &:hover {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      box-shadow: 0 4px 14px -2px rgba(217, 119, 6, 0.22);
+      transform: translateY(-1px);
+    }
   }
 
   &:active {
@@ -85,285 +97,573 @@
   }
 
   &.is-open {
-    border-color: color-mix(in srgb, var(--switch-hi) 70%, transparent);
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--switch-hi) 18%, transparent),
-      0 4px 12px var(--shadow-10);
     transform: translateY(0);
-  }
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2), 0 4px 14px -2px rgba(15, 23, 42, 0.1);
 
-  // The icon carries the season's own accent.
-  &.is-live .season-switcher__trigger-icon,
-  &.is-archived .season-switcher__trigger-icon {
-    color: var(--switch-hi);
-  }
-
-  // ---- First-time attention: a ring that breathes out from the control -----
-  // FINITE (a handful of settles on load) so a new reader's eye is drawn up
-  // here once, without an endless pulse nagging returning users. Parked while
-  // the menu is open, and fully disabled under prefers-reduced-motion.
-  &::after {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    border-radius: calc(#{$radius-md} + 3px);
-    border: 2px solid color-mix(in srgb, var(--switch-hi) 75%, transparent);
-    opacity: 0;
-    pointer-events: none;
-    animation: season-attention 2.4s cubic-bezier(0.22, 1, 0.36, 1) 5;
-  }
-
-  &.is-open::after {
-    animation: none;
-    opacity: 0;
+    &.is-archived {
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2), 0 4px 14px -2px rgba(15, 23, 42, 0.1);
+    }
   }
 }
 
-@keyframes season-attention {
-  0% {
-    transform: scale(1);
-    opacity: 0;
-  }
-
-  18% {
-    transform: scale(1);
-    opacity: 0.75;
-  }
-
-  100% {
-    transform: scale(1.5);
-    opacity: 0;
-  }
+.season-switcher__trigger-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .season-switcher__trigger-text {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  line-height: 1.08;
-  min-width: 0;
+  line-height: 1.15;
 }
 
 .season-switcher__trigger-year {
-  font-size: 12.5px;
-  font-weight: $fw-bold;
-  letter-spacing: 0.2px;
-  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .season-switcher__trigger-status {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 9.5px;
-  font-weight: $fw-bold;
-  letter-spacing: normal;
-  // The mode word carries the season tint instead of muted grey, so the control
-  // is impossible to mistake for passive chrome.
-  color: var(--switch-hi-ink);
-  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 700;
 }
 
-// A small status dot: green + breathing for the LIVE feed, a static bronze
-// point for the frozen archive (a snapshot must never look alive).
 .season-switcher__trigger-dot {
-  flex-shrink: 0;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--switch-hi);
-}
-
-.season-switcher__trigger.is-live .season-switcher__trigger-dot {
-  animation: season-dot 2s ease-in-out infinite;
-}
-
-@keyframes season-dot {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--switch-hi) 60%, transparent);
-  }
-
-  70% {
-    transform: scale(1.12);
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--switch-hi) 0%, transparent);
-  }
-}
-
-.season-switcher__trigger-icon,
-.season-switcher__chevron {
   flex-shrink: 0;
 }
 
-.season-switcher__chevron {
-  // Accent-coloured so it reads as "this opens", not inert decoration.
-  color: var(--switch-hi-ink);
-  transition: transform $transition-fast;
+@keyframes season-live-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.6);
+  }
+  50% {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0);
+  }
 }
 
-.season-switcher__trigger.is-open .season-switcher__chevron {
-  transform: rotate(180deg);
+.season-switcher__chevron {
+  color: #64748b;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  margin-left: 2px;
+
+  .season-switcher__trigger.is-open & {
+    transform: rotate(180deg);
+  }
 }
 
 // ---------------------------------------------------------------------------
-//  Menu — both seasons, described.
+//  Menu Popover Card — Premium Floating Surface
 // ---------------------------------------------------------------------------
 .season-switcher__menu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 10px);
   right: 0;
-  width: 288px;
-  padding: 6px;
-  background: var(--panel);
-  border: 1px solid var(--ui-border-soft);
-  border-radius: $radius-lg;
-  box-shadow: 0 12px 32px var(--shadow-14), 0 2px 8px var(--shadow-06);
-  // The menu enters with a small, quick settle — the "this opened" beat.
-  animation: season-menu-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: 470px;
+  max-width: calc(100vw - 24px);
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 22px;
+  box-shadow:
+    0 24px 50px -12px rgba(15, 23, 42, 0.18),
+    0 8px 24px -4px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  animation: season-card-enter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: top right;
+  z-index: 50;
 }
 
-@keyframes season-menu-in {
+@keyframes season-card-enter {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.98);
+    transform: translateY(-8px) scale(0.96);
   }
-
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
 
-.season-switcher__menu-label {
-  margin: 4px 8px 6px;
-  font-size: 10px;
-  font-weight: $fw-bold;
-  letter-spacing: normal;
-  color: var(--ui-muted);
+// ---------------------------------------------------------------------------
+//  Header Banner with Calendar Icon, Title, and 3D Graphic
+// ---------------------------------------------------------------------------
+.season-switcher__header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 24px 18px;
+  background: linear-gradient(135deg, #f0f4ff 0%, #f7f9fe 55%, #fcfdfe 100%);
+  border-bottom: 1px solid #f1f5f9;
 }
 
-.season-switcher__item {
+.season-switcher__header-content {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  padding: 10px;
-  font-family: inherit;
-  text-align: left;
-  color: var(--ui-ink);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: $radius-md;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.season-switcher__header-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #dbeafe;
+  color: #2563eb;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px -1px rgba(37, 99, 235, 0.15);
+}
+
+.season-switcher__header-icon {
+  color: #2563eb;
+}
+
+.season-switcher__header-text {
+  min-width: 0;
+}
+
+.season-switcher__title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.season-switcher__subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.season-switcher__illustration {
+  flex-shrink: 0;
+  margin-left: 8px;
+  filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.06));
+}
+
+// ---------------------------------------------------------------------------
+//  Options List — Interactive Season Cards
+// ---------------------------------------------------------------------------
+.season-switcher__options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px 14px;
+}
+
+.season-switcher__card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
   cursor: pointer;
-  transition: background $transition-fast, border-color $transition-fast;
+  outline: none;
+  transition: all $transition-fast cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
 
   &:hover {
-    background: var(--surface-subtle);
+    border-color: #cbd5e1;
+    background: #fbfcfe;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.07);
   }
 
   &:focus-visible {
     @include focus-ring(2px);
   }
 
+  // Active state highlighting
   &.is-active {
-    background: var(--surface-subtle);
-    border-color: var(--ui-border-soft);
+    &.is-live {
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 1px #93c5fd, 0 4px 14px -2px rgba(37, 99, 235, 0.15);
+      background: #f8faff;
+    }
+
+    &.is-archived {
+      border-color: #fcd34d;
+      box-shadow: 0 0 0 1px #fcd34d, 0 4px 14px -2px rgba(217, 119, 6, 0.15);
+      background: #fffdf5;
+    }
   }
 }
 
-.season-switcher__item-icon {
-  @include flex-center;
+// Left visual badge with icon and label
+.season-switcher__card-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
   flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: $radius-sm;
 
-  .season-switcher__item.is-live & {
-    color: var(--green-ink);
-    background: var(--green-soft);
+  .is-live & {
+    background: #eff6ff;
+    color: #2563eb;
   }
 
-  .season-switcher__item.is-heritage & {
-    color: var(--season-accent-ink);
-    background: var(--season-accent-soft);
+  .is-archived & {
+    background: #fefce8;
+    color: #d97706;
   }
 }
 
-.season-switcher__item-body {
+.season-switcher__card-icon {
+  flex-shrink: 0;
+}
+
+.season-switcher__card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  font-size: 11px;
+  font-weight: 700;
+
+  .is-live & {
+    color: #1d4ed8;
+  }
+
+  .is-archived & {
+    color: #b45309;
+  }
+}
+
+.season-switcher__card-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2563eb;
+  flex-shrink: 0;
+}
+
+// Vertical subtle separator rule
+.season-switcher__card-divider {
+  width: 1px;
+  height: 44px;
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+// Middle text block
+.season-switcher__card-body {
   flex: 1;
   min-width: 0;
 }
 
-.season-switcher__item-title {
+.season-switcher__card-title-row {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: $fw-bold;
-  letter-spacing: 0.1px;
+  gap: 8px;
 }
 
-.season-switcher__item-tag {
-  padding: 1.5px 7px;
-  font-size: 9px;
-  font-weight: $fw-bold;
-  letter-spacing: normal;
-  border-radius: $radius-pill;
+.season-switcher__card-year {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.season-switcher__card-blurb {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+// Right Action Button Pill
+.season-switcher__card-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+  user-select: none;
 
   &.is-live {
-    color: var(--green-ink);
-    background: var(--green-soft);
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+
+    &:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      transform: translateX(2px);
+    }
   }
 
   &.is-archived {
-    color: var(--season-accent-ink);
-    background: var(--season-accent-soft);
+    background: #fefce8;
+    border: 1.5px solid #fde68a;
+    color: #b45309;
+
+    &:hover {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      transform: translateX(2px);
+    }
   }
 }
 
-.season-switcher__item-blurb {
-  display: block;
-  margin-top: 2px;
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--ui-muted);
+.season-switcher__card-btn-icon {
+  transition: transform 0.15s ease;
+
+  .season-switcher__card-btn:hover & {
+    transform: translateX(1px);
+  }
 }
 
-.season-switcher__item-check {
+// ---------------------------------------------------------------------------
+//  Footer Note — Informative Callout
+// ---------------------------------------------------------------------------
+.season-switcher__footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px 18px;
+  color: #64748b;
+  border-top: 1px solid #f1f5f9;
+}
+
+.season-switcher__footer-icon {
+  color: #94a3b8;
   flex-shrink: 0;
-  align-self: center;
-  color: var(--season-accent, var(--ui-accent-solid));
 }
 
-// Phone: nudge the dock inward — the switch is a primary control, not buried
-// rail chrome.
+.season-switcher__footer-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+// ---------------------------------------------------------------------------
+//  Responsive layout for small tablets and phones
+// ---------------------------------------------------------------------------
 @include down('md') {
   .season-dock {
-    right: 10px;
-  }
-
-  .season-switcher__trigger {
-    height: 44px;
+    right: 12px;
   }
 
   .season-switcher__menu {
-    width: min(288px, calc(100vw - 20px));
+    width: min(440px, calc(100vw - 20px));
+  }
+
+  .season-switcher__illustration {
+    display: none;
+  }
+
+  .season-switcher__card {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+
+  .season-switcher__card-badge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .season-switcher__card-divider {
+    height: 38px;
+  }
+
+  .season-switcher__card-year {
+    font-size: 16px;
+  }
+
+  .season-switcher__card-blurb {
+    font-size: 12px;
+  }
+
+  .season-switcher__card-btn {
+    padding: 6px 12px;
+    font-size: 12px;
   }
 }
 
-// Honour reduced motion: keep the raised, tinted highlight (it is contrast,
-// not movement) but drop the ripple and the breathing dot entirely.
-@media (prefers-reduced-motion: reduce) {
-  .season-switcher__trigger::after {
-    animation: none;
-  }
-
-  .season-switcher__trigger.is-live .season-switcher__trigger-dot {
-    animation: none;
-  }
-
+// ---------------------------------------------------------------------------
+//  Dark Theme Compatibility
+// ---------------------------------------------------------------------------
+[data-theme='dark'] {
   .season-switcher__trigger {
+    &.is-live {
+      background: rgba(37, 99, 235, 0.15);
+      border-color: rgba(37, 99, 235, 0.45);
+      color: #f1f5f9;
+
+      .season-switcher__trigger-icon {
+        color: #60a5fa;
+      }
+      .season-switcher__trigger-status {
+        color: #93c5fd;
+      }
+      .season-switcher__trigger-dot {
+        background: #3b82f6;
+      }
+    }
+
+    &.is-archived {
+      background: rgba(217, 119, 6, 0.15);
+      border-color: rgba(217, 119, 6, 0.45);
+      color: #f1f5f9;
+
+      .season-switcher__trigger-icon {
+        color: #fbbf24;
+      }
+      .season-switcher__trigger-status {
+        color: #fcd34d;
+      }
+      .season-switcher__trigger-dot {
+        background: #f59e0b;
+      }
+    }
+  }
+
+  .season-switcher__menu {
+    background: #0f172a;
+    border-color: #1e293b;
+    box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.6);
+  }
+
+  .season-switcher__header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-bottom-color: #1e293b;
+  }
+
+  .season-switcher__title {
+    color: #f8fafc;
+  }
+
+  .season-switcher__card {
+    background: #1e293b;
+    border-color: #334155;
+
+    &:hover {
+      background: #243046;
+      border-color: #475569;
+    }
+
+    &.is-active.is-live {
+      background: rgba(37, 99, 235, 0.12);
+      border-color: #3b82f6;
+    }
+
+    &.is-active.is-archived {
+      background: rgba(217, 119, 6, 0.12);
+      border-color: #d97706;
+    }
+  }
+
+  .season-switcher__card-badge {
+    .is-live & {
+      background: rgba(37, 99, 235, 0.2);
+      color: #60a5fa;
+    }
+
+    .is-archived & {
+      background: rgba(217, 119, 6, 0.2);
+      color: #fbbf24;
+    }
+  }
+
+  .season-switcher__card-status {
+    .is-live & {
+      color: #93c5fd;
+    }
+
+    .is-archived & {
+      color: #fcd34d;
+    }
+  }
+
+  .season-switcher__card-dot {
+    background: #3b82f6;
+  }
+
+  .season-switcher__card-year {
+    color: #f8fafc;
+  }
+
+  .season-switcher__card-divider {
+    background: #334155;
+  }
+
+  .season-switcher__card-btn {
+    &.is-live {
+      background: rgba(37, 99, 235, 0.16);
+      border-color: rgba(37, 99, 235, 0.45);
+      color: #93c5fd;
+
+      &:hover {
+        background: rgba(37, 99, 235, 0.25);
+        border-color: #60a5fa;
+      }
+    }
+
+    &.is-archived {
+      background: rgba(217, 119, 6, 0.16);
+      border-color: rgba(217, 119, 6, 0.45);
+      color: #fcd34d;
+
+      &:hover {
+        background: rgba(217, 119, 6, 0.25);
+        border-color: #fbbf24;
+      }
+    }
+  }
+
+  .season-switcher__footer {
+    border-top-color: #1e293b;
+  }
+}
+
+// ---------------------------------------------------------------------------
+//  Reduced Motion
+// ---------------------------------------------------------------------------
+@media (prefers-reduced-motion: reduce) {
+  .season-switcher__trigger-dot {
+    animation: none;
+  }
+
+  .season-switcher__menu {
+    animation: none;
+  }
+
+  .season-switcher__card,
+  .season-switcher__trigger,
+  .season-switcher__chevron,
+  .season-switcher__card-btn {
     transition: none;
   }
 }

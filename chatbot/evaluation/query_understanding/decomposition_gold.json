@@ -1,0 +1,26 @@
+[
+  {
+    "id": "D-001",
+    "question": "Show the number of CSE students placed in 2025-26, their average package, and the top five recruiting companies",
+    "expected_subquery_count": 3,
+    "expected_intents": ["HISTORICAL_DATA", "PACKAGE_ANALYSIS", "COMPANY_INFO"]
+  },
+  {
+    "id": "D-002",
+    "question": "Show the placement percentage for CSE and the average package for ECE.",
+    "expected_subquery_count": 2,
+    "expected_intents": ["BRANCH_ANALYSIS", "PACKAGE_ANALYSIS"]
+  },
+  {
+    "id": "D-003",
+    "question": "Show 2025-26 CSE jobs at Amazon and the top recruiting companies.",
+    "expected_subquery_count": 2,
+    "expected_intents": ["HISTORICAL_DATA", "COMPANY_INFO"]
+  },
+  {
+    "id": "D-004",
+    "question": "Which companies are currently hiring?",
+    "expected_subquery_count": 0,
+    "expected_intents": []
+  }
+]

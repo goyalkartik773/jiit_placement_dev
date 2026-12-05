@@ -1,0 +1,2433 @@
+{
+  "definition": {
+    "cases": "15 test-split multi_table benchmark questions (benchmark untouched)",
+    "strict_success": "all required relationship chunks in final top-20 AND documented predicate material present in chunk text",
+    "final_k": 20,
+    "candidate_k": 160,
+    "modes": {
+      "baseline": "fresh HybridRetriever, no hints",
+      "qi": "full Query Understanding pipeline, soft hints"
+    }
+  },
+  "summary": {
+    "cases": 15,
+    "baseline_strict_success": 2,
+    "qi_strict_success": 4,
+    "baseline_root_causes": {
+      "rank_failure": 12,
+      "candidate_missing": 1,
+      "success": 2
+    },
+    "qi_root_causes": {
+      "qi_gate": 2,
+      "candidate_missing": 2,
+      "rank_failure": 7,
+      "success": 4
+    }
+  },
+  "cases": [
+    {
+      "question_id": "Q-019",
+      "question": "Which company conducted the drive, and how many students were selected from each branch?",
+      "expected_tables": [
+        "public.job_placed_students",
+        "public.jobs",
+        "public.companies",
+        "public.student_branch_campus"
+      ],
+      "mapped_join_paths": [
+        "JP-01",
+        "JP-04"
+      ],
+      "required_relationships": [
+        "CHUNK-FK-07",
+        "CHUNK-IR-11",
+        "CHUNK-IR-14"
+      ],
+      "indexed": {
+        "CHUNK-FK-07": true,
+        "CHUNK-IR-11": true,
+        "CHUNK-IR-14": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-07": {
+            "rank": null,
+            "pool_rank": 90,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-11": {
+            "rank": null,
+            "pool_rank": 30,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-14": {
+            "rank": null,
+            "pool_rank": 56,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-07@pool90', 'CHUNK-IR-11@pool30', 'CHUNK-IR-14@pool56'] beyond top-20",
+        "top20": [
+          "CHUNK-INT-008",
+          "CHUNK-JP-01",
+          "CHUNK-FUN-008",
+          "CHUNK-DOM-placements",
+          "CHUNK-INT-009",
+          "CHUNK-INT-007",
+          "CHUNK-INT-011",
+          "CHUNK-INT-012",
+          "CHUNK-DOM-student_events",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-FUN-007",
+          "CHUNK-FUN-049",
+          "CHUNK-FUN-009",
+          "CHUNK-INT-010",
+          "CHUNK-INT-026",
+          "CHUNK-FUN-046",
+          "CHUNK-TBL-public-student_branch_campus",
+          "CHUNK-FUN-022",
+          "CHUNK-FUN-006",
+          "CHUNK-INT-014"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-01"
+        ],
+        "final_top20": [
+          "CHUNK-INT-008",
+          "CHUNK-JP-01",
+          "CHUNK-FUN-008",
+          "CHUNK-DOM-placements",
+          "CHUNK-INT-009",
+          "CHUNK-INT-007",
+          "CHUNK-INT-011",
+          "CHUNK-INT-012",
+          "CHUNK-DOM-student_events",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-FUN-007",
+          "CHUNK-FUN-049",
+          "CHUNK-FUN-009",
+          "CHUNK-INT-010",
+          "CHUNK-INT-026",
+          "CHUNK-FUN-046",
+          "CHUNK-TBL-public-student_branch_campus",
+          "CHUNK-FUN-022",
+          "CHUNK-FUN-006",
+          "CHUNK-INT-014"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-07": {
+            "rank": null,
+            "pool_rank": null,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": false
+          },
+          "CHUNK-IR-11": {
+            "rank": null,
+            "pool_rank": null,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": false
+          },
+          "CHUNK-IR-14": {
+            "rank": null,
+            "pool_rank": null,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": false
+          }
+        },
+        "root_cause": "qi_gate: ambiguity clarification, no retrieval by design",
+        "top20": [],
+        "jp_chunks_in_top20": [],
+        "final_top20": [],
+        "candidate_probe_depth": 0
+      }
+    },
+    {
+      "question_id": "Q-020",
+      "question": "For this job, list the eligible courses together with the eligible branches.",
+      "expected_tables": [
+        "public.jobs",
+        "public.jobeligibilitycourses",
+        "public.student_branch_campus"
+      ],
+      "mapped_join_paths": [],
+      "required_relationships": [
+        "CHUNK-IR-03",
+        "CHUNK-IR-11"
+      ],
+      "indexed": {
+        "CHUNK-IR-03": true,
+        "CHUNK-IR-11": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-03": {
+            "rank": null,
+            "pool_rank": 137,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-11": {
+            "rank": 18,
+            "pool_rank": 18,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-IR-03@pool137'] beyond top-20",
+        "top20": [
+          "CHUNK-JP-01",
+          "CHUNK-TBL-public-jobeligibilitycourses",
+          "CHUNK-DOM-eligibility",
+          "CHUNK-TERM-eligibility",
+          "CHUNK-INT-005",
+          "CHUNK-IR-20",
+          "CHUNK-FUN-008",
+          "CHUNK-INT-027",
+          "CHUNK-INT-012",
+          "CHUNK-R-04",
+          "CHUNK-INT-009",
+          "CHUNK-JP-10",
+          "CHUNK-INT-006",
+          "CHUNK-JP-05",
+          "CHUNK-FUN-007",
+          "CHUNK-TBL-hist-job_eligibility_courses",
+          "CHUNK-TERM-branch-campus-lookup",
+          "CHUNK-IR-11",
+          "CHUNK-FUN-026",
+          "CHUNK-TBL-public-offer_students"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-01",
+          "CHUNK-JP-10",
+          "CHUNK-JP-05"
+        ],
+        "final_top20": [
+          "CHUNK-JP-01",
+          "CHUNK-TBL-public-jobeligibilitycourses",
+          "CHUNK-DOM-eligibility",
+          "CHUNK-TERM-eligibility",
+          "CHUNK-INT-005",
+          "CHUNK-IR-20",
+          "CHUNK-FUN-008",
+          "CHUNK-INT-027",
+          "CHUNK-INT-012",
+          "CHUNK-R-04",
+          "CHUNK-INT-009",
+          "CHUNK-JP-10",
+          "CHUNK-INT-006",
+          "CHUNK-JP-05",
+          "CHUNK-FUN-007",
+          "CHUNK-TBL-hist-job_eligibility_courses",
+          "CHUNK-TERM-branch-campus-lookup",
+          "CHUNK-IR-11",
+          "CHUNK-FUN-026",
+          "CHUNK-TBL-public-offer_students"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-03": {
+            "rank": null,
+            "pool_rank": 85,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-11": {
+            "rank": null,
+            "pool_rank": null,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": false
+          }
+        },
+        "root_cause": "candidate_missing: ['CHUNK-IR-11'] not in candidate pool (probed to depth 160)",
+        "top20": [
+          "CHUNK-JP-05",
+          "CHUNK-TBL-public-jobgenders",
+          "CHUNK-TBL-public-jobeligibilitycourses",
+          "CHUNK-TBL-public-jobeligibilities",
+          "CHUNK-INT-002",
+          "CHUNK-IR-19",
+          "CHUNK-INT-009",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-IR-20",
+          "CHUNK-INT-027",
+          "CHUNK-INT-004",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-IR-21",
+          "CHUNK-FK-07",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-INT-001",
+          "CHUNK-FUN-025",
+          "CHUNK-TERM-open-job",
+          "CHUNK-FUN-038",
+          "CHUNK-R-01"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-05"
+        ],
+        "final_top20": [
+          "CHUNK-JP-05",
+          "CHUNK-TBL-public-jobgenders",
+          "CHUNK-TBL-public-jobeligibilitycourses",
+          "CHUNK-TBL-public-jobeligibilities",
+          "CHUNK-INT-002",
+          "CHUNK-IR-19",
+          "CHUNK-INT-009",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-IR-20",
+          "CHUNK-INT-027",
+          "CHUNK-INT-004",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-IR-21",
+          "CHUNK-FK-07",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-INT-001",
+          "CHUNK-FUN-025",
+          "CHUNK-TERM-open-job",
+          "CHUNK-FUN-038",
+          "CHUNK-R-01"
+        ],
+        "candidate_probe_depth": 160
+      }
+    },
+    {
+      "question_id": "Q-021",
+      "question": "Which students were placed by Amazon, and what is the offer email evidence?",
+      "expected_tables": [
+        "public.job_placed_students",
+        "public.emails",
+        "public.jobs"
+      ],
+      "mapped_join_paths": [
+        "JP-02"
+      ],
+      "required_relationships": [
+        "CHUNK-FK-06",
+        "CHUNK-FK-07"
+      ],
+      "indexed": {
+        "CHUNK-FK-06": true,
+        "CHUNK-FK-07": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-06": {
+            "rank": 5,
+            "pool_rank": 5,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-07": {
+            "rank": null,
+            "pool_rank": 61,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-07@pool61'] beyond top-20",
+        "top20": [
+          "CHUNK-INT-016",
+          "CHUNK-JP-02",
+          "CHUNK-INT-008",
+          "CHUNK-INT-007",
+          "CHUNK-FK-06",
+          "CHUNK-INT-022",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-INT-018",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-FUN-007",
+          "CHUNK-FUN-022",
+          "CHUNK-DOM-student_events",
+          "CHUNK-FUN-009",
+          "CHUNK-INT-010",
+          "CHUNK-INT-009",
+          "CHUNK-INT-026",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-FUN-046"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-02"
+        ],
+        "final_top20": [
+          "CHUNK-INT-016",
+          "CHUNK-JP-02",
+          "CHUNK-INT-008",
+          "CHUNK-INT-007",
+          "CHUNK-FK-06",
+          "CHUNK-INT-022",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-INT-018",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-FUN-007",
+          "CHUNK-FUN-022",
+          "CHUNK-DOM-student_events",
+          "CHUNK-FUN-009",
+          "CHUNK-INT-010",
+          "CHUNK-INT-009",
+          "CHUNK-INT-026",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-FUN-046"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-06": {
+            "rank": 9,
+            "pool_rank": 15,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-07": {
+            "rank": null,
+            "pool_rank": 39,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-07@pool39'] beyond top-20",
+        "top20": [
+          "CHUNK-INT-008",
+          "CHUNK-INT-016",
+          "CHUNK-INT-014",
+          "CHUNK-INT-007",
+          "CHUNK-INT-022",
+          "CHUNK-INT-018",
+          "CHUNK-JP-02",
+          "CHUNK-INT-009",
+          "CHUNK-FK-06",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-INT-012",
+          "CHUNK-DOM-student_events",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-INT-010",
+          "CHUNK-INT-011",
+          "CHUNK-INT-019",
+          "CHUNK-INT-026",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-offer_students"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-02"
+        ],
+        "final_top20": [
+          "CHUNK-INT-008",
+          "CHUNK-INT-016",
+          "CHUNK-INT-014",
+          "CHUNK-INT-007",
+          "CHUNK-INT-022",
+          "CHUNK-INT-018",
+          "CHUNK-JP-02",
+          "CHUNK-INT-009",
+          "CHUNK-FK-06",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-INT-012",
+          "CHUNK-DOM-student_events",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-INT-010",
+          "CHUNK-INT-011",
+          "CHUNK-INT-019",
+          "CHUNK-INT-026",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-offer_students"
+        ],
+        "candidate_probe_depth": 160
+      }
+    },
+    {
+      "question_id": "Q-023",
+      "question": "For this email notice, show the hiring rounds and the students mentioned.",
+      "expected_tables": [
+        "public.emails",
+        "public.funnel_counts",
+        "public.companies"
+      ],
+      "mapped_join_paths": [
+        "JP-07"
+      ],
+      "required_relationships": [
+        "CHUNK-FK-04",
+        "CHUNK-FK-05"
+      ],
+      "indexed": {
+        "CHUNK-FK-04": true,
+        "CHUNK-FK-05": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-04": {
+            "rank": null,
+            "pool_rank": null,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": false
+          },
+          "CHUNK-FK-05": {
+            "rank": null,
+            "pool_rank": 121,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "candidate_missing: ['CHUNK-FK-04'] not in candidate pool (probed to depth 160)",
+        "top20": [
+          "CHUNK-INT-017",
+          "CHUNK-FUN-012",
+          "CHUNK-DOM-student_events",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-R-19",
+          "CHUNK-INT-023",
+          "CHUNK-TBL-public-funnel_counts",
+          "CHUNK-JP-02",
+          "CHUNK-INT-016",
+          "CHUNK-TBL-public-notices",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-INT-001",
+          "CHUNK-TBL-public-opportunities",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-TERM-funnel-round-count",
+          "CHUNK-FUN-011",
+          "CHUNK-JP-07",
+          "CHUNK-FK-06",
+          "CHUNK-TERM-notice",
+          "CHUNK-TERM-placement-placed"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-02",
+          "CHUNK-JP-07"
+        ],
+        "final_top20": [
+          "CHUNK-INT-017",
+          "CHUNK-FUN-012",
+          "CHUNK-DOM-student_events",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-R-19",
+          "CHUNK-INT-023",
+          "CHUNK-TBL-public-funnel_counts",
+          "CHUNK-JP-02",
+          "CHUNK-INT-016",
+          "CHUNK-TBL-public-notices",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-INT-001",
+          "CHUNK-TBL-public-opportunities",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-TERM-funnel-round-count",
+          "CHUNK-FUN-011",
+          "CHUNK-JP-07",
+          "CHUNK-FK-06",
+          "CHUNK-TERM-notice",
+          "CHUNK-TERM-placement-placed"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-04": {
+            "rank": null,
+            "pool_rank": null,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": false
+          },
+          "CHUNK-FK-05": {
+            "rank": 6,
+            "pool_rank": 6,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "candidate_missing: ['CHUNK-FK-04'] not in candidate pool (probed to depth 160)",
+        "top20": [
+          "CHUNK-JP-07",
+          "CHUNK-JP-06",
+          "CHUNK-FK-02",
+          "CHUNK-FK-03",
+          "CHUNK-FK-01",
+          "CHUNK-FK-05",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-TBL-public-email_attachments",
+          "CHUNK-INT-017",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-INT-016",
+          "CHUNK-R-17",
+          "CHUNK-R-18",
+          "CHUNK-JP-02",
+          "CHUNK-JP-08",
+          "CHUNK-JP-09",
+          "CHUNK-TBL-public-notices",
+          "CHUNK-TERM-notice",
+          "CHUNK-FK-12",
+          "CHUNK-DOM-student_events"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-07",
+          "CHUNK-JP-06",
+          "CHUNK-JP-02",
+          "CHUNK-JP-08",
+          "CHUNK-JP-09"
+        ],
+        "final_top20": [
+          "CHUNK-JP-07",
+          "CHUNK-JP-06",
+          "CHUNK-FK-02",
+          "CHUNK-FK-03",
+          "CHUNK-FK-01",
+          "CHUNK-FK-05",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-TBL-public-email_attachments",
+          "CHUNK-INT-017",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-INT-016",
+          "CHUNK-R-17",
+          "CHUNK-R-18",
+          "CHUNK-JP-02",
+          "CHUNK-JP-08",
+          "CHUNK-JP-09",
+          "CHUNK-TBL-public-notices",
+          "CHUNK-TERM-notice",
+          "CHUNK-FK-12",
+          "CHUNK-DOM-student_events"
+        ],
+        "candidate_probe_depth": 160
+      }
+    },
+    {
+      "question_id": "Q-024",
+      "question": "Which students were shortlisted by this company, and in which round?",
+      "expected_tables": [
+        "public.shortlist_events",
+        "public.shortlist_students",
+        "public.emails",
+        "public.companies"
+      ],
+      "mapped_join_paths": [
+        "JP-06"
+      ],
+      "required_relationships": [
+        "CHUNK-FK-14",
+        "CHUNK-FK-15",
+        "CHUNK-FK-16"
+      ],
+      "indexed": {
+        "CHUNK-FK-14": true,
+        "CHUNK-FK-15": true,
+        "CHUNK-FK-16": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-14": {
+            "rank": null,
+            "pool_rank": 108,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-15": {
+            "rank": null,
+            "pool_rank": 141,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-16": {
+            "rank": null,
+            "pool_rank": 50,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-14@pool108', 'CHUNK-FK-15@pool141', 'CHUNK-FK-16@pool50'] beyond top-20",
+        "top20": [
+          "CHUNK-INT-018",
+          "CHUNK-DOM-student_events",
+          "CHUNK-TBL-public-shortlist_students",
+          "CHUNK-TERM-shortlist",
+          "CHUNK-R-19",
+          "CHUNK-TBL-app_test-offer_students",
+          "CHUNK-TBL-app_test-shortlist_students",
+          "CHUNK-TBL-public-funnel_counts",
+          "CHUNK-INT-008",
+          "CHUNK-TBL-public-student_placement_events",
+          "CHUNK-INT-016",
+          "CHUNK-INT-017",
+          "CHUNK-FUN-047",
+          "CHUNK-DOM-placements",
+          "CHUNK-INT-007",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FUN-012",
+          "CHUNK-FUN-046",
+          "CHUNK-TBL-public-shortlist_events"
+        ],
+        "jp_chunks_in_top20": [],
+        "final_top20": [
+          "CHUNK-INT-018",
+          "CHUNK-DOM-student_events",
+          "CHUNK-TBL-public-shortlist_students",
+          "CHUNK-TERM-shortlist",
+          "CHUNK-R-19",
+          "CHUNK-TBL-app_test-offer_students",
+          "CHUNK-TBL-app_test-shortlist_students",
+          "CHUNK-TBL-public-funnel_counts",
+          "CHUNK-INT-008",
+          "CHUNK-TBL-public-student_placement_events",
+          "CHUNK-INT-016",
+          "CHUNK-INT-017",
+          "CHUNK-FUN-047",
+          "CHUNK-DOM-placements",
+          "CHUNK-INT-007",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FUN-012",
+          "CHUNK-FUN-046",
+          "CHUNK-TBL-public-shortlist_events"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-14": {
+            "rank": 6,
+            "pool_rank": 6,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-15": {
+            "rank": null,
+            "pool_rank": 7,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-16": {
+            "rank": 3,
+            "pool_rank": 3,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-15@pool7'] beyond top-20",
+        "top20": [
+          "CHUNK-TBL-public-shortlist_students",
+          "CHUNK-JP-06",
+          "CHUNK-FK-16",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-TBL-public-shortlist_events",
+          "CHUNK-FK-14",
+          "CHUNK-INT-018",
+          "CHUNK-DOM-student_events",
+          "CHUNK-R-19",
+          "CHUNK-INT-008",
+          "CHUNK-INT-016",
+          "CHUNK-INT-017",
+          "CHUNK-INT-007",
+          "CHUNK-JP-03",
+          "CHUNK-TERM-shortlist",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-INT-022",
+          "CHUNK-INT-019",
+          "CHUNK-TBL-app_test-offer_students",
+          "CHUNK-TBL-app_test-shortlist_students"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-06",
+          "CHUNK-JP-03"
+        ],
+        "final_top20": [
+          "CHUNK-TBL-public-shortlist_students",
+          "CHUNK-JP-06",
+          "CHUNK-FK-16",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-TBL-public-shortlist_events",
+          "CHUNK-FK-14",
+          "CHUNK-INT-018",
+          "CHUNK-DOM-student_events",
+          "CHUNK-R-19",
+          "CHUNK-INT-008",
+          "CHUNK-INT-016",
+          "CHUNK-INT-017",
+          "CHUNK-INT-007",
+          "CHUNK-JP-03",
+          "CHUNK-TERM-shortlist",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-INT-022",
+          "CHUNK-INT-019",
+          "CHUNK-TBL-app_test-offer_students",
+          "CHUNK-TBL-app_test-shortlist_students"
+        ],
+        "candidate_probe_depth": 158
+      }
+    },
+    {
+      "question_id": "Q-025",
+      "question": "Show a student's full trail: offers, shortlists and outcome events.",
+      "expected_tables": [
+        "public.student_placement_events",
+        "public.shortlist_students",
+        "public.job_placed_students",
+        "public.offer_students"
+      ],
+      "mapped_join_paths": [],
+      "required_relationships": [
+        "CHUNK-IR-11",
+        "CHUNK-IR-12",
+        "CHUNK-IR-13"
+      ],
+      "indexed": {
+        "CHUNK-IR-11": true,
+        "CHUNK-IR-12": true,
+        "CHUNK-IR-13": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-11": {
+            "rank": null,
+            "pool_rank": 105,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-12": {
+            "rank": null,
+            "pool_rank": 97,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-13": {
+            "rank": null,
+            "pool_rank": 74,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-IR-11@pool105', 'CHUNK-IR-12@pool97', 'CHUNK-IR-13@pool74'] beyond top-20",
+        "top20": [
+          "CHUNK-DOM-student_events",
+          "CHUNK-INT-019",
+          "CHUNK-TERM-student-event",
+          "CHUNK-TERM-shortlist",
+          "CHUNK-TBL-public-shortlist_students",
+          "CHUNK-R-19",
+          "CHUNK-TBL-public-shortlist_events",
+          "CHUNK-FK-16",
+          "CHUNK-INT-018",
+          "CHUNK-TBL-public-student_placement_events",
+          "CHUNK-JP-06",
+          "CHUNK-DOM-placements",
+          "CHUNK-R-20",
+          "CHUNK-FUN-007",
+          "CHUNK-FK-14",
+          "CHUNK-TERM-offer",
+          "CHUNK-FUN-001",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FK-08",
+          "CHUNK-FUN-046"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-06"
+        ],
+        "final_top20": [
+          "CHUNK-DOM-student_events",
+          "CHUNK-INT-019",
+          "CHUNK-TERM-student-event",
+          "CHUNK-TERM-shortlist",
+          "CHUNK-TBL-public-shortlist_students",
+          "CHUNK-R-19",
+          "CHUNK-TBL-public-shortlist_events",
+          "CHUNK-FK-16",
+          "CHUNK-INT-018",
+          "CHUNK-TBL-public-student_placement_events",
+          "CHUNK-JP-06",
+          "CHUNK-DOM-placements",
+          "CHUNK-R-20",
+          "CHUNK-FUN-007",
+          "CHUNK-FK-14",
+          "CHUNK-TERM-offer",
+          "CHUNK-FUN-001",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FK-08",
+          "CHUNK-FUN-046"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-11": {
+            "rank": null,
+            "pool_rank": 108,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-12": {
+            "rank": null,
+            "pool_rank": 100,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-13": {
+            "rank": null,
+            "pool_rank": 79,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-IR-11@pool108', 'CHUNK-IR-12@pool100', 'CHUNK-IR-13@pool79'] beyond top-20",
+        "top20": [
+          "CHUNK-FK-17",
+          "CHUNK-FK-18",
+          "CHUNK-TBL-public-student_placement_events",
+          "CHUNK-JP-02",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-INT-019",
+          "CHUNK-DOM-student_events",
+          "CHUNK-R-19",
+          "CHUNK-INT-018",
+          "CHUNK-JP-06",
+          "CHUNK-R-20",
+          "CHUNK-FK-14",
+          "CHUNK-TERM-student-event",
+          "CHUNK-INT-016",
+          "CHUNK-FK-15",
+          "CHUNK-TERM-shortlist",
+          "CHUNK-TBL-public-shortlist_students",
+          "CHUNK-JP-03",
+          "CHUNK-INT-038"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-02",
+          "CHUNK-JP-06",
+          "CHUNK-JP-03"
+        ],
+        "final_top20": [
+          "CHUNK-FK-17",
+          "CHUNK-FK-18",
+          "CHUNK-TBL-public-student_placement_events",
+          "CHUNK-JP-02",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-INT-019",
+          "CHUNK-DOM-student_events",
+          "CHUNK-R-19",
+          "CHUNK-INT-018",
+          "CHUNK-JP-06",
+          "CHUNK-R-20",
+          "CHUNK-FK-14",
+          "CHUNK-TERM-student-event",
+          "CHUNK-INT-016",
+          "CHUNK-FK-15",
+          "CHUNK-TERM-shortlist",
+          "CHUNK-TBL-public-shortlist_students",
+          "CHUNK-JP-03",
+          "CHUNK-INT-038"
+        ],
+        "candidate_probe_depth": 160
+      }
+    },
+    {
+      "question_id": "Q-026",
+      "question": "Which job posting corresponds to this offer CTC?",
+      "expected_tables": [
+        "public.offers",
+        "public.offer_students",
+        "public.jobs"
+      ],
+      "mapped_join_paths": [],
+      "required_relationships": [
+        "CHUNK-IR-16",
+        "CHUNK-FK-08",
+        "CHUNK-FK-09"
+      ],
+      "indexed": {
+        "CHUNK-IR-16": true,
+        "CHUNK-FK-08": true,
+        "CHUNK-FK-09": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-16": {
+            "rank": null,
+            "pool_rank": 47,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-08": {
+            "rank": null,
+            "pool_rank": 75,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-09": {
+            "rank": null,
+            "pool_rank": 76,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-IR-16@pool47', 'CHUNK-FK-08@pool75', 'CHUNK-FK-09@pool76'] beyond top-20",
+        "top20": [
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-TERM-package-job",
+          "CHUNK-R-06",
+          "CHUNK-TERM-offer",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-R-04",
+          "CHUNK-TERM-ctc",
+          "CHUNK-INT-029",
+          "CHUNK-R-07",
+          "CHUNK-JP-02",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FUN-009",
+          "CHUNK-FUN-028",
+          "CHUNK-JP-03",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-FUN-041",
+          "CHUNK-FUN-007",
+          "CHUNK-INT-013",
+          "CHUNK-DOM-eligibility"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-02",
+          "CHUNK-JP-03"
+        ],
+        "final_top20": [
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-TERM-package-job",
+          "CHUNK-R-06",
+          "CHUNK-TERM-offer",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-R-04",
+          "CHUNK-TERM-ctc",
+          "CHUNK-INT-029",
+          "CHUNK-R-07",
+          "CHUNK-JP-02",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FUN-009",
+          "CHUNK-FUN-028",
+          "CHUNK-JP-03",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-FUN-041",
+          "CHUNK-FUN-007",
+          "CHUNK-INT-013",
+          "CHUNK-DOM-eligibility"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-16": {
+            "rank": null,
+            "pool_rank": 27,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-08": {
+            "rank": null,
+            "pool_rank": 81,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-09": {
+            "rank": null,
+            "pool_rank": 82,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-IR-16@pool27', 'CHUNK-FK-08@pool81', 'CHUNK-FK-09@pool82'] beyond top-20",
+        "top20": [
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-R-06",
+          "CHUNK-R-04",
+          "CHUNK-INT-003",
+          "CHUNK-R-07",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-TERM-package-job",
+          "CHUNK-TERM-offer",
+          "CHUNK-INT-022",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-TERM-ctc",
+          "CHUNK-R-05",
+          "CHUNK-INT-029",
+          "CHUNK-JP-02",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FUN-009",
+          "CHUNK-JP-01",
+          "CHUNK-FUN-028",
+          "CHUNK-INT-002"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-02",
+          "CHUNK-JP-01"
+        ],
+        "final_top20": [
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-R-06",
+          "CHUNK-R-04",
+          "CHUNK-INT-003",
+          "CHUNK-R-07",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-TERM-package-job",
+          "CHUNK-TERM-offer",
+          "CHUNK-INT-022",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-TERM-ctc",
+          "CHUNK-R-05",
+          "CHUNK-INT-029",
+          "CHUNK-JP-02",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FUN-009",
+          "CHUNK-JP-01",
+          "CHUNK-FUN-028",
+          "CHUNK-INT-002"
+        ],
+        "candidate_probe_depth": 160
+      }
+    },
+    {
+      "question_id": "Q-027",
+      "question": "How many offers came from each company, and how many students were in each offer?",
+      "expected_tables": [
+        "public.offers",
+        "public.offer_students",
+        "public.companies"
+      ],
+      "mapped_join_paths": [
+        "JP-03"
+      ],
+      "required_relationships": [
+        "CHUNK-FK-08",
+        "CHUNK-FK-09",
+        "CHUNK-FK-10"
+      ],
+      "indexed": {
+        "CHUNK-FK-08": true,
+        "CHUNK-FK-09": true,
+        "CHUNK-FK-10": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-08": {
+            "rank": 7,
+            "pool_rank": 7,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-09": {
+            "rank": null,
+            "pool_rank": 23,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-10": {
+            "rank": null,
+            "pool_rank": 55,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-09@pool23', 'CHUNK-FK-10@pool55'] beyond top-20",
+        "top20": [
+          "CHUNK-JP-03",
+          "CHUNK-FUN-046",
+          "CHUNK-TERM-offer",
+          "CHUNK-FUN-047",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FUN-007",
+          "CHUNK-FK-08",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-FUN-031",
+          "CHUNK-FUN-006",
+          "CHUNK-FUN-022",
+          "CHUNK-TBL-app_test-offer_students",
+          "CHUNK-FUN-009",
+          "CHUNK-DOM-student_events",
+          "CHUNK-INT-010",
+          "CHUNK-TBL-app_test-offers",
+          "CHUNK-INT-026",
+          "CHUNK-FUN-008",
+          "CHUNK-TBL-public-companies"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-03"
+        ],
+        "final_top20": [
+          "CHUNK-JP-03",
+          "CHUNK-FUN-046",
+          "CHUNK-TERM-offer",
+          "CHUNK-FUN-047",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FUN-007",
+          "CHUNK-FK-08",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-FUN-031",
+          "CHUNK-FUN-006",
+          "CHUNK-FUN-022",
+          "CHUNK-TBL-app_test-offer_students",
+          "CHUNK-FUN-009",
+          "CHUNK-DOM-student_events",
+          "CHUNK-INT-010",
+          "CHUNK-TBL-app_test-offers",
+          "CHUNK-INT-026",
+          "CHUNK-FUN-008",
+          "CHUNK-TBL-public-companies"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-08": {
+            "rank": null,
+            "pool_rank": null,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": false
+          },
+          "CHUNK-FK-09": {
+            "rank": null,
+            "pool_rank": null,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": false
+          },
+          "CHUNK-FK-10": {
+            "rank": null,
+            "pool_rank": null,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": false
+          }
+        },
+        "root_cause": "qi_gate: ambiguity clarification, no retrieval by design",
+        "top20": [],
+        "jp_chunks_in_top20": [],
+        "final_top20": [],
+        "candidate_probe_depth": 0
+      }
+    },
+    {
+      "question_id": "Q-028",
+      "question": "Show the branch, campus and batch of the students placed by a company.",
+      "expected_tables": [
+        "public.student_branch_campus",
+        "public.job_placed_students",
+        "public.jobs"
+      ],
+      "mapped_join_paths": [
+        "JP-01"
+      ],
+      "required_relationships": [
+        "CHUNK-IR-11",
+        "CHUNK-FK-07"
+      ],
+      "indexed": {
+        "CHUNK-IR-11": true,
+        "CHUNK-FK-07": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-11": {
+            "rank": 20,
+            "pool_rank": 20,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-07": {
+            "rank": null,
+            "pool_rank": 53,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-07@pool53'] beyond top-20",
+        "top20": [
+          "CHUNK-JP-01",
+          "CHUNK-FUN-049",
+          "CHUNK-TBL-public-student_branch_campus",
+          "CHUNK-INT-009",
+          "CHUNK-INT-012",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-FUN-008",
+          "CHUNK-TERM-branch-campus-lookup",
+          "CHUNK-INT-010",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-FUN-006",
+          "CHUNK-INT-008",
+          "CHUNK-INT-011",
+          "CHUNK-DOM-placements",
+          "CHUNK-INT-014",
+          "CHUNK-INT-007",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-R-12",
+          "CHUNK-IR-11"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-01"
+        ],
+        "final_top20": [
+          "CHUNK-JP-01",
+          "CHUNK-FUN-049",
+          "CHUNK-TBL-public-student_branch_campus",
+          "CHUNK-INT-009",
+          "CHUNK-INT-012",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-FUN-008",
+          "CHUNK-TERM-branch-campus-lookup",
+          "CHUNK-INT-010",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-FUN-006",
+          "CHUNK-INT-008",
+          "CHUNK-INT-011",
+          "CHUNK-DOM-placements",
+          "CHUNK-INT-014",
+          "CHUNK-INT-007",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-R-12",
+          "CHUNK-IR-11"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-11": {
+            "rank": 2,
+            "pool_rank": 2,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-07": {
+            "rank": null,
+            "pool_rank": 36,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-07@pool36'] beyond top-20",
+        "top20": [
+          "CHUNK-JP-01",
+          "CHUNK-IR-11",
+          "CHUNK-JP-02",
+          "CHUNK-TBL-public-student_branch_campus",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-IR-12",
+          "CHUNK-FK-06",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-INT-012",
+          "CHUNK-INT-009",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-INT-010",
+          "CHUNK-INT-008",
+          "CHUNK-INT-011",
+          "CHUNK-DOM-placements",
+          "CHUNK-INT-014",
+          "CHUNK-INT-007",
+          "CHUNK-R-12",
+          "CHUNK-R-13"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-01",
+          "CHUNK-JP-02"
+        ],
+        "final_top20": [
+          "CHUNK-JP-01",
+          "CHUNK-IR-11",
+          "CHUNK-JP-02",
+          "CHUNK-TBL-public-student_branch_campus",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-IR-12",
+          "CHUNK-FK-06",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-INT-012",
+          "CHUNK-INT-009",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-INT-010",
+          "CHUNK-INT-008",
+          "CHUNK-INT-011",
+          "CHUNK-DOM-placements",
+          "CHUNK-INT-014",
+          "CHUNK-INT-007",
+          "CHUNK-R-12",
+          "CHUNK-R-13"
+        ],
+        "candidate_probe_depth": 160
+      }
+    },
+    {
+      "question_id": "Q-029",
+      "question": "Which opportunities were extracted from placement emails, and which company do they belong to?",
+      "expected_tables": [
+        "public.opportunities",
+        "public.emails",
+        "public.companies"
+      ],
+      "mapped_join_paths": [
+        "JP-08"
+      ],
+      "required_relationships": [
+        "CHUNK-FK-11",
+        "CHUNK-FK-12",
+        "CHUNK-FK-13"
+      ],
+      "indexed": {
+        "CHUNK-FK-11": true,
+        "CHUNK-FK-12": true,
+        "CHUNK-FK-13": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": true,
+        "per_relationship": {
+          "CHUNK-FK-11": {
+            "rank": 17,
+            "pool_rank": 17,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-12": {
+            "rank": 3,
+            "pool_rank": 3,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-13": {
+            "rank": 5,
+            "pool_rank": 5,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": null,
+        "top20": [
+          "CHUNK-JP-08",
+          "CHUNK-TBL-public-opportunities",
+          "CHUNK-FK-12",
+          "CHUNK-JP-02",
+          "CHUNK-FK-13",
+          "CHUNK-TERM-opportunity",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-FK-18",
+          "CHUNK-INT-016",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-TBL-public-student_placement_events",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-DOM-student_events",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FK-11",
+          "CHUNK-FK-06",
+          "CHUNK-JP-07",
+          "CHUNK-TERM-offer"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-08",
+          "CHUNK-JP-02",
+          "CHUNK-JP-07"
+        ],
+        "final_top20": [
+          "CHUNK-JP-08",
+          "CHUNK-TBL-public-opportunities",
+          "CHUNK-FK-12",
+          "CHUNK-JP-02",
+          "CHUNK-FK-13",
+          "CHUNK-TERM-opportunity",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-FK-18",
+          "CHUNK-INT-016",
+          "CHUNK-DOM-placements",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-TBL-public-student_placement_events",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-DOM-student_events",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-FK-11",
+          "CHUNK-FK-06",
+          "CHUNK-JP-07",
+          "CHUNK-TERM-offer"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-11": {
+            "rank": null,
+            "pool_rank": 55,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-12": {
+            "rank": 9,
+            "pool_rank": 12,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-13": {
+            "rank": 10,
+            "pool_rank": 13,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-11@pool55'] beyond top-20",
+        "top20": [
+          "CHUNK-TBL-public-emails",
+          "CHUNK-JP-07",
+          "CHUNK-FK-03",
+          "CHUNK-FK-02",
+          "CHUNK-FK-05",
+          "CHUNK-IR-18",
+          "CHUNK-INT-016",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-FK-12",
+          "CHUNK-FK-13",
+          "CHUNK-DOM-student_events",
+          "CHUNK-JP-02",
+          "CHUNK-FK-18",
+          "CHUNK-JP-08",
+          "CHUNK-TBL-public-opportunities",
+          "CHUNK-TERM-opportunity",
+          "CHUNK-INT-014",
+          "CHUNK-FK-06",
+          "CHUNK-INT-017",
+          "CHUNK-R-19"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-07",
+          "CHUNK-JP-02",
+          "CHUNK-JP-08"
+        ],
+        "final_top20": [
+          "CHUNK-TBL-public-emails",
+          "CHUNK-JP-07",
+          "CHUNK-FK-03",
+          "CHUNK-FK-02",
+          "CHUNK-FK-05",
+          "CHUNK-IR-18",
+          "CHUNK-INT-016",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-FK-12",
+          "CHUNK-FK-13",
+          "CHUNK-DOM-student_events",
+          "CHUNK-JP-02",
+          "CHUNK-FK-18",
+          "CHUNK-JP-08",
+          "CHUNK-TBL-public-opportunities",
+          "CHUNK-TERM-opportunity",
+          "CHUNK-INT-014",
+          "CHUNK-FK-06",
+          "CHUNK-INT-017",
+          "CHUNK-R-19"
+        ],
+        "candidate_probe_depth": 160
+      }
+    },
+    {
+      "question_id": "Q-030",
+      "question": "For each company, show the roles it has hired for.",
+      "expected_tables": [
+        "public.job_placed_students",
+        "public.jobs",
+        "public.companies"
+      ],
+      "mapped_join_paths": [
+        "JP-04"
+      ],
+      "required_relationships": [
+        "CHUNK-IR-14",
+        "CHUNK-IR-15",
+        "CHUNK-IR-01"
+      ],
+      "indexed": {
+        "CHUNK-IR-14": true,
+        "CHUNK-IR-15": true,
+        "CHUNK-IR-01": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-14": {
+            "rank": null,
+            "pool_rank": 23,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-15": {
+            "rank": 13,
+            "pool_rank": 13,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-01": {
+            "rank": null,
+            "pool_rank": 21,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-IR-14@pool23', 'CHUNK-IR-01@pool21'] beyond top-20",
+        "top20": [
+          "CHUNK-FUN-028",
+          "CHUNK-INT-025",
+          "CHUNK-DOM-companies",
+          "CHUNK-INT-029",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-FUN-006",
+          "CHUNK-INT-001",
+          "CHUNK-IR-16",
+          "CHUNK-INT-022",
+          "CHUNK-TERM-role-match-score",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-IR-15",
+          "CHUNK-TBL-public-jobhiringflows",
+          "CHUNK-TERM-open-job",
+          "CHUNK-INT-007",
+          "CHUNK-FUN-004",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-INT-023",
+          "CHUNK-R-25"
+        ],
+        "jp_chunks_in_top20": [],
+        "final_top20": [
+          "CHUNK-FUN-028",
+          "CHUNK-INT-025",
+          "CHUNK-DOM-companies",
+          "CHUNK-INT-029",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-FUN-006",
+          "CHUNK-INT-001",
+          "CHUNK-IR-16",
+          "CHUNK-INT-022",
+          "CHUNK-TERM-role-match-score",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-IR-15",
+          "CHUNK-TBL-public-jobhiringflows",
+          "CHUNK-TERM-open-job",
+          "CHUNK-INT-007",
+          "CHUNK-FUN-004",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-INT-023",
+          "CHUNK-R-25"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": true,
+        "per_relationship": {
+          "CHUNK-IR-14": {
+            "rank": 13,
+            "pool_rank": 14,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-15": {
+            "rank": 1,
+            "pool_rank": 2,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-01": {
+            "rank": 2,
+            "pool_rank": 3,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": null,
+        "top20": [
+          "CHUNK-IR-15",
+          "CHUNK-IR-01",
+          "CHUNK-JP-04",
+          "CHUNK-R-03",
+          "CHUNK-DOM-companies",
+          "CHUNK-INT-022",
+          "CHUNK-IR-22",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-INT-007",
+          "CHUNK-TERM-company-norm-key",
+          "CHUNK-INT-001",
+          "CHUNK-INT-021",
+          "CHUNK-IR-14",
+          "CHUNK-INT-025",
+          "CHUNK-INT-006",
+          "CHUNK-FK-09",
+          "CHUNK-TBL-app_test-companies",
+          "CHUNK-FUN-029",
+          "CHUNK-FUN-004",
+          "CHUNK-FK-14"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-04"
+        ],
+        "final_top20": [
+          "CHUNK-IR-15",
+          "CHUNK-IR-01",
+          "CHUNK-JP-04",
+          "CHUNK-R-03",
+          "CHUNK-DOM-companies",
+          "CHUNK-INT-022",
+          "CHUNK-IR-22",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-INT-007",
+          "CHUNK-TERM-company-norm-key",
+          "CHUNK-INT-001",
+          "CHUNK-INT-021",
+          "CHUNK-IR-14",
+          "CHUNK-INT-025",
+          "CHUNK-INT-006",
+          "CHUNK-FK-09",
+          "CHUNK-TBL-app_test-companies",
+          "CHUNK-FUN-029",
+          "CHUNK-FUN-004",
+          "CHUNK-FK-14"
+        ],
+        "candidate_probe_depth": 160
+      }
+    },
+    {
+      "question_id": "Q-031",
+      "question": "Which job has the most attached documents?",
+      "expected_tables": [
+        "public.jobdocuments",
+        "public.jobs"
+      ],
+      "mapped_join_paths": [],
+      "required_relationships": [
+        "CHUNK-IR-07"
+      ],
+      "indexed": {
+        "CHUNK-IR-07": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-07": {
+            "rank": null,
+            "pool_rank": 22,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-IR-07@pool22'] beyond top-20",
+        "top20": [
+          "CHUNK-TBL-public-jobdocuments",
+          "CHUNK-R-21",
+          "CHUNK-INT-020",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-FUN-040",
+          "CHUNK-TERM-package-job",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-FUN-038",
+          "CHUNK-FUN-051",
+          "CHUNK-INT-027",
+          "CHUNK-FUN-026",
+          "CHUNK-FUN-025",
+          "CHUNK-TBL-hist-jobs",
+          "CHUNK-FUN-042",
+          "CHUNK-R-04",
+          "CHUNK-FUN-041",
+          "CHUNK-FUN-043",
+          "CHUNK-IR-21",
+          "CHUNK-TERM-open-job",
+          "CHUNK-FK-07"
+        ],
+        "jp_chunks_in_top20": [],
+        "final_top20": [
+          "CHUNK-TBL-public-jobdocuments",
+          "CHUNK-R-21",
+          "CHUNK-INT-020",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-FUN-040",
+          "CHUNK-TERM-package-job",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-FUN-038",
+          "CHUNK-FUN-051",
+          "CHUNK-INT-027",
+          "CHUNK-FUN-026",
+          "CHUNK-FUN-025",
+          "CHUNK-TBL-hist-jobs",
+          "CHUNK-FUN-042",
+          "CHUNK-R-04",
+          "CHUNK-FUN-041",
+          "CHUNK-FUN-043",
+          "CHUNK-IR-21",
+          "CHUNK-TERM-open-job",
+          "CHUNK-FK-07"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": true,
+        "per_relationship": {
+          "CHUNK-IR-07": {
+            "rank": 2,
+            "pool_rank": 2,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": null,
+        "top20": [
+          "CHUNK-TBL-public-jobdocuments",
+          "CHUNK-IR-07",
+          "CHUNK-JP-05",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-INT-020",
+          "CHUNK-R-21",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-R-04",
+          "CHUNK-FUN-040",
+          "CHUNK-TERM-package-job",
+          "CHUNK-FK-07",
+          "CHUNK-FUN-038",
+          "CHUNK-FUN-051",
+          "CHUNK-INT-027",
+          "CHUNK-IR-15",
+          "CHUNK-FUN-026",
+          "CHUNK-FUN-025",
+          "CHUNK-TBL-hist-jobs",
+          "CHUNK-FUN-042",
+          "CHUNK-INT-009"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-05"
+        ],
+        "final_top20": [
+          "CHUNK-TBL-public-jobdocuments",
+          "CHUNK-IR-07",
+          "CHUNK-JP-05",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-INT-020",
+          "CHUNK-R-21",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-R-04",
+          "CHUNK-FUN-040",
+          "CHUNK-TERM-package-job",
+          "CHUNK-FK-07",
+          "CHUNK-FUN-038",
+          "CHUNK-FUN-051",
+          "CHUNK-INT-027",
+          "CHUNK-IR-15",
+          "CHUNK-FUN-026",
+          "CHUNK-FUN-025",
+          "CHUNK-TBL-hist-jobs",
+          "CHUNK-FUN-042",
+          "CHUNK-INT-009"
+        ],
+        "candidate_probe_depth": 160
+      }
+    },
+    {
+      "question_id": "Q-032",
+      "question": "Show the funnel round counts for each company notice email.",
+      "expected_tables": [
+        "public.funnel_counts",
+        "public.emails",
+        "public.companies"
+      ],
+      "mapped_join_paths": [
+        "JP-07"
+      ],
+      "required_relationships": [
+        "CHUNK-FK-04",
+        "CHUNK-FK-05"
+      ],
+      "indexed": {
+        "CHUNK-FK-04": true,
+        "CHUNK-FK-05": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": true,
+        "per_relationship": {
+          "CHUNK-FK-04": {
+            "rank": 10,
+            "pool_rank": 10,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-05": {
+            "rank": 7,
+            "pool_rank": 7,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": null,
+        "top20": [
+          "CHUNK-JP-07",
+          "CHUNK-TBL-public-funnel_counts",
+          "CHUNK-INT-017",
+          "CHUNK-TERM-funnel-round-count",
+          "CHUNK-FUN-012",
+          "CHUNK-TBL-app_test-funnel_counts",
+          "CHUNK-FK-05",
+          "CHUNK-DOM-student_events",
+          "CHUNK-FUN-011",
+          "CHUNK-FK-04",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-INT-016",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-TBL-public-opportunities",
+          "CHUNK-TBL-public-notices",
+          "CHUNK-TBL-public-email_attachments",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-INT-015",
+          "CHUNK-R-17",
+          "CHUNK-JP-08"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-07",
+          "CHUNK-JP-08"
+        ],
+        "final_top20": [
+          "CHUNK-JP-07",
+          "CHUNK-TBL-public-funnel_counts",
+          "CHUNK-INT-017",
+          "CHUNK-TERM-funnel-round-count",
+          "CHUNK-FUN-012",
+          "CHUNK-TBL-app_test-funnel_counts",
+          "CHUNK-FK-05",
+          "CHUNK-DOM-student_events",
+          "CHUNK-FUN-011",
+          "CHUNK-FK-04",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-INT-016",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-TBL-public-opportunities",
+          "CHUNK-TBL-public-notices",
+          "CHUNK-TBL-public-email_attachments",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-INT-015",
+          "CHUNK-R-17",
+          "CHUNK-JP-08"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": true,
+        "per_relationship": {
+          "CHUNK-FK-04": {
+            "rank": 12,
+            "pool_rank": 15,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-FK-05": {
+            "rank": 2,
+            "pool_rank": 2,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": null,
+        "top20": [
+          "CHUNK-JP-07",
+          "CHUNK-FK-05",
+          "CHUNK-TBL-public-funnel_counts",
+          "CHUNK-FK-03",
+          "CHUNK-JP-06",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-FK-02",
+          "CHUNK-FK-01",
+          "CHUNK-TBL-public-email_attachments",
+          "CHUNK-INT-017",
+          "CHUNK-DOM-student_events",
+          "CHUNK-FK-04",
+          "CHUNK-INT-016",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-R-17",
+          "CHUNK-JP-08",
+          "CHUNK-TERM-funnel-round-count",
+          "CHUNK-FUN-012",
+          "CHUNK-TBL-app_test-funnel_counts",
+          "CHUNK-R-18"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-07",
+          "CHUNK-JP-06",
+          "CHUNK-JP-08"
+        ],
+        "final_top20": [
+          "CHUNK-JP-07",
+          "CHUNK-FK-05",
+          "CHUNK-TBL-public-funnel_counts",
+          "CHUNK-FK-03",
+          "CHUNK-JP-06",
+          "CHUNK-TBL-public-emails",
+          "CHUNK-FK-02",
+          "CHUNK-FK-01",
+          "CHUNK-TBL-public-email_attachments",
+          "CHUNK-INT-017",
+          "CHUNK-DOM-student_events",
+          "CHUNK-FK-04",
+          "CHUNK-INT-016",
+          "CHUNK-DOM-notices_email",
+          "CHUNK-R-17",
+          "CHUNK-JP-08",
+          "CHUNK-TERM-funnel-round-count",
+          "CHUNK-FUN-012",
+          "CHUNK-TBL-app_test-funnel_counts",
+          "CHUNK-R-18"
+        ],
+        "candidate_probe_depth": 160
+      }
+    },
+    {
+      "question_id": "Q-033",
+      "question": "List the students who have an offer but no placement mapping.",
+      "expected_tables": [
+        "public.offer_students",
+        "public.offers",
+        "public.job_placed_students"
+      ],
+      "mapped_join_paths": [],
+      "required_relationships": [
+        "CHUNK-FK-08",
+        "CHUNK-IR-11",
+        "CHUNK-IR-12"
+      ],
+      "indexed": {
+        "CHUNK-FK-08": true,
+        "CHUNK-IR-11": true,
+        "CHUNK-IR-12": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-08": {
+            "rank": null,
+            "pool_rank": 47,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-11": {
+            "rank": null,
+            "pool_rank": 49,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-12": {
+            "rank": null,
+            "pool_rank": 75,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-08@pool47', 'CHUNK-IR-11@pool49', 'CHUNK-IR-12@pool75'] beyond top-20",
+        "top20": [
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-DOM-placements",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-FUN-009",
+          "CHUNK-R-19",
+          "CHUNK-INT-014",
+          "CHUNK-TERM-mapping",
+          "CHUNK-INT-029",
+          "CHUNK-FUN-046",
+          "CHUNK-FUN-007",
+          "CHUNK-INT-007",
+          "CHUNK-R-02",
+          "CHUNK-INT-011",
+          "CHUNK-FUN-047",
+          "CHUNK-SEC-no-session",
+          "CHUNK-TBL-public-job_placed_students_phase0_backup",
+          "CHUNK-FUN-006",
+          "CHUNK-INT-010",
+          "CHUNK-INT-009"
+        ],
+        "jp_chunks_in_top20": [],
+        "final_top20": [
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-DOM-placements",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-FUN-009",
+          "CHUNK-R-19",
+          "CHUNK-INT-014",
+          "CHUNK-TERM-mapping",
+          "CHUNK-INT-029",
+          "CHUNK-FUN-046",
+          "CHUNK-FUN-007",
+          "CHUNK-INT-007",
+          "CHUNK-R-02",
+          "CHUNK-INT-011",
+          "CHUNK-FUN-047",
+          "CHUNK-SEC-no-session",
+          "CHUNK-TBL-public-job_placed_students_phase0_backup",
+          "CHUNK-FUN-006",
+          "CHUNK-INT-010",
+          "CHUNK-INT-009"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-FK-08": {
+            "rank": null,
+            "pool_rank": 54,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-11": {
+            "rank": null,
+            "pool_rank": 29,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-12": {
+            "rank": null,
+            "pool_rank": 80,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-FK-08@pool54', 'CHUNK-IR-11@pool29', 'CHUNK-IR-12@pool80'] beyond top-20",
+        "top20": [
+          "CHUNK-JP-01",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-DOM-placements",
+          "CHUNK-INT-011",
+          "CHUNK-INT-014",
+          "CHUNK-INT-007",
+          "CHUNK-R-02",
+          "CHUNK-INT-010",
+          "CHUNK-INT-009",
+          "CHUNK-INT-034",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-R-12",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-FUN-009",
+          "CHUNK-R-15",
+          "CHUNK-INT-022",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-JP-02",
+          "CHUNK-R-19",
+          "CHUNK-TERM-mapping"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-01",
+          "CHUNK-JP-02"
+        ],
+        "final_top20": [
+          "CHUNK-JP-01",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-DOM-placements",
+          "CHUNK-INT-011",
+          "CHUNK-INT-014",
+          "CHUNK-INT-007",
+          "CHUNK-R-02",
+          "CHUNK-INT-010",
+          "CHUNK-INT-009",
+          "CHUNK-INT-034",
+          "CHUNK-TBL-public-offer_students",
+          "CHUNK-R-12",
+          "CHUNK-TERM-placement-placed",
+          "CHUNK-FUN-009",
+          "CHUNK-R-15",
+          "CHUNK-INT-022",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-JP-02",
+          "CHUNK-R-19",
+          "CHUNK-TERM-mapping"
+        ],
+        "candidate_probe_depth": 156
+      }
+    },
+    {
+      "question_id": "Q-034",
+      "question": "Which companies appear in the job catalogue but have no placements yet?",
+      "expected_tables": [
+        "public.jobs",
+        "public.companies",
+        "public.job_placed_students"
+      ],
+      "mapped_join_paths": [
+        "JP-04"
+      ],
+      "required_relationships": [
+        "CHUNK-IR-01",
+        "CHUNK-IR-14"
+      ],
+      "indexed": {
+        "CHUNK-IR-01": true,
+        "CHUNK-IR-14": true
+      },
+      "baseline": {
+        "mode": "baseline",
+        "success": false,
+        "per_relationship": {
+          "CHUNK-IR-01": {
+            "rank": null,
+            "pool_rank": 31,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-14": {
+            "rank": null,
+            "pool_rank": 79,
+            "in_top20": false,
+            "predicate_present": null,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": "rank_failure: ['CHUNK-IR-01@pool31', 'CHUNK-IR-14@pool79'] beyond top-20",
+        "top20": [
+          "CHUNK-FUN-006",
+          "CHUNK-INT-022",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-FUN-028",
+          "CHUNK-FUN-031",
+          "CHUNK-INT-029",
+          "CHUNK-INT-007",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-DOM-companies",
+          "CHUNK-DOM-placements",
+          "CHUNK-FUN-009",
+          "CHUNK-TBL-public-jobskills",
+          "CHUNK-JP-04",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-FUN-047",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-TBL-public-jobhiringflows",
+          "CHUNK-INT-009",
+          "CHUNK-R-25"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-04"
+        ],
+        "final_top20": [
+          "CHUNK-FUN-006",
+          "CHUNK-INT-022",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-FUN-028",
+          "CHUNK-FUN-031",
+          "CHUNK-INT-029",
+          "CHUNK-INT-007",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-DOM-companies",
+          "CHUNK-DOM-placements",
+          "CHUNK-FUN-009",
+          "CHUNK-TBL-public-jobskills",
+          "CHUNK-JP-04",
+          "CHUNK-TBL-public-offers",
+          "CHUNK-FUN-047",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-TBL-public-jobhiringflows",
+          "CHUNK-INT-009",
+          "CHUNK-R-25"
+        ],
+        "candidate_probe_depth": 160
+      },
+      "qi": {
+        "mode": "qi",
+        "success": true,
+        "per_relationship": {
+          "CHUNK-IR-01": {
+            "rank": 3,
+            "pool_rank": 3,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          },
+          "CHUNK-IR-14": {
+            "rank": 8,
+            "pool_rank": 8,
+            "in_top20": true,
+            "predicate_present": true,
+            "in_candidate_pool": true
+          }
+        },
+        "root_cause": null,
+        "top20": [
+          "CHUNK-JP-04",
+          "CHUNK-JP-01",
+          "CHUNK-IR-01",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-IR-15",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-IR-14",
+          "CHUNK-INT-022",
+          "CHUNK-INT-007",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-DOM-companies",
+          "CHUNK-DOM-placements",
+          "CHUNK-FUN-006",
+          "CHUNK-INT-009",
+          "CHUNK-FUN-028",
+          "CHUNK-FUN-031",
+          "CHUNK-INT-001",
+          "CHUNK-INT-029",
+          "CHUNK-INT-014"
+        ],
+        "jp_chunks_in_top20": [
+          "CHUNK-JP-04",
+          "CHUNK-JP-01"
+        ],
+        "final_top20": [
+          "CHUNK-JP-04",
+          "CHUNK-JP-01",
+          "CHUNK-IR-01",
+          "CHUNK-TBL-public-jobs",
+          "CHUNK-TBL-public-job_placed_students",
+          "CHUNK-IR-15",
+          "CHUNK-TBL-public-companies",
+          "CHUNK-IR-14",
+          "CHUNK-INT-022",
+          "CHUNK-INT-007",
+          "CHUNK-DOM-jobs_catalogue",
+          "CHUNK-DOM-companies",
+          "CHUNK-DOM-placements",
+          "CHUNK-FUN-006",
+          "CHUNK-INT-009",
+          "CHUNK-FUN-028",
+          "CHUNK-FUN-031",
+          "CHUNK-INT-001",
+          "CHUNK-INT-029",
+          "CHUNK-INT-014"
+        ],
+        "candidate_probe_depth": 157
+      }
+    }
+  ],
+  "generated_by": "retrieval_evaluation/evaluate_join_paths.py",
+  "elapsed_s": 30.5
+}

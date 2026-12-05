@@ -21,7 +21,13 @@
 jiitplacements.duckdns.org {
 	encode gzip
 
-	# /api/* first: Caddy picks the matching `handle` block, the fallthrough
+	# Chatbot paths: /api/chat and /api/chat/capabilities only. This block must
+	# stay before /api/* so the chat requests never reach the .NET backend.
+	handle /api/chat* {
+		reverse_proxy chatbot:8001
+	}
+
+	# /api/* next: Caddy picks the matching `handle` block, the fallthrough
 	# `handle` below catches everything else and is the SPA.
 	handle /api/* {
 		reverse_proxy backend:5104 {

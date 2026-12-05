@@ -1,28 +1,21 @@
-import { getJson, postJson } from './apiClient';
+﻿import { getJson, postJson } from './apiClient';
 import type { ApiEnvelope } from '../types/job.types';
 import type { ChatAnswer, ChatCapabilities, ChatRequest } from '../types/chat.types';
 
-/**
- * Chat service — the ONLY place that knows the chatbot endpoint paths.
- *
- *   POST /api/chat             -> one grounded answer per message
- *   GET  /api/chat/capabilities -> the machine-readable scope contract
- *
- * Both are anonymous public endpoints. The message is sent as data (the
- * server never builds SQL/prompts from it), and the answer always carries
- * its kind (Verified / Partial / Unavailable / Ambiguous / Unsupported),
- * sources and freshness so the UI can show provenance, not just prose.
- */
+const CHAT_BASE_URL = (import.meta.env.VITE_CHATBOT_API_BASE_URL ?? '').replace(/\/+$/, '');
+const chatPath = (path: string) => (CHAT_BASE_URL ? `${CHAT_BASE_URL}${path}` : path);
 
-/** Chat answers can take a while (several DB reads); allow a generous timeout. */
-const CHAT_TIMEOUT_MS = 30_000;
+// Answer generation can need more than one LLM round trip (SQL draft, then a
+// corrective retry, then answer phrasing) and each call allows up to 45s, so
+// 30s was aborting real questions that the backend was still working on.
+// Configurable per environment; validated because a non-numeric value would
+// make setTimeout fire immediately and abort every request.
+const RAW_CHAT_TIMEOUT = Number(import.meta.env.VITE_CHATBOT_TIMEOUT_MS);
+const CHAT_TIMEOUT_MS =
+  Number.isFinite(RAW_CHAT_TIMEOUT) && RAW_CHAT_TIMEOUT >= 1_000 ? RAW_CHAT_TIMEOUT : 90_000;
 
-/**
- * Asks one question. Throws ApiError on network/timeout/HTTP/envelope
- * failures (including the per-IP rate limit and a disabled chatbot).
- */
 export async function askChat(request: ChatRequest, signal?: AbortSignal): Promise<ChatAnswer> {
-  const envelope = await postJson<ApiEnvelope<ChatAnswer>>('/api/chat', request, {
+  const envelope = await postJson<ApiEnvelope<ChatAnswer>>(chatPath('/api/chat'), request, {
     signal,
     timeoutMs: CHAT_TIMEOUT_MS,
   });
@@ -32,7 +25,6 @@ export async function askChat(request: ChatRequest, signal?: AbortSignal): Promi
     throw new Error('The chatbot returned an unexpected response shape.');
   }
 
-  // Every list is normalized so the UI never has to guard against null.
   return {
     ...data,
     Sources: Array.isArray(data.Sources) ? data.Sources : [],
@@ -42,9 +34,8 @@ export async function askChat(request: ChatRequest, signal?: AbortSignal): Promi
   };
 }
 
-/** Fetches the scope contract (categories, data sources, limitations, policy). */
 export async function fetchChatCapabilities(signal?: AbortSignal): Promise<ChatCapabilities> {
-  const envelope = await getJson<ApiEnvelope<ChatCapabilities>>('/api/chat/capabilities', { signal });
+  const envelope = await getJson<ApiEnvelope<ChatCapabilities>>(chatPath('/api/chat/capabilities'), { signal });
   const data = envelope.Data;
   if (!data || typeof data !== 'object') {
     throw new Error('The chatbot capabilities response was empty.');

@@ -62,6 +62,7 @@ jobs:
     outputs:
       backend_ref: ${{ steps.refs.outputs.backend_ref }}
       frontend_ref: ${{ steps.refs.outputs.frontend_ref }}
+      chatbot_ref: ${{ steps.refs.outputs.chatbot_ref }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -74,14 +75,18 @@ jobs:
           owner_repo="$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
           backend_repo="ghcr.io/${owner_repo}/jiit-placement-backend"
           frontend_repo="ghcr.io/${owner_repo}/jiit-placement-frontend"
+          chatbot_repo="ghcr.io/${owner_repo}/jiit-placement-chatbot"
           {
             echo "backend_repo=${backend_repo}"
             echo "frontend_repo=${frontend_repo}"
+            echo "chatbot_repo=${chatbot_repo}"
             echo "backend_ref=${backend_repo}:production-${GITHUB_SHA}"
             echo "frontend_ref=${frontend_repo}:production-${GITHUB_SHA}"
+            echo "chatbot_ref=${chatbot_repo}:production-${GITHUB_SHA}"
           } >> "$GITHUB_OUTPUT"
           echo "backend  = ${backend_repo}:production-${GITHUB_SHA}"
           echo "frontend = ${frontend_repo}:production-${GITHUB_SHA}"
+          echo "chatbot  = ${chatbot_repo}:production-${GITHUB_SHA}"
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4
@@ -97,7 +102,7 @@ jobs:
         run: |
           set -euo pipefail
           cp .env.example .env
-          docker compose build frontend backend
+          docker compose build frontend backend chatbot
           docker image ls --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | grep jiit-placement || true
 
       - name: Tag and push production-<sha> and production-latest
@@ -105,10 +110,12 @@ jobs:
           set -euo pipefail
           backend_repo="${{ steps.refs.outputs.backend_repo }}"
           frontend_repo="${{ steps.refs.outputs.frontend_repo }}"
-          for local in jiit-placement-backend jiit-placement-frontend; do
+          chatbot_repo="${{ steps.refs.outputs.chatbot_repo }}"
+          for local in jiit-placement-backend jiit-placement-frontend jiit-placement-chatbot; do
             case "$local" in
               jiit-placement-backend)  repo="$backend_repo" ;;
               jiit-placement-frontend) repo="$frontend_repo" ;;
+              jiit-placement-chatbot)  repo="$chatbot_repo" ;;
             esac
             docker tag "$local" "${repo}:production-${GITHUB_SHA}"
             docker tag "$local" "${repo}:production-latest"
@@ -118,7 +125,8 @@ jobs:
           echo "--- pushed images (digest = what production will run) ---"
           docker inspect --format '{{.RepoTags}} {{join .RepoDigests " "}}' \
             "${backend_repo}:production-${GITHUB_SHA}" \
-            "${frontend_repo}:production-${GITHUB_SHA}"
+            "${frontend_repo}:production-${GITHUB_SHA}" \
+            "${chatbot_repo}:production-${GITHUB_SHA}"
 
   # ------------------------------------------------------------------ deploy -
   deploy:
@@ -135,6 +143,7 @@ jobs:
       GH_FETCH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       BACKEND_REF: ${{ needs.build.outputs.backend_ref }}
       FRONTEND_REF: ${{ needs.build.outputs.frontend_ref }}
+      CHATBOT_REF: ${{ needs.build.outputs.chatbot_ref }}
     steps:
       - name: Checkout (for deploy/deploy-remote.sh)
         uses: actions/checkout@v7
@@ -177,6 +186,6 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o ConnectTimeout=25 \
             "$EC2_USER@$EC2_HOST" \
-            "bash -s -- $(printf '%q' "$BACKEND_REF") $(printf '%q' "$FRONTEND_REF") $(printf '%q' "$GITHUB_SHA") $(printf '%q' "$GITHUB_REPOSITORY")"
+            "bash -s -- $(printf '%q' "$BACKEND_REF") $(printf '%q' "$FRONTEND_REF") $(printf '%q' "$CHATBOT_REF") $(printf '%q' "$GITHUB_SHA") $(printf '%q' "$GITHUB_REPOSITORY")"
 
           rm -f "$remote_env"

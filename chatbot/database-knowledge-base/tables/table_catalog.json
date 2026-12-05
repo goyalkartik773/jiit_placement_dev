@@ -1,0 +1,2563 @@
+[
+  {
+    "id": "TBL-public-_EFMigrationsHistory",
+    "schema": "public",
+    "name": "__EFMigrationsHistory",
+    "domain": "ingestion_operations",
+    "entity": "EF Core migration ledger",
+    "purpose": "EF Core migration ledger from the pre-function data layer. The current application never reads it (the .NET data access is raw SQL over functions).",
+    "rows_snapshot": 1,
+    "size_snapshot": "24 kB",
+    "keys": [
+      "PRIMARY KEY: `PK___EFMigrationsHistory` — `PRIMARY KEY (\"MigrationId\")`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 2,
+    "columns": [
+      "MigrationId",
+      "ProductVersion"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.__EFMigrationsHistory`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-admin_script_runs",
+    "schema": "public",
+    "name": "admin_script_runs",
+    "domain": "ingestion_operations",
+    "entity": "Admin script run",
+    "purpose": "Audit trail of admin-triggered long-running jobs (gmail_sync, jobs_sync, offer_sync and the delete jobs). Written by fn_api_script_run_begin_v1 / fn_api_script_run_finish_v1 / fn_api_script_run_log_v1; read by fn_api_select_script_runs_v1 and the Admin Activity screen.",
+    "rows_snapshot": 8497,
+    "size_snapshot": "16 MB",
+    "keys": [
+      "PRIMARY KEY: `pk_admin_script_runs` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_admin_script_runs_script",
+      "ix_admin_script_runs_startedat"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 12,
+    "columns": [
+      "id",
+      "script",
+      "status",
+      "username",
+      "message",
+      "counters",
+      "output",
+      "error",
+      "durationms",
+      "startedat",
+      "finishedat",
+      "run_trigger"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.admin_script_runs`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-admin_worker_logs",
+    "schema": "public",
+    "name": "admin_worker_logs",
+    "domain": "ingestion_operations",
+    "entity": "Worker log line",
+    "purpose": "Append-only worker log (the largest table). Written by fn_api_worker_log_v1 from the worker supervisor; read by fn_api_worker_logs_since_v1 for the SSE stream and catch-up.",
+    "rows_snapshot": 442367,
+    "size_snapshot": "164 MB",
+    "keys": [
+      "CHECK: `ck_admin_worker_logs_severity` — `CHECK ((severity = ANY (ARRAY['DEBUG'::text, 'INFO'::text, 'WARN'::text, 'ERROR'::text])))`",
+      "PRIMARY KEY: `pk_admin_worker_logs` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_admin_worker_logs_run",
+      "ix_admin_worker_logs_ts",
+      "ix_admin_worker_logs_worker"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 7,
+    "columns": [
+      "id",
+      "worker",
+      "run_id",
+      "ts",
+      "severity",
+      "event",
+      "message"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.admin_worker_logs`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-admin_workers",
+    "schema": "public",
+    "name": "admin_workers",
+    "domain": "ingestion_operations",
+    "entity": "Supervised background worker",
+    "purpose": "One row per supervised background worker (imap, matching, superset): desired_state, observed state, host id, metrics JSON, restart count and heartbeat timestamps. Written by the fn_api_worker_* functions; read by fn_api_workers_v1.",
+    "rows_snapshot": 3,
+    "size_snapshot": "104 kB",
+    "keys": [
+    "CHECK: `ck_admin_workers_desired` — `CHECK ((desired_state = ANY (ARRAY['running'::text, 'stopped'::text])))`",
+    "CHECK: `ck_admin_workers_state` — `CHECK ((state = ANY (ARRAY['STOPPED'::text, 'STARTING'::text, 'RECONCILING'::text, 'RUNNING'::text, 'STOPPING'::text, 'FAILED'::text, 'DEGRADED'::text])))`",
+    "PRIMARY KEY: `pk_admin_workers` — `PRIMARY KEY (worker)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 11,
+    "columns": [
+      "worker",
+      "desired_state",
+      "state",
+      "state_since",
+      "heartbeat_at",
+      "last_success_at",
+      "last_error",
+      "restart_count",
+      "host_id",
+      "metrics",
+      "updated_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.admin_workers`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-alembic_version",
+    "schema": "public",
+    "name": "alembic_version",
+    "domain": "ingestion_operations",
+    "entity": "Alembic revision stamp",
+    "purpose": "Alembic revision stamp of the Python placement pipeline. Single row, not read by the API.",
+    "rows_snapshot": 1,
+    "size_snapshot": "24 kB",
+    "keys": [
+      "PRIMARY KEY: `alembic_version_pkc` — `PRIMARY KEY (version_num)`"
+    ],
+    "indexes": [
+      "alembic_version_pkc"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {
+      "alembic_version_pkc": "duplicate entry: this is also the primary key index"
+    },
+    "column_count": 1,
+    "columns": [
+      "version_num"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.alembic_version`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-companies",
+    "schema": "public",
+    "name": "companies",
+    "domain": "companies",
+    "entity": "Company",
+    "purpose": "Canonical company registry: unique normalised name, aliases array, creation time. Referenced by every extraction table; read by the company-wise and notice queries.",
+    "rows_snapshot": 153,
+    "size_snapshot": "104 kB",
+    "keys": [
+      "PRIMARY KEY: `pk_companies` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_companies_created_at",
+      "ix_companies_name"
+    ],
+    "unique_indexes": [
+      "ix_companies_name"
+    ],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 5,
+    "columns": [
+      "id",
+      "name",
+      "raw_name",
+      "aliases",
+      "created_at"
+    ],
+    "verified_relationships": [
+      "FK-04",
+      "FK-09",
+      "FK-11",
+      "FK-14",
+      "FK-17"
+    ],
+    "inferred_relationships": [
+      "IR-01",
+      "IR-14"
+    ],
+    "join_paths": [
+      "JP-03",
+      "JP-04",
+      "JP-07",
+      "JP-08"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.companies`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-email_attachments",
+    "schema": "public",
+    "name": "email_attachments",
+    "domain": "notices_email",
+    "entity": "Email attachment",
+    "purpose": "One row per attachment of a pipeline email (path, mime type, size, extracted text). FK email_id -> emails(id) ON DELETE CASCADE.",
+    "rows_snapshot": 624,
+    "size_snapshot": "1200 kB",
+    "keys": [
+      "FOREIGN KEY: `fk_email_attachments_email_id_emails` — `FOREIGN KEY (email_id) REFERENCES emails(id) ON DELETE CASCADE`",
+      "PRIMARY KEY: `pk_email_attachments` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_email_attachments_email_id"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 9,
+    "columns": [
+      "id",
+      "email_id",
+      "gmail_attachment_id",
+      "filename",
+      "mime_type",
+      "file_size",
+      "extracted_text",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [
+      "FK-01"
+    ],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.email_attachments`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-emailextractions",
+    "schema": "public",
+    "name": "emailextractions",
+    "domain": "ingestion_operations",
+    "entity": "Legacy per-message extraction",
+    "purpose": "Legacy/secondary extraction store keyed by Gmail message UUID (39 columns covering job, event, student and validation fields). One row per message; still written by fn_api_save_emailextraction_v001.",
+    "rows_snapshot": 24,
+    "size_snapshot": "176 kB",
+    "keys": [
+      "PRIMARY KEY: `pk_emailextractions` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_emailextractions_category",
+      "ix_emailextractions_processingstatus",
+      "ix_emailextractions_sysgmailmessageuuid"
+    ],
+    "unique_indexes": [
+      "ix_emailextractions_sysgmailmessageuuid"
+    ],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 39,
+    "columns": [
+      "id",
+      "sysgmailmessageuuid",
+      "category",
+      "isrelevant",
+      "rejectionreason",
+      "title",
+      "content",
+      "source",
+      "company",
+      "role",
+      "packagelpa",
+      "packagedetails",
+      "jobtype",
+      "location",
+      "joiningdate",
+      "deadline",
+      "interviewdate",
+      "round",
+      "venue",
+      "eventname",
+      "topic",
+      "speaker",
+      "startdate",
+      "enddate",
+      "registrationdeadline",
+      "registrationlink",
+      "prizepool",
+      "teamsize",
+      "organizer",
+      "eligibilitycriteria",
+      "hiringflow",
+      "students",
+      "totalstudents",
+      "links",
+      "additionalinfo",
+      "processingstatus",
+      "validationmessage",
+      "createdat",
+      "updatedat"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-10"
+    ],
+    "join_paths": [
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.emailextractions`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-emails",
+    "schema": "public",
+    "name": "emails",
+    "domain": "notices_email",
+    "entity": "Canonical pipeline email",
+    "purpose": "Canonical pipeline email: Gmail/thread ids, sender/recipients, subject, bodies, classification and confidence, canonical/dedup/revision links, processing status. Central fact table of the ingestion model.",
+    "rows_snapshot": 747,
+    "size_snapshot": "13 MB",
+    "keys": [
+      "FOREIGN KEY: `fk_emails_dedup_of_emails` — `FOREIGN KEY (dedup_of) REFERENCES emails(id) ON DELETE SET NULL`",
+      "FOREIGN KEY: `fk_emails_revision_of_emails` — `FOREIGN KEY (revision_of) REFERENCES emails(id) ON DELETE SET NULL`",
+      "PRIMARY KEY: `pk_emails` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_emails_classification",
+      "ix_emails_cluster_key",
+      "ix_emails_created_at",
+      "ix_emails_gmail_message_id",
+      "ix_emails_processing_status",
+      "ix_emails_received_at",
+      "ix_emails_thread_id"
+    ],
+    "unique_indexes": [
+      "ix_emails_gmail_message_id"
+    ],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 33,
+    "columns": [
+      "id",
+      "gmail_message_id",
+      "thread_id",
+      "message_id_header",
+      "in_reply_to",
+      "source_group",
+      "source_group_email",
+      "sender",
+      "sender_email",
+      "recipient",
+      "cc",
+      "subject",
+      "received_raw",
+      "received_at",
+      "body_text",
+      "body_html",
+      "body_clean",
+      "snippet",
+      "has_attachments",
+      "label_ids",
+      "cluster_key",
+      "is_canonical",
+      "dedup_of",
+      "revision_of",
+      "classification",
+      "classification_confidence",
+      "classification_signals",
+      "classification_method",
+      "processing_status",
+      "error_message",
+      "retry_count",
+      "created_at",
+      "updated_at"
+    ],
+    "verified_relationships": [
+      "FK-01",
+      "FK-02",
+      "FK-03",
+      "FK-05",
+      "FK-06",
+      "FK-10",
+      "FK-12",
+      "FK-13",
+      "FK-15",
+      "FK-18"
+    ],
+    "inferred_relationships": [
+      "IR-08",
+      "IR-17",
+      "IR-18"
+    ],
+    "join_paths": [
+      "JP-02",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.emails`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-funnel_counts",
+    "schema": "public",
+    "name": "funnel_counts",
+    "domain": "student_events",
+    "entity": "Hiring-funnel round count",
+    "purpose": "Per-email hiring-funnel counts (round name/order, count, method, confidence). FK to emails (cascade) and companies (set null).",
+    "rows_snapshot": 12,
+    "size_snapshot": "80 kB",
+    "keys": [
+      "FOREIGN KEY: `fk_funnel_counts_company_id_companies` — `FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE SET NULL`",
+      "FOREIGN KEY: `fk_funnel_counts_email_id_emails` — `FOREIGN KEY (email_id) REFERENCES emails(id) ON DELETE CASCADE`",
+      "PRIMARY KEY: `pk_funnel_counts` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_funnel_counts_company_id",
+      "ix_funnel_counts_created_at",
+      "ix_funnel_counts_email_id"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 10,
+    "columns": [
+      "id",
+      "email_id",
+      "company_id",
+      "round_name",
+      "round_order",
+      "count",
+      "evidence",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [
+      "FK-04",
+      "FK-05"
+    ],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-07"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.funnel_counts`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-gmailattachments",
+    "schema": "public",
+    "name": "gmailattachments",
+    "domain": "ingestion_operations",
+    "entity": "Raw Gmail attachment cache",
+    "purpose": "Raw attachment cache written by the Gmail sync path: unique gmailattachmentid, owning message UUID, on-disk filepath and extracted text.",
+    "rows_snapshot": 559,
+    "size_snapshot": "1368 kB",
+    "keys": [
+      "PRIMARY KEY: `pk_gmailattachments` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_gmailattachments_gmailattachmentid",
+      "ix_gmailattachments_sysgmailmessageuuid"
+    ],
+    "unique_indexes": [
+      "ix_gmailattachments_gmailattachmentid"
+    ],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 11,
+    "columns": [
+      "id",
+      "sysgmailmessageuuid",
+      "gmailattachmentid",
+      "filename",
+      "mimetype",
+      "filesize",
+      "filepath",
+      "extractedtext",
+      "status",
+      "createdat",
+      "updatedat"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-09"
+    ],
+    "join_paths": [
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.gmailattachments`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-gmailmessages",
+    "schema": "public",
+    "name": "gmailmessages",
+    "domain": "ingestion_operations",
+    "entity": "Raw Gmail message cache",
+    "purpose": "Raw Gmail message cache (headers, bodies, snippet, labels, source group). Written by fn_api_insert_gmailmessage_v001; unique gmailmessageid; drives the mailbox status counters.",
+    "rows_snapshot": 583,
+    "size_snapshot": "18 MB",
+    "keys": [
+      "PRIMARY KEY: `pk_gmailmessages` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_gmailmessages_gmailmessageid",
+      "ix_gmailmessages_processingstatus",
+      "ix_gmailmessages_sourcegroup"
+    ],
+    "unique_indexes": [
+      "ix_gmailmessages_gmailmessageid"
+    ],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 21,
+    "columns": [
+      "id",
+      "gmailmessageid",
+      "gmailthreadid",
+      "sourcegroup",
+      "sourcegroupemail",
+      "sender",
+      "recipient",
+      "cc",
+      "bcc",
+      "replyto",
+      "subject",
+      "receivedat",
+      "bodytext",
+      "bodyhtml",
+      "snippet",
+      "hasattachments",
+      "labelids",
+      "rawpayload",
+      "processingstatus",
+      "createdat",
+      "updatedat"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-08",
+      "IR-09",
+      "IR-10"
+    ],
+    "join_paths": [
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.gmailmessages`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-job_placed_students",
+    "schema": "public",
+    "name": "job_placed_students",
+    "domain": "placements",
+    "entity": "Placement mapping (student × job)",
+    "purpose": "THE placement mapping that feeds the public UI: one row per (job_id, roll number) with company/role/package and attribution to the offer email. Written only by fn_api_sync_offer_students_v2; deleted by fn_api_delete_all_placed_students_v001.",
+    "rows_snapshot": 550,
+    "size_snapshot": "488 kB",
+    "keys": [
+      "FOREIGN KEY: `fk_job_placed_students_emails` — `FOREIGN KEY (offer_email_id) REFERENCES emails(id) ON DELETE CASCADE`",
+      "FOREIGN KEY: `fk_job_placed_students_jobs` — `FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE`",
+      "PRIMARY KEY: `pk_job_placed_students` — `PRIMARY KEY (id)`",
+      "UNIQUE: `uq_job_placed_students` — `UNIQUE (job_id, student_roll_no)`"
+    ],
+    "indexes": [
+      "ix_job_placed_students_company_name",
+      "ix_job_placed_students_job_id",
+      "ix_job_placed_students_offer_email_id",
+      "ix_job_placed_students_placed_at",
+      "ix_job_placed_students_roll_no"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [
+      "uq_job_placed_students"
+    ],
+    "index_notes": {},
+    "column_count": 7,
+    "columns": [
+      "id",
+      "job_id",
+      "student_roll_no",
+      "student_name",
+      "offer_email_id",
+      "company_name",
+      "placed_at"
+    ],
+    "verified_relationships": [
+      "FK-06",
+      "FK-07"
+    ],
+    "inferred_relationships": [
+      "IR-11",
+      "IR-14",
+      "IR-15"
+    ],
+    "join_paths": [
+      "JP-01",
+      "JP-02"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.job_placed_students`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-job_placed_students_phase0_backup",
+    "schema": "public",
+    "name": "job_placed_students_phase0_backup",
+    "domain": "test_and_backup",
+    "entity": "Frozen pre-Phase-0 mapping snapshot",
+    "purpose": "Frozen copy of job_placed_students taken before the Phase 0 cleanup (906 rows). Not read by the application.",
+    "rows_snapshot": 906,
+    "size_snapshot": "320 kB",
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 7,
+    "columns": [
+      "id",
+      "job_id",
+      "student_roll_no",
+      "student_name",
+      "offer_email_id",
+      "company_name",
+      "placed_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.job_placed_students_phase0_backup`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-job_placed_students_rockwell_20261020_bak",
+    "schema": "public",
+    "name": "job_placed_students_rockwell_20261020_bak",
+    "domain": "test_and_backup",
+    "entity": "Pre-fix mapping snapshot (Rockwell)",
+    "purpose": "Frozen pre-fix copy of job_placed_students (2 rows) kept for audit. Not read by the application.",
+    "rows_snapshot": 2,
+    "size_snapshot": "16 kB",
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 7,
+    "columns": [
+      "id",
+      "job_id",
+      "student_roll_no",
+      "student_name",
+      "offer_email_id",
+      "company_name",
+      "placed_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.job_placed_students_rockwell_20261020_bak`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-jobdocuments",
+    "schema": "public",
+    "name": "jobdocuments",
+    "domain": "jobs_catalogue",
+    "entity": "Job document metadata",
+    "purpose": "Per-job document metadata synced from Superset (documentidentifier unique, name, path, content type, size). Files are streamed by the API from disk.",
+    "rows_snapshot": 119,
+    "size_snapshot": "144 kB",
+    "keys": [
+      "PRIMARY KEY: `PK_JobDocuments` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "IX_JobDocuments_DocumentIdentifier",
+      "IX_JobDocuments_SysJobUuid"
+    ],
+    "unique_indexes": [
+      "IX_JobDocuments_DocumentIdentifier"
+    ],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 10,
+    "columns": [
+      "id",
+      "sysjobuuid",
+      "documentidentifier",
+      "documentname",
+      "status",
+      "posteddatetime",
+      "updateddatetime",
+      "documentpath",
+      "contenttype",
+      "filesize"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-07"
+    ],
+    "join_paths": [
+      "JP-05"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.jobdocuments`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-jobeligibilities",
+    "schema": "public",
+    "name": "jobeligibilities",
+    "domain": "eligibility",
+    "entity": "Eligibility mark",
+    "purpose": "Per-job eligibility marks (level + criteria text + status) synced from Superset; input to the eligibility dashboard and chatbot.",
+    "rows_snapshot": 138,
+    "size_snapshot": "152 kB",
+    "keys": [
+      "PRIMARY KEY: `PK_JobEligibilities` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "IX_JobEligibilities_SysJobUuid"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 7,
+    "columns": [
+      "id",
+      "sysjobuuid",
+      "level",
+      "criteria",
+      "status",
+      "posteddatetime",
+      "updateddatetime"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-02"
+    ],
+    "join_paths": [
+      "JP-05"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.jobeligibilities`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-jobeligibilitycourses",
+    "schema": "public",
+    "name": "jobeligibilitycourses",
+    "domain": "eligibility",
+    "entity": "Eligible course for a job",
+    "purpose": "Eligible course names per job (large: 1,192 rows / 353 MB because of wide text payloads).",
+    "rows_snapshot": 1192,
+    "size_snapshot": "353 MB",
+    "keys": [
+      "PRIMARY KEY: `PK_JobEligibilityCourses` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "IX_JobEligibilityCourses_SysJobUuid"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 6,
+    "columns": [
+      "id",
+      "sysjobuuid",
+      "coursename",
+      "status",
+      "posteddatetime",
+      "updateddatetime"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-03"
+    ],
+    "join_paths": [
+      "JP-05"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.jobeligibilitycourses`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-jobgenders",
+    "schema": "public",
+    "name": "jobgenders",
+    "domain": "eligibility",
+    "entity": "Gender rule for a job",
+    "purpose": "Gender rule per job (large table, 432 rows / 120 MB).",
+    "rows_snapshot": 432,
+    "size_snapshot": "120 MB",
+    "keys": [
+      "PRIMARY KEY: `PK_JobGenders` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "IX_JobGenders_SysJobUuid"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 6,
+    "columns": [
+      "id",
+      "sysjobuuid",
+      "gender",
+      "status",
+      "posteddatetime",
+      "updateddatetime"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-04"
+    ],
+    "join_paths": [
+      "JP-05"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.jobgenders`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-jobhiringflows",
+    "schema": "public",
+    "name": "jobhiringflows",
+    "domain": "jobs_catalogue",
+    "entity": "Hiring stage",
+    "purpose": "Ordered hiring stages per job (sequence + stage name); 726 rows / 212 MB.",
+    "rows_snapshot": 726,
+    "size_snapshot": "212 MB",
+    "keys": [
+      "PRIMARY KEY: `PK_JobHiringFlows` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "IX_JobHiringFlows_SysJobUuid"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 7,
+    "columns": [
+      "id",
+      "sysjobuuid",
+      "sequence",
+      "stagename",
+      "status",
+      "posteddatetime",
+      "updateddatetime"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-05"
+    ],
+    "join_paths": [
+      "JP-05"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.jobhiringflows`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-jobs",
+    "schema": "public",
+    "name": "jobs",
+    "domain": "jobs_catalogue",
+    "entity": "Job posting",
+    "purpose": "Live job postings for 2026-27 synced from Superset: 17 columns, unique supersetjobidentifier, package/deadline/location/category and full description.",
+    "rows_snapshot": 148,
+    "size_snapshot": "864 kB",
+    "keys": [
+      "PRIMARY KEY: `PK_Jobs` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "IX_Jobs_SuperSetJobIdentifier"
+    ],
+    "unique_indexes": [
+      "IX_Jobs_SuperSetJobIdentifier"
+    ],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 17,
+    "columns": [
+      "id",
+      "supersetjobidentifier",
+      "company",
+      "jobprofile",
+      "placementcategory",
+      "placementcategorycode",
+      "content",
+      "createdat",
+      "deadline",
+      "location",
+      "package",
+      "packageinfo",
+      "jobdescription",
+      "placementtype",
+      "status",
+      "posteddatetime",
+      "updateddatetime"
+    ],
+    "verified_relationships": [
+      "FK-07"
+    ],
+    "inferred_relationships": [
+      "IR-01",
+      "IR-02",
+      "IR-03",
+      "IR-04",
+      "IR-05",
+      "IR-06",
+      "IR-07",
+      "IR-15",
+      "IR-16"
+    ],
+    "join_paths": [
+      "JP-01",
+      "JP-04",
+      "JP-05"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.jobs`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-jobskills",
+    "schema": "public",
+    "name": "jobskills",
+    "domain": "jobs_catalogue",
+    "entity": "Skill requirement slot",
+    "purpose": "Skill rows per job. Currently EMPTY (0 rows) - the sync writes them only when Superset supplies skills.",
+    "rows_snapshot": 0,
+    "size_snapshot": "24 kB",
+    "keys": [
+      "PRIMARY KEY: `PK_JobSkills` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "IX_JobSkills_SysJobUuid"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 6,
+    "columns": [
+      "id",
+      "sysjobuuid",
+      "skillname",
+      "status",
+      "posteddatetime",
+      "updateddatetime"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-06"
+    ],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.jobskills`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-notices",
+    "schema": "public",
+    "name": "notices",
+    "domain": "notices_email",
+    "entity": "Placement-cell notice",
+    "purpose": "Placement-cell notices synced from Superset (unique supersetidentifier, title, content, author, posted date).",
+    "rows_snapshot": 138,
+    "size_snapshot": "352 kB",
+    "keys": [
+      "PRIMARY KEY: `PK_Notices` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "IX_Notices_SuperSetIdentifier"
+    ],
+    "unique_indexes": [
+      "IX_Notices_SuperSetIdentifier"
+    ],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 10,
+    "columns": [
+      "id",
+      "supersetidentifier",
+      "title",
+      "content",
+      "author",
+      "createdat",
+      "updatedat",
+      "status",
+      "posteddatetime",
+      "updateddatetime"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.notices`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-offer_students",
+    "schema": "public",
+    "name": "offer_students",
+    "domain": "placements",
+    "entity": "Student named in an offer",
+    "purpose": "Student-level offer membership extracted from email (roll, student, company, role, CTC, branch/campus). This is the INPUT of fn_api_sync_offer_students_v2, which projects it into job_placed_students.",
+    "rows_snapshot": 647,
+    "size_snapshot": "360 kB",
+    "keys": [
+      "FOREIGN KEY: `fk_offer_students_offer_id_offers` — `FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE`",
+      "PRIMARY KEY: `pk_offer_students` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_offer_students_offer_id",
+      "ix_offer_students_roll_no"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 11,
+    "columns": [
+      "id",
+      "offer_id",
+      "roll_no",
+      "name",
+      "branch",
+      "program",
+      "college",
+      "email",
+      "role",
+      "status_raw",
+      "created_at"
+    ],
+    "verified_relationships": [
+      "FK-08"
+    ],
+    "inferred_relationships": [
+      "IR-12"
+    ],
+    "join_paths": [
+      "JP-03"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.offer_students`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-offer_students_rockwell_20261020_bak",
+    "schema": "public",
+    "name": "offer_students_rockwell_20261020_bak",
+    "domain": "test_and_backup",
+    "entity": "Pre-fix offer-student snapshot",
+    "purpose": "No documented purpose.",
+    "rows_snapshot": 2,
+    "size_snapshot": "16 kB",
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 11,
+    "columns": [
+      "id",
+      "offer_id",
+      "roll_no",
+      "name",
+      "branch",
+      "program",
+      "college",
+      "email",
+      "role",
+      "status_raw",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.offer_students_rockwell_20261020_bak`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-offers",
+    "schema": "public",
+    "name": "offers",
+    "domain": "placements",
+    "entity": "Offer batch",
+    "purpose": "One row per offer batch found in an email (company, role, CTC total/raw/basis, stipend, employment type, offer date, confidence, method). Linked to emails (cascade) and companies (set null).",
+    "rows_snapshot": 128,
+    "size_snapshot": "168 kB",
+    "keys": [
+      "FOREIGN KEY: `fk_offers_company_id_companies` — `FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE SET NULL`",
+      "FOREIGN KEY: `fk_offers_email_id_emails` — `FOREIGN KEY (email_id) REFERENCES emails(id) ON DELETE CASCADE`",
+      "PRIMARY KEY: `pk_offers` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_offers_company_id",
+      "ix_offers_created_at",
+      "ix_offers_email_id"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 16,
+    "columns": [
+      "id",
+      "email_id",
+      "company_id",
+      "role",
+      "employment_type",
+      "duration",
+      "stipend",
+      "ctc_total",
+      "ctc_raw",
+      "ctc_basis",
+      "location",
+      "deadline",
+      "evidence",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [
+      "FK-08",
+      "FK-09",
+      "FK-10"
+    ],
+    "inferred_relationships": [
+      "IR-16"
+    ],
+    "join_paths": [
+      "JP-03"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.offers`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-offers_rockwell_20261020_bak",
+    "schema": "public",
+    "name": "offers_rockwell_20261020_bak",
+    "domain": "test_and_backup",
+    "entity": "Pre-fix offer snapshot",
+    "purpose": "No documented purpose.",
+    "rows_snapshot": 1,
+    "size_snapshot": "16 kB",
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 16,
+    "columns": [
+      "id",
+      "email_id",
+      "company_id",
+      "role",
+      "employment_type",
+      "duration",
+      "stipend",
+      "ctc_total",
+      "ctc_raw",
+      "ctc_basis",
+      "location",
+      "deadline",
+      "evidence",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.offers_rockwell_20261020_bak`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-opportunities",
+    "schema": "public",
+    "name": "opportunities",
+    "domain": "notices_email",
+    "entity": "Extracted opportunity/event",
+    "purpose": "Opportunity/event rows extracted from emails (job postings, deadlines, eligibility, stages, links, team rules). Linked to emails and companies.",
+    "rows_snapshot": 237,
+    "size_snapshot": "448 kB",
+    "keys": [
+      "FOREIGN KEY: `fk_opportunities_company_id_companies` — `FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE SET NULL`",
+      "FOREIGN KEY: `fk_opportunities_email_id_emails` — `FOREIGN KEY (email_id) REFERENCES emails(id) ON DELETE CASCADE`",
+      "FOREIGN KEY: `fk_opportunities_is_revision_of_emails` — `FOREIGN KEY (is_revision_of) REFERENCES emails(id) ON DELETE SET NULL`",
+      "PRIMARY KEY: `pk_opportunities` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_opportunities_company_id",
+      "ix_opportunities_created_at",
+      "ix_opportunities_deadline",
+      "ix_opportunities_email_id",
+      "ix_opportunities_event_type"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 18,
+    "columns": [
+      "id",
+      "email_id",
+      "company_id",
+      "organization_name",
+      "event_name",
+      "event_type",
+      "stages",
+      "eligibility",
+      "team_rules",
+      "links",
+      "registration_link",
+      "deadline",
+      "career_note",
+      "is_revision_of",
+      "evidence",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [
+      "FK-11",
+      "FK-12",
+      "FK-13"
+    ],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-08"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.opportunities`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-shortlist_events",
+    "schema": "public",
+    "name": "shortlist_events",
+    "domain": "student_events",
+    "entity": "Shortlist/rejection event",
+    "purpose": "Shortlist/rejection event per email+company with stage, interview dates, selection process and confidence.",
+    "rows_snapshot": 249,
+    "size_snapshot": "208 kB",
+    "keys": [
+      "FOREIGN KEY: `fk_shortlist_events_company_id_companies` — `FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE SET NULL`",
+      "FOREIGN KEY: `fk_shortlist_events_email_id_emails` — `FOREIGN KEY (email_id) REFERENCES emails(id) ON DELETE CASCADE`",
+      "PRIMARY KEY: `pk_shortlist_events` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_shortlist_events_company_id",
+      "ix_shortlist_events_created_at",
+      "ix_shortlist_events_email_id"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 14,
+    "columns": [
+      "id",
+      "email_id",
+      "company_id",
+      "stage",
+      "stage_raw",
+      "venue",
+      "reporting_at",
+      "selection_process",
+      "interview_dates",
+      "deadline",
+      "evidence",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [
+      "FK-14",
+      "FK-15",
+      "FK-16"
+    ],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-06"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.shortlist_events`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-shortlist_students",
+    "schema": "public",
+    "name": "shortlist_students",
+    "domain": "student_events",
+    "entity": "Shortlisted student",
+    "purpose": "One row per shortlisted student (roll, name, branch, status) belonging to a shortlist_events row (cascade delete).",
+    "rows_snapshot": 25996,
+    "size_snapshot": "6808 kB",
+    "keys": [
+      "FOREIGN KEY: `fk_shortlist_students_shortlist_event_id_shortlist_events` — `FOREIGN KEY (shortlist_event_id) REFERENCES shortlist_events(id) ON DELETE CASCADE`",
+      "PRIMARY KEY: `pk_shortlist_students` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "ix_shortlist_students_roll_no",
+      "ix_shortlist_students_shortlist_event_id"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 9,
+    "columns": [
+      "id",
+      "shortlist_event_id",
+      "roll_no",
+      "name",
+      "branch",
+      "program",
+      "college",
+      "status_raw",
+      "created_at"
+    ],
+    "verified_relationships": [
+      "FK-16"
+    ],
+    "inferred_relationships": [
+      "IR-13"
+    ],
+    "join_paths": [
+      "JP-06"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.shortlist_students`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-student_branch_campus",
+    "schema": "public",
+    "name": "student_branch_campus",
+    "domain": "students_analytics",
+    "entity": "Roll-to-branch/campus lookup",
+    "purpose": "Roll-number lookup table giving branch, campus and batch year; rebuilt by fn_refresh_student_branch_campus_v1 and used to attribute placed students.",
+    "rows_snapshot": 2156,
+    "size_snapshot": "408 kB",
+    "keys": [
+      "PRIMARY KEY: `pk_student_branch_campus` — `PRIMARY KEY (roll_no)`"
+    ],
+    "indexes": [
+      "ix_student_branch_campus_batch",
+      "ix_student_branch_campus_branch",
+      "ix_student_branch_campus_campus"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 8,
+    "columns": [
+      "roll_no",
+      "student_name",
+      "branch",
+      "branch_extracted",
+      "campus",
+      "campus_extracted",
+      "batch_year",
+      "updated_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-11",
+      "IR-12",
+      "IR-13"
+    ],
+    "join_paths": [
+      "JP-01"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.student_branch_campus`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-student_placement_events",
+    "schema": "public",
+    "name": "student_placement_events",
+    "domain": "student_events",
+    "entity": "Normalized per-student event",
+    "purpose": "Normalised per-student status events (placed / shortlisted / rejected ...) derived from emails; unique (email_id, roll_no, event_type). Largest live event table.",
+    "rows_snapshot": 26910,
+    "size_snapshot": "18 MB",
+    "keys": [
+      "FOREIGN KEY: `fk_student_placement_events_company_id_companies` — `FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE SET NULL`",
+      "FOREIGN KEY: `fk_student_placement_events_email_id_emails` — `FOREIGN KEY (email_id) REFERENCES emails(id) ON DELETE CASCADE`",
+      "PRIMARY KEY: `pk_student_placement_events` — `PRIMARY KEY (id)`",
+      "UNIQUE: `uq_student_placement_events_email` — `UNIQUE (email_id, roll_no, event_type)`"
+    ],
+    "indexes": [
+      "ix_student_placement_events_company_id",
+      "ix_student_placement_events_created_at",
+      "ix_student_placement_events_email_id",
+      "ix_student_placement_events_event_type",
+      "ix_student_placement_events_normalized_status",
+      "ix_student_placement_events_roll_no"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [
+      "uq_student_placement_events_email"
+    ],
+    "index_notes": {},
+    "column_count": 13,
+    "columns": [
+      "id",
+      "roll_no",
+      "name",
+      "company_id",
+      "email_id",
+      "event_type",
+      "stage",
+      "normalized_status",
+      "event_date",
+      "source_text",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [
+      "FK-17",
+      "FK-18"
+    ],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.student_placement_events`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-student_placement_events_rockwell_20261020_bak",
+    "schema": "public",
+    "name": "student_placement_events_rockwell_20261020_bak",
+    "domain": "test_and_backup",
+    "entity": "Pre-fix placement-event snapshot",
+    "purpose": "No documented purpose.",
+    "rows_snapshot": 2,
+    "size_snapshot": "16 kB",
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 13,
+    "columns": [
+      "id",
+      "roll_no",
+      "name",
+      "company_id",
+      "email_id",
+      "event_type",
+      "stage",
+      "normalized_status",
+      "event_date",
+      "source_text",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.student_placement_events_rockwell_20261020_bak`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-public-studentplacements",
+    "schema": "public",
+    "name": "studentplacements",
+    "domain": "ingestion_operations",
+    "entity": "Legacy Gmail-parser placement",
+    "purpose": "LEGACY camelCase table from the original Gmail parser (gmailmessageid, studentname, companyname, status). Currently EMPTY (0 rows); superseded by job_placed_students.",
+    "rows_snapshot": 0,
+    "size_snapshot": "48 kB",
+    "keys": [
+      "PRIMARY KEY: `studentplacements_pkey` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [
+      "idx_studentplacements_company",
+      "idx_studentplacements_jobuuid",
+      "idx_studentplacements_messageid",
+      "idx_studentplacements_student"
+    ],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 18,
+    "columns": [
+      "id",
+      "gmailmessageid",
+      "gmailmessageuuid",
+      "sourcegroup",
+      "sourcegroupemail",
+      "studentname",
+      "studentemail",
+      "companyname",
+      "jobprofile",
+      "package",
+      "location",
+      "batch",
+      "placementtype",
+      "status",
+      "notes",
+      "createdat",
+      "updatedat",
+      "jobuuid"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.studentplacements`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-companies",
+    "schema": "hist",
+    "name": "companies",
+    "domain": "historical_archive",
+    "entity": "Archived company aggregate",
+    "purpose": "Per-season company aggregate for the 2025-26 archive: students_count, avg_package, fallback_package, on-campus confidence and campus JSON.",
+    "rows_snapshot": 165,
+    "size_snapshot": "208 kB",
+    "keys": [
+      "PRIMARY KEY: `companies_pkey` — `PRIMARY KEY (season_id, company_key)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 10,
+    "columns": [
+      "season_id",
+      "company_key",
+      "name",
+      "students_count",
+      "avg_package",
+      "fallback_package",
+      "on_campus_confidence",
+      "campus_route",
+      "campus_intern",
+      "campus_json"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-22"
+    ],
+    "join_paths": [
+      "JP-11"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.companies`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-import_log",
+    "schema": "hist",
+    "name": "import_log",
+    "domain": "historical_archive",
+    "entity": "Historical import audit",
+    "purpose": "Audit log of the historical CSV import: source path, timing, status, per-source counts, inserted/duplicate/validation JSON and error text.",
+    "rows_snapshot": 2,
+    "size_snapshot": "32 kB",
+    "keys": [
+      "PRIMARY KEY: `import_log_pkey` — `PRIMARY KEY (id)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 11,
+    "columns": [
+      "id",
+      "season_id",
+      "source_path",
+      "started_at",
+      "finished_at",
+      "status",
+      "source_counts",
+      "inserted",
+      "duplicates",
+      "validation",
+      "error"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.import_log`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-job_eligibility",
+    "schema": "hist",
+    "name": "job_eligibility",
+    "domain": "historical_archive",
+    "entity": "Archived eligibility mark",
+    "purpose": "Archived eligibility marks (level, numeric criteria) per archived job.",
+    "rows_snapshot": 83,
+    "size_snapshot": "32 kB",
+    "keys": [
+      "PRIMARY KEY: `job_eligibility_pkey` — `PRIMARY KEY (season_id, job_id, level, criteria)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 4,
+    "columns": [
+      "season_id",
+      "job_id",
+      "level",
+      "criteria"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-10"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.job_eligibility`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-job_eligibility_courses",
+    "schema": "hist",
+    "name": "job_eligibility_courses",
+    "domain": "historical_archive",
+    "entity": "Archived eligible course",
+    "purpose": "Archived eligible course names per archived job.",
+    "rows_snapshot": 475,
+    "size_snapshot": "160 kB",
+    "keys": [
+      "PRIMARY KEY: `job_eligibility_courses_pkey` — `PRIMARY KEY (season_id, job_id, course_name)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 3,
+    "columns": [
+      "season_id",
+      "job_id",
+      "course_name"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-10"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.job_eligibility_courses`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-jobs",
+    "schema": "hist",
+    "name": "jobs",
+    "domain": "historical_archive",
+    "entity": "Archived job posting",
+    "purpose": "Archived job postings for 2025-26 (company, profile, category, deadline, location, package).",
+    "rows_snapshot": 93,
+    "size_snapshot": "72 kB",
+    "keys": [
+      "PRIMARY KEY: `jobs_pkey` — `PRIMARY KEY (season_id, job_id)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 11,
+    "columns": [
+      "season_id",
+      "job_id",
+      "company",
+      "job_profile",
+      "placement_category",
+      "placement_category_code",
+      "created_at",
+      "deadline",
+      "location",
+      "package_rupees",
+      "annum_months"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-21"
+    ],
+    "join_paths": [
+      "JP-10"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.jobs`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-offers",
+    "schema": "hist",
+    "name": "offers",
+    "domain": "historical_archive",
+    "entity": "Archived offer row",
+    "purpose": "Archived offer rows for 2025-26 (company, role, CTC total/raw/basis, stipend, employment type).",
+    "rows_snapshot": 169,
+    "size_snapshot": "88 kB",
+    "keys": [
+      "PRIMARY KEY: `offers_pkey` — `PRIMARY KEY (season_id, offer_id)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 13,
+    "columns": [
+      "season_id",
+      "offer_id",
+      "company",
+      "roles",
+      "packages_lpa",
+      "job_location",
+      "number_of_offers",
+      "students_selected_count",
+      "likely_on_campus",
+      "on_campus_confidence",
+      "on_campus_ppo",
+      "matched_job_id",
+      "joining_date"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-21"
+    ],
+    "join_paths": [
+      "JP-11"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.offers`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-placed_students",
+    "schema": "hist",
+    "name": "placed_students",
+    "domain": "historical_archive",
+    "entity": "Archived placed student",
+    "purpose": "Archived placement roster for 2025-26: one row per placed student with roll, company, package and job id.",
+    "rows_snapshot": 1340,
+    "size_snapshot": "280 kB",
+    "keys": [
+      "PRIMARY KEY: `placed_students_pkey` — `PRIMARY KEY (season_id, row_id)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 10,
+    "columns": [
+      "season_id",
+      "row_id",
+      "company",
+      "student_name",
+      "enrollment_number",
+      "role",
+      "package_lpa",
+      "package_rupees",
+      "likely_on_campus",
+      "on_campus_confidence"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-22"
+    ],
+    "join_paths": [
+      "JP-11"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.placed_students`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-seasons",
+    "schema": "hist",
+    "name": "seasons",
+    "domain": "historical_archive",
+    "entity": "Archived season registry",
+    "purpose": "Season registry for the archive (one row: 202526 with label and batch year).",
+    "rows_snapshot": 1,
+    "size_snapshot": "32 kB",
+    "keys": [
+      "PRIMARY KEY: `seasons_pkey` — `PRIMARY KEY (season_id)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 6,
+    "columns": [
+      "season_id",
+      "label",
+      "batch_year",
+      "source",
+      "note",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [
+      "IR-23"
+    ],
+    "join_paths": [
+      "JP-12"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.seasons`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-stats_branches",
+    "schema": "hist",
+    "name": "stats_branches",
+    "domain": "historical_archive",
+    "entity": "Precomputed branch stats",
+    "purpose": "Precomputed per-branch headline statistics used by the historical overview.",
+    "rows_snapshot": 5,
+    "size_snapshot": "32 kB",
+    "keys": [
+      "PRIMARY KEY: `stats_branches_pkey` — `PRIMARY KEY (season_id, branch)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 9,
+    "columns": [
+      "season_id",
+      "branch",
+      "offers",
+      "placed",
+      "avg_package",
+      "highest",
+      "median",
+      "strength",
+      "pct"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-12"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.stats_branches`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-stats_summary",
+    "schema": "hist",
+    "name": "stats_summary",
+    "domain": "historical_archive",
+    "entity": "Precomputed season headline",
+    "purpose": "Precomputed season headline statistics (one row per season).",
+    "rows_snapshot": 1,
+    "size_snapshot": "32 kB",
+    "keys": [
+      "PRIMARY KEY: `stats_summary_pkey` — `PRIMARY KEY (season_id)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 14,
+    "columns": [
+      "season_id",
+      "placed",
+      "batch_total",
+      "pct",
+      "avg_package",
+      "median_package",
+      "highest_package",
+      "total_offers",
+      "unique_students",
+      "companies_total",
+      "companies_with_data",
+      "campus_likely_offers",
+      "campus_pct",
+      "raw_json"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-12"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.stats_summary`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-hist-stats_timeline",
+    "schema": "hist",
+    "name": "stats_timeline",
+    "domain": "historical_archive",
+    "entity": "Precomputed timeline series",
+    "purpose": "Precomputed timeline series (monthly placement counts) for the historical overview.",
+    "rows_snapshot": 151,
+    "size_snapshot": "64 kB",
+    "keys": [
+      "PRIMARY KEY: `stats_timeline_pkey` — `PRIMARY KEY (season_id, seq)`"
+    ],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 8,
+    "columns": [
+      "season_id",
+      "seq",
+      "date_label",
+      "tstamp",
+      "unique_students",
+      "total_offers",
+      "avg_package",
+      "median_package"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-12"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `hist.stats_timeline`)"
+    ],
+    "verification_status": "VERIFIED",
+    "mirrors": null
+  },
+  {
+    "id": "TBL-app_test-companies",
+    "schema": "app_test",
+    "name": "companies",
+    "domain": "test_and_backup",
+    "entity": "Test mirror of companies",
+    "purpose": "Pytest scratch table; mirrors public.companies with 5 columns. Not used in production.",
+    "rows_snapshot": null,
+    "size_snapshot": null,
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 5,
+    "columns": [
+      "id",
+      "name",
+      "raw_name",
+      "aliases",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-01",
+      "JP-02",
+      "JP-03",
+      "JP-04",
+      "JP-05",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `app_test` schema)"
+    ],
+    "verification_status": "DOCUMENTED",
+    "mirrors": "companies"
+  },
+  {
+    "id": "TBL-app_test-email_attachments",
+    "schema": "app_test",
+    "name": "email_attachments",
+    "domain": "test_and_backup",
+    "entity": "Test mirror of email_attachments",
+    "purpose": "Pytest scratch table; mirrors public.email_attachments with 9 columns. Not used in production.",
+    "rows_snapshot": null,
+    "size_snapshot": null,
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 9,
+    "columns": [
+      "id",
+      "email_id",
+      "gmail_attachment_id",
+      "filename",
+      "mime_type",
+      "file_size",
+      "extracted_text",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-01",
+      "JP-02",
+      "JP-03",
+      "JP-04",
+      "JP-05",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `app_test` schema)"
+    ],
+    "verification_status": "DOCUMENTED",
+    "mirrors": "email_attachments"
+  },
+  {
+    "id": "TBL-app_test-emails",
+    "schema": "app_test",
+    "name": "emails",
+    "domain": "test_and_backup",
+    "entity": "Test mirror of emails",
+    "purpose": "Pytest scratch table; mirrors public.emails with 33 columns. Not used in production.",
+    "rows_snapshot": null,
+    "size_snapshot": null,
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 33,
+    "columns": [
+      "id",
+      "gmail_message_id",
+      "thread_id",
+      "message_id_header",
+      "in_reply_to",
+      "source_group",
+      "source_group_email",
+      "sender",
+      "sender_email",
+      "recipient",
+      "cc",
+      "subject",
+      "received_raw",
+      "received_at",
+      "body_text",
+      "body_html",
+      "body_clean",
+      "snippet",
+      "has_attachments",
+      "label_ids",
+      "cluster_key",
+      "is_canonical",
+      "dedup_of",
+      "revision_of",
+      "classification",
+      "classification_confidence",
+      "classification_signals",
+      "classification_method",
+      "processing_status",
+      "error_message",
+      "retry_count",
+      "created_at",
+      "updated_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-01",
+      "JP-02",
+      "JP-03",
+      "JP-04",
+      "JP-05",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `app_test` schema)"
+    ],
+    "verification_status": "DOCUMENTED",
+    "mirrors": "emails"
+  },
+  {
+    "id": "TBL-app_test-funnel_counts",
+    "schema": "app_test",
+    "name": "funnel_counts",
+    "domain": "test_and_backup",
+    "entity": "Test mirror of funnel_counts",
+    "purpose": "Pytest scratch table; mirrors public.funnel_counts with 10 columns. Not used in production.",
+    "rows_snapshot": null,
+    "size_snapshot": null,
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 10,
+    "columns": [
+      "id",
+      "email_id",
+      "company_id",
+      "round_name",
+      "round_order",
+      "count",
+      "evidence",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-01",
+      "JP-02",
+      "JP-03",
+      "JP-04",
+      "JP-05",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `app_test` schema)"
+    ],
+    "verification_status": "DOCUMENTED",
+    "mirrors": "funnel_counts"
+  },
+  {
+    "id": "TBL-app_test-offer_students",
+    "schema": "app_test",
+    "name": "offer_students",
+    "domain": "test_and_backup",
+    "entity": "Test mirror of offer_students",
+    "purpose": "Pytest scratch table; mirrors public.offer_students with 11 columns. Not used in production.",
+    "rows_snapshot": null,
+    "size_snapshot": null,
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 11,
+    "columns": [
+      "id",
+      "offer_id",
+      "roll_no",
+      "name",
+      "branch",
+      "program",
+      "college",
+      "email",
+      "role",
+      "status_raw",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-01",
+      "JP-02",
+      "JP-03",
+      "JP-04",
+      "JP-05",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `app_test` schema)"
+    ],
+    "verification_status": "DOCUMENTED",
+    "mirrors": "offer_students"
+  },
+  {
+    "id": "TBL-app_test-offers",
+    "schema": "app_test",
+    "name": "offers",
+    "domain": "test_and_backup",
+    "entity": "Test mirror of offers",
+    "purpose": "Pytest scratch table; mirrors public.offers with 16 columns. Not used in production.",
+    "rows_snapshot": null,
+    "size_snapshot": null,
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 16,
+    "columns": [
+      "id",
+      "email_id",
+      "company_id",
+      "role",
+      "employment_type",
+      "duration",
+      "stipend",
+      "ctc_total",
+      "ctc_raw",
+      "ctc_basis",
+      "location",
+      "deadline",
+      "evidence",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-01",
+      "JP-02",
+      "JP-03",
+      "JP-04",
+      "JP-05",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `app_test` schema)"
+    ],
+    "verification_status": "DOCUMENTED",
+    "mirrors": "offers"
+  },
+  {
+    "id": "TBL-app_test-opportunities",
+    "schema": "app_test",
+    "name": "opportunities",
+    "domain": "test_and_backup",
+    "entity": "Test mirror of opportunities",
+    "purpose": "Pytest scratch table; mirrors public.opportunities with 18 columns. Not used in production.",
+    "rows_snapshot": null,
+    "size_snapshot": null,
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 18,
+    "columns": [
+      "id",
+      "email_id",
+      "company_id",
+      "organization_name",
+      "event_name",
+      "event_type",
+      "stages",
+      "eligibility",
+      "team_rules",
+      "links",
+      "registration_link",
+      "deadline",
+      "career_note",
+      "is_revision_of",
+      "evidence",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-01",
+      "JP-02",
+      "JP-03",
+      "JP-04",
+      "JP-05",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `app_test` schema)"
+    ],
+    "verification_status": "DOCUMENTED",
+    "mirrors": "opportunities"
+  },
+  {
+    "id": "TBL-app_test-shortlist_events",
+    "schema": "app_test",
+    "name": "shortlist_events",
+    "domain": "test_and_backup",
+    "entity": "Test mirror of shortlist_events",
+    "purpose": "Pytest scratch table; mirrors public.shortlist_events with 14 columns. Not used in production.",
+    "rows_snapshot": null,
+    "size_snapshot": null,
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 14,
+    "columns": [
+      "id",
+      "email_id",
+      "company_id",
+      "stage",
+      "stage_raw",
+      "venue",
+      "reporting_at",
+      "selection_process",
+      "interview_dates",
+      "deadline",
+      "evidence",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-01",
+      "JP-02",
+      "JP-03",
+      "JP-04",
+      "JP-05",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `app_test` schema)"
+    ],
+    "verification_status": "DOCUMENTED",
+    "mirrors": "shortlist_events"
+  },
+  {
+    "id": "TBL-app_test-shortlist_students",
+    "schema": "app_test",
+    "name": "shortlist_students",
+    "domain": "test_and_backup",
+    "entity": "Test mirror of shortlist_students",
+    "purpose": "Pytest scratch table; mirrors public.shortlist_students with 9 columns. Not used in production.",
+    "rows_snapshot": null,
+    "size_snapshot": null,
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 9,
+    "columns": [
+      "id",
+      "shortlist_event_id",
+      "roll_no",
+      "name",
+      "branch",
+      "program",
+      "college",
+      "status_raw",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-01",
+      "JP-02",
+      "JP-03",
+      "JP-04",
+      "JP-05",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `app_test` schema)"
+    ],
+    "verification_status": "DOCUMENTED",
+    "mirrors": "shortlist_students"
+  },
+  {
+    "id": "TBL-app_test-student_placement_events",
+    "schema": "app_test",
+    "name": "student_placement_events",
+    "domain": "test_and_backup",
+    "entity": "Test mirror of student_placement_events",
+    "purpose": "Pytest scratch table; mirrors public.student_placement_events with 13 columns. Not used in production.",
+    "rows_snapshot": null,
+    "size_snapshot": null,
+    "keys": [],
+    "indexes": [],
+    "unique_indexes": [],
+    "unique_constraints": [],
+    "index_notes": {},
+    "column_count": 13,
+    "columns": [
+      "id",
+      "roll_no",
+      "name",
+      "company_id",
+      "email_id",
+      "event_type",
+      "stage",
+      "normalized_status",
+      "event_date",
+      "source_text",
+      "confidence",
+      "method",
+      "created_at"
+    ],
+    "verified_relationships": [],
+    "inferred_relationships": [],
+    "join_paths": [
+      "JP-01",
+      "JP-02",
+      "JP-03",
+      "JP-04",
+      "JP-05",
+      "JP-06",
+      "JP-07",
+      "JP-08",
+      "JP-09"
+    ],
+    "source_refs": [
+      "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `app_test` schema)"
+    ],
+    "verification_status": "DOCUMENTED",
+    "mirrors": "student_placement_events"
+  }
+]

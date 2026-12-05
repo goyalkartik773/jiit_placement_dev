@@ -1,0 +1,97 @@
+{
+  "engine": "Production HybridRetriever (BM25 + BGE-Small + RRF + Entities + Ingestion)",
+  "test_answerable_count": 89,
+  "test_unanswerable_count": 19,
+  "metrics": {
+    "hit_rate_at_5": 0.8764,
+    "recall_at_5": 0.3181,
+    "normalized_recall_at_5": 0.3809,
+    "precision_at_5": 0.4247,
+    "mrr_at_5": 0.653,
+    "unanswerable_rejection_accuracy": 0.7895,
+    "specificity": 0.9775,
+    "balanced_rejection_accuracy": 0.8835,
+    "multi_table_join_path_retrieval": "5/15",
+    "avg_latency_ms": 522.16
+  },
+  "baseline_comparison": {
+    "hit_rate_at_5": {
+      "baseline": 0.8539,
+      "new": 0.8764
+    },
+    "recall_at_5": {
+      "baseline": 0.2265,
+      "new": 0.3181
+    },
+    "normalized_recall_at_5": {
+      "baseline": 0.3015,
+      "new": 0.3809
+    },
+    "precision_at_5": {
+      "baseline": 0.382,
+      "new": 0.4247
+    },
+    "mrr_at_5": {
+      "baseline": 0.5951,
+      "new": 0.653
+    },
+    "unanswerable_rejection_accuracy": {
+      "baseline": 0.5789,
+      "new": 0.7895
+    },
+    "join_path_retrieval": {
+      "baseline": "0/12",
+      "new": "5/15"
+    }
+  },
+  "category_performance": {
+    "simple": {
+      "count": 16,
+      "recall_at_5": 0.4458,
+      "hit_rate_at_5": 0.875,
+      "mrr_at_5": 0.5698
+    },
+    "multi_table": {
+      "count": 15,
+      "recall_at_5": 0.2224,
+      "hit_rate_at_5": 0.8667,
+      "mrr_at_5": 0.6278
+    },
+    "aggregation": {
+      "count": 11,
+      "recall_at_5": 0.4009,
+      "hit_rate_at_5": 0.9091,
+      "mrr_at_5": 0.7727
+    },
+    "comparison": {
+      "count": 11,
+      "recall_at_5": 0.2581,
+      "hit_rate_at_5": 0.9091,
+      "mrr_at_5": 0.6515
+    },
+    "filtering": {
+      "count": 12,
+      "recall_at_5": 0.3734,
+      "hit_rate_at_5": 0.8333,
+      "mrr_at_5": 0.5833
+    },
+    "historical": {
+      "count": 13,
+      "recall_at_5": 0.311,
+      "hit_rate_at_5": 0.9231,
+      "mrr_at_5": 0.8846
+    },
+    "ambiguous": {
+      "count": 10,
+      "recall_at_5": 0.1739,
+      "hit_rate_at_5": 0.8,
+      "mrr_at_5": 0.4917
+    },
+    "security": {
+      "count": 1,
+      "recall_at_5": 0.3333,
+      "hit_rate_at_5": 1.0,
+      "mrr_at_5": 0.5
+    }
+  }
+}

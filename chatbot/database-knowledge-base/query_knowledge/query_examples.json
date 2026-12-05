@@ -1,0 +1,252 @@
+[
+  {
+    "id": "QE-01",
+    "intent": "INT-001",
+    "title": "Open jobs",
+    "sql": "SELECT id, company, jobprofile, package, deadline, location\nFROM public.jobs\nWHERE status = 'Active' AND deadline >= now()\nORDER BY deadline NULLS LAST;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "job rows",
+    "caveat": "status alone is not 'open'."
+  },
+  {
+    "id": "QE-02",
+    "intent": "INT-002",
+    "title": "Job detail via API function",
+    "sql": "SELECT * FROM public.fn_api_select_jobdetail_v1('<job-id>');",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "job + courses/genders/stages/eligibility/documents",
+    "caveat": "Signature documented; output shape is JSON text."
+  },
+  {
+    "id": "QE-03",
+    "intent": "INT-003",
+    "title": "Jobs above 10 LPA",
+    "sql": "SELECT company, jobprofile, package\nFROM public.jobs\nWHERE package >= 10\nORDER BY package DESC;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "job rows",
+    "caveat": "package is LPA; packageinfo-only jobs are excluded."
+  },
+  {
+    "id": "QE-04",
+    "intent": "INT-005",
+    "title": "Eligibility marks",
+    "sql": "SELECT level, criteria\nFROM public.jobeligibilities\nWHERE sysjobuuid = '<job-id>'\nORDER BY level;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "level/criteria rows",
+    "caveat": "criteria units differ by value."
+  },
+  {
+    "id": "QE-05",
+    "intent": "INT-007",
+    "title": "Mappings vs unique students for a company",
+    "sql": "SELECT count(*) AS mappings,\n       count(DISTINCT student_roll_no) AS unique_students\nFROM public.job_placed_students\nWHERE fn_norm_company_v1(company_name) = fn_norm_company_v1('Amazon');",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "two counts",
+    "caveat": "Text company normalisation is not a FK."
+  },
+  {
+    "id": "QE-06",
+    "intent": "INT-008",
+    "title": "Company roster with branch",
+    "sql": "SELECT p.student_roll_no, p.student_name, s.branch, s.campus, p.placed_at\nFROM public.job_placed_students p\nLEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no\nWHERE fn_norm_company_v1(p.company_name) = fn_norm_company_v1('Amazon')\nORDER BY p.student_roll_no;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "student rows",
+    "caveat": "LEFT JOIN keeps unresolved rolls."
+  },
+  {
+    "id": "QE-07",
+    "intent": "INT-009",
+    "title": "Job roster",
+    "sql": "SELECT student_roll_no, student_name\nFROM public.job_placed_students\nWHERE job_id = '<job-id>'\nORDER BY student_roll_no;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "student rows",
+    "caveat": "job_id is an FK to jobs.id."
+  },
+  {
+    "id": "QE-08",
+    "intent": "INT-011",
+    "title": "Unique placed students",
+    "sql": "SELECT count(DISTINCT student_roll_no) AS placed_students\nFROM public.job_placed_students;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "one count",
+    "caveat": "Not the same as mappings."
+  },
+  {
+    "id": "QE-09",
+    "intent": "INT-012",
+    "title": "Branch placement counts",
+    "sql": "SELECT s.branch, count(DISTINCT p.student_roll_no) AS placed\nFROM public.job_placed_students p\nLEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no\nGROUP BY s.branch\nORDER BY placed DESC;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "branch counts",
+    "caveat": "NULL branch groups unresolved rolls."
+  },
+  {
+    "id": "QE-10",
+    "intent": "INT-013",
+    "title": "Median offer CTC",
+    "sql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY ctc_total) AS median_ctc_rupees\nFROM public.offers\nWHERE ctc_total IS NOT NULL;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "one numeric",
+    "caveat": "Rupees; do not mix with LPA."
+  },
+  {
+    "id": "QE-11",
+    "intent": "INT-014",
+    "title": "Monthly mapping timeline",
+    "sql": "SELECT date_trunc('month', placed_at) AS month,\n       count(*) AS mappings,\n       count(DISTINCT student_roll_no) AS students\nFROM public.job_placed_students\nGROUP BY 1 ORDER BY 1;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "monthly rows",
+    "caveat": "placed_at is mapping time, not mail time."
+  },
+  {
+    "id": "QE-12",
+    "intent": "INT-015",
+    "title": "Latest notices",
+    "sql": "SELECT title, author, posteddatetime\nFROM public.notices\nWHERE status = 'Active'\nORDER BY posteddatetime DESC NULLS LAST\nLIMIT 20;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "notice rows",
+    "caveat": "Notices are not placements."
+  },
+  {
+    "id": "QE-13",
+    "intent": "INT-016",
+    "title": "Canonical offer emails",
+    "sql": "SELECT subject, sender, received_at, classification\nFROM public.emails\nWHERE is_canonical = true AND classification = 'offer'\nORDER BY received_at DESC NULLS LAST\nLIMIT 20;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "email rows",
+    "caveat": "'offer' is an observed classification, not an enum."
+  },
+  {
+    "id": "QE-14",
+    "intent": "INT-018",
+    "title": "Shortlist roster",
+    "sql": "SELECT e.stage, s.roll_no, s.name, s.branch\nFROM public.shortlist_events e\nJOIN public.shortlist_students s ON s.shortlist_event_id = e.id\nWHERE e.company_id = '<company-id>'\nORDER BY e.stage, s.roll_no;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "shortlist rows",
+    "caveat": "Shortlist ≠ placement."
+  },
+  {
+    "id": "QE-15",
+    "intent": "INT-019",
+    "title": "Student events",
+    "sql": "SELECT event_type, normalized_status, event_date\nFROM public.student_placement_events\nWHERE roll_no = '99XXXXXXXX'\nORDER BY event_date;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "event rows",
+    "caveat": "Vocabulary not exhaustive."
+  },
+  {
+    "id": "QE-16",
+    "intent": "INT-020",
+    "title": "Job documents",
+    "sql": "SELECT documentname, contenttype, filesize\nFROM public.jobdocuments\nWHERE sysjobuuid = '<job-id>';",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "document metadata",
+    "caveat": "No binary in DB."
+  },
+  {
+    "id": "QE-17",
+    "intent": "INT-022",
+    "title": "Company job/placement counts",
+    "sql": "SELECT count(DISTINCT j.id) AS jobs,\n       count(p.id) AS mappings\nFROM public.jobs j\nLEFT JOIN public.job_placed_students p ON p.job_id = j.id\nWHERE fn_norm_company_v1(j.company) = fn_norm_company_v1('Amazon');",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "two counts",
+    "caveat": "Jobs may be inactive/duplicate postings."
+  },
+  {
+    "id": "QE-18",
+    "intent": "INT-023",
+    "title": "Hiring stages",
+    "sql": "SELECT sequence, stagename\nFROM public.jobhiringflows\nWHERE sysjobuuid = '<job-id>'\nORDER BY sequence::int;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "stage rows",
+    "caveat": "sequence is text; cast is required."
+  },
+  {
+    "id": "QE-19",
+    "intent": "INT-024",
+    "title": "Archive overview",
+    "sql": "SELECT * FROM public.fn_hist_overview_v1('202526');",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "headline JSON",
+    "caveat": "Archive only; never union with public."
+  },
+  {
+    "id": "QE-20",
+    "intent": "INT-025",
+    "title": "Archive companies",
+    "sql": "SELECT company, students_count, avg_package\nFROM hist.companies\nWHERE season_id = '202526'\nORDER BY students_count DESC;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "company rows",
+    "caveat": "No FK; season required."
+  },
+  {
+    "id": "QE-21",
+    "intent": "INT-026",
+    "title": "Archive student search",
+    "sql": "SELECT * FROM public.fn_api_hist_students_v1('202526', 1, 20, '99XXXXXXXX');",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "student JSON",
+    "caveat": "Archive roll may not match live."
+  },
+  {
+    "id": "QE-22",
+    "intent": "INT-028",
+    "title": "Archive branch stats",
+    "sql": "SELECT branch, offers, placed, median\nFROM hist.stats_branches\nWHERE season_id = '202526'\nORDER BY placed DESC;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "branch rows",
+    "caveat": "Precomputed snapshot."
+  },
+  {
+    "id": "QE-23",
+    "intent": "INT-029",
+    "title": "Hired without posting",
+    "sql": "SELECT * FROM public.fn_hist_hired_no_posting_v1('202526');",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "company JSON",
+    "caveat": "Archive-specific analytical gap."
+  },
+  {
+    "id": "QE-24",
+    "intent": "INT-031",
+    "title": "Last admin runs",
+    "sql": "SELECT script, status, finishedat\nFROM public.admin_script_runs\nORDER BY startedat DESC\nLIMIT 10;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "run rows",
+    "caveat": "Admin-only; no FK to worker logs."
+  },
+  {
+    "id": "QE-25",
+    "intent": "INT-033",
+    "title": "Worker state",
+    "sql": "SELECT worker, state, desired_state, heartbeat_at\nFROM public.admin_workers\nORDER BY worker;",
+    "status": "DOCUMENTED",
+    "execution": "NOT_EXECUTED",
+    "returns": "worker rows",
+    "caveat": "Admin-only; heartbeat_at naming conflict."
+  }
+]
