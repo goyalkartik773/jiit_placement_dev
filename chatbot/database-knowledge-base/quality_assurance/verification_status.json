@@ -1,0 +1,49 @@
+{
+  "snapshot_date": "2026-11-12",
+  "legend": {
+    "VERIFIED": "live catalog/function definition",
+    "DOCUMENTED": "explicit in audit prose",
+    "INFERRED": "name/context inference, not a guarantee",
+    "UNKNOWN": "source insufficient"
+  },
+  "counts": {
+    "tables_total": 55,
+    "tables_verified_schema": 45,
+    "tables_documented_mirror": 10,
+    "columns_total": 635,
+    "columns_typed_public_hist": 497,
+    "columns_app_test_mirror": 138,
+    "column_semantics_documented": 487,
+    "column_semantics_inferred": 39,
+    "column_semantics_unknown": 109,
+    "functions": 72,
+    "functions_verified_signature": 72,
+    "verified_fks": 18,
+    "inferred_relationships": 23,
+    "join_paths": 12,
+    "unique_indexes": 10,
+    "primary_keys": 40,
+    "indexes_reconciled_total": 110,
+    "indexes_reconciled_public": 99,
+    "indexes_reconciled_hist": 11,
+    "indexes_duplicate_entries_removed": 1,
+    "domains": 10,
+    "intents": 39,
+    "rules": 33,
+    "glossary_terms": 28,
+    "synonym_groups": 31,
+    "query_examples": 25,
+    "sql_executed": 0
+  },
+  "semantic_coverage_note": "Schema existence is VERIFIED for 497 public/hist columns. Business semantics are not 100% documented; UNKNOWN is explicit and must not be guessed.",
+  "unresolved": [
+    "app_test column types were not captured; only names/counts/parity.",
+    "Exact SQL types for some legacy function arguments are elided.",
+    "Value vocabularies for classification/event/stage/status fields are not exhaustive.",
+    "Funnel_counts field semantics are inferred.",
+    "Archive company normalisation and matched_job_id link are not fully documented.",
+    "No SQL example was executed; execution status is NOT_EXECUTED.",
+    "Live row counts drift from the 2026-11-12 snapshot.",
+    "Old chatbot implementation was removed; its docs are historical."
+  ]
+}

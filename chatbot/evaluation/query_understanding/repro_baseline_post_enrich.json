@@ -1,0 +1,40 @@
+{
+  "config": {
+    "mode": "baseline",
+    "split": "test",
+    "top_k": 20,
+    "benchmark_hash": "8bc87ee9e055e7af0cb04b3744d58e7925f50608fe38225498d0eb6f5329f231",
+    "gold_builder": "combined_tables_funcs_rules_rels_intents_present_in_prod_chunks",
+    "session": "2026-27 fixed",
+    "cache": "fresh retriever"
+  },
+  "metrics": {
+    "n_answerable": 89,
+    "n_unanswerable": 19,
+    "recall@5": 0.3152,
+    "precision@5": 0.3416,
+    "hit@5": 0.8989,
+    "recall@10": 0.4367,
+    "precision@10": 0.2461,
+    "hit@10": 0.9438,
+    "recall@15": 0.509,
+    "precision@15": 0.1955,
+    "hit@15": 0.9551,
+    "recall@20": 0.5608,
+    "precision@20": 0.1629,
+    "hit@20": 0.9663,
+    "mrr@5": 0.6522,
+    "unanswerable_rejection": 0.7895,
+    "latency_avg_ms": 327.95,
+    "latency_p50_ms": 76.08,
+    "latency_p95_ms": 154.83,
+    "table_recall@20": 0.678,
+    "table_n": 88,
+    "rule_recall@20": 0.4176,
+    "rule_n": 87,
+    "relationship_recall@20": 0.1742,
+    "relationship_n": 44,
+    "intent_recall@20": 0.8,
+    "intent_n": 85
+  }
+}

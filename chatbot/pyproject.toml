@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jiit-chatbot"
+version = "1.0.0"
+description = "JIIT placement chatbot: query understanding, hybrid retrieval and text-to-SQL over the placement database"
+readme = "README.md"
+requires-python = ">=3.9"
+# Single source of truth for runtime dependencies (replaces requirements.txt).
+dependencies = [
+    "fastapi>=0.110,<1",
+    "uvicorn>=0.29,<1",
+    "pydantic>=2.6,<3",
+    "psycopg2-binary>=2.9,<3",
+    "sqlglot>=30.0,<31",
+    "sentence-transformers>=2.2,<3",
+    "numpy>=1.24,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7",
+    "ruff>=0.4",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+# ``src`` holds the application package; ``.`` makes the top-level
+# ``evaluation`` suites importable. Rootdir-relative, so this works whatever
+# directory pytest was started from.
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py39"
+extend-exclude = ["database-knowledge-base", ".retrieval_cache"]
+
+[tool.ruff.lint]
+# Defaults (pycodestyle errors + pyflakes) plus explicit unused-import and
+# undefined-name checks. Style rules that would force a wholesale reformat of
+# untouched code are deliberately not enabled.
+select = ["E4", "E7", "E9", "F", "B0"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Evaluation scripts and tests bootstrap sys.path (so they can be run
+# directly, outside pytest) before their imports - imports are therefore
+# legitimately not at the top of the file.
+"evaluation/**" = ["E402"]
+"tests/**" = ["E402"]

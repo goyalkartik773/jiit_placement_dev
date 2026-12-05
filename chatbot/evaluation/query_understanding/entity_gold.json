@@ -1,0 +1,17 @@
+[
+  {"id": "Q-001", "entities": [{"type": "JOB_STATUS", "normalized_value": "Active"}]},
+  {"id": "Q-012", "entities": [{"type": "COMPANY", "normalized_value": "microsoft"}, {"type": "PLACEMENT_STATUS", "normalized_value": "Placed"}]},
+  {"id": "Q-022", "entities": []},
+  {"id": "Q-035", "entities": [{"type": "SESSION", "normalized_value": "2026-27"}, {"type": "PLACEMENT_STATUS", "normalized_value": "Placed"}]},
+  {"id": "Q-041", "entities": []},
+  {"id": "Q-048", "entities": [{"type": "SESSION", "normalized_value": "2025-26"}, {"type": "SESSION", "normalized_value": "2026-27"}]},
+  {"id": "Q-060", "entities": [{"type": "PACKAGE_AMOUNT", "normalized_value": {"amount": 10.0, "unit": "LPA", "operator": ">="}}]},
+  {"id": "Q-073", "entities": [{"type": "SESSION", "normalized_value": "2025-26"}, {"type": "PLACEMENT_STATUS", "normalized_value": "Placed"}]},
+  {"id": "Q-087", "entities": [{"type": "PLACEMENT_STATUS", "normalized_value": "Placed"}]},
+  {"id": "Q-098", "entities": []},
+  {"id": "Q-100", "entities": []},
+  {"id": "Q-106", "entities": []},
+  {"id": "Q-110", "entities": []},
+  {"id": "S-003", "entities": [{"type": "PLACEMENT_STATUS", "normalized_value": "Placed"}]},
+  {"id": "S-012", "entities": []}
+]

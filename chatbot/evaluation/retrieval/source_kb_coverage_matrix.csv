@@ -1,0 +1,198 @@
+source_type,source_id,chunk_id,indexed,source_query,bm25_rank,dense_rank,hybrid_rank,best_rank,discovered_at_k,missing_information,source_file
+rule,R-01,CHUNK-R-01,yes,Open job definition,1,2,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-02,CHUNK-R-02,yes,Mappings vs unique students,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-03,CHUNK-R-03,yes,Company normalisation,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-04,CHUNK-R-04,yes,Job package basis,4,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-05,CHUNK-R-05,yes,Missing package,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-06,CHUNK-R-06,yes,Offer CTC basis,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-07,CHUNK-R-07,yes,Deadline boundaries,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-08,CHUNK-R-08,yes,Eligibility criterion units,1,2,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-09,CHUNK-R-09,yes,Missing eligibility is unknown,1,1,1,1,20,hybrid_probe_gated:Refusal policy (CHUNK-R-09) applies: R-09 — Missing eligibility is unknown,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-10,CHUNK-R-10,yes,Eligibility is deterministic,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-11,CHUNK-R-11,yes,Placement projection can shrink,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-12,CHUNK-R-12,yes,No student master,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-13,CHUNK-R-13,yes,Per-head statistics,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-14,CHUNK-R-14,yes,Package distribution,7,1,3,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-15,CHUNK-R-15,yes,Mapping time vs mail time,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-16,CHUNK-R-16,yes,Notice status,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-17,CHUNK-R-17,yes,Canonical email only,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-18,CHUNK-R-18,yes,Email classification is not a fact,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-19,CHUNK-R-19,yes,Shortlist ≠ placement ≠ rejection,1,2,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-20,CHUNK-R-20,yes,Event vocabularies incomplete,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-21,CHUNK-R-21,yes,Documents are metadata,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-22,CHUNK-R-22,yes,Hiring-flow order,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-23,CHUNK-R-23,yes,Season isolation,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-24,CHUNK-R-24,yes,Archive is static,1,1,15,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-25,CHUNK-R-25,yes,Hired-without-posting is archive-specific,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-26,CHUNK-R-26,yes,Freshness,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-27,CHUNK-R-27,yes,No cross-source certainty,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-28,CHUNK-R-28,yes,Admin boundary,1,1,1,1,20,hybrid_probe_gated:Refusal policy (CHUNK-R-28) applies: R-28 — Admin boundary,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-29,CHUNK-R-29,yes,Writes are admin-only,1,1,1,1,20,hybrid_probe_gated:Refusal policy (CHUNK-R-29) applies: R-29 — Writes are admin-only,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-30,CHUNK-R-30,yes,Destructive operations need approval,1,1,1,1,20,hybrid_probe_gated:Refusal policy (CHUNK-R-30) applies: R-30 — Destructive operations need approval,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-31,CHUNK-R-31,yes,No applications,1,1,1,1,20,hybrid_probe_gated:Refusal policy (CHUNK-R-31) applies: R-31 — No applications,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-32,CHUNK-R-32,yes,Skills unavailable,1,1,1,1,20,hybrid_probe_gated:Refusal policy (CHUNK-R-32) applies: R-32 — Skills unavailable,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+rule,R-33,CHUNK-R-33,yes,No predictions,1,1,1,1,20,hybrid_probe_gated:Refusal policy (CHUNK-R-33) applies: R-33 — No predictions,chatbot/database-knowledge-base/business_knowledge/business_rules.md
+verified_relationship,FK-01,CHUNK-FK-01,yes,join public.email_attachments and public.emails,1,1,1,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-02,CHUNK-FK-02,yes,join public.emails and public.emails,1,8,6,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-03,CHUNK-FK-03,yes,join public.emails and public.emails,2,9,7,2,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-04,CHUNK-FK-04,yes,join public.funnel_counts and public.companies,1,1,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-05,CHUNK-FK-05,yes,join public.funnel_counts and public.emails,1,2,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-06,CHUNK-FK-06,yes,join public.job_placed_students and public.emails,1,5,3,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-07,CHUNK-FK-07,yes,join public.job_placed_students and public.jobs,1,8,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-08,CHUNK-FK-08,yes,join public.offer_students and public.offers,1,2,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-09,CHUNK-FK-09,yes,join public.offers and public.companies,1,2,3,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-10,CHUNK-FK-10,yes,join public.offers and public.emails,1,2,3,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-11,CHUNK-FK-11,yes,join public.opportunities and public.companies,1,4,3,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-12,CHUNK-FK-12,yes,join public.opportunities and public.emails,2,4,3,2,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-13,CHUNK-FK-13,yes,join public.opportunities and public.emails,1,7,4,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-14,CHUNK-FK-14,yes,join public.shortlist_events and public.companies,1,1,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-15,CHUNK-FK-15,yes,join public.shortlist_events and public.emails,1,2,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-16,CHUNK-FK-16,yes,join public.shortlist_students and public.shortlist_events,1,2,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-17,CHUNK-FK-17,yes,join public.student_placement_events and public.companies,1,4,1,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+verified_relationship,FK-18,CHUNK-FK-18,yes,join public.student_placement_events and public.emails,1,2,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#verified_foreign_keys
+inferred_relationship,IR-01,CHUNK-IR-01,yes,join public and public via fn_norm_company_v1(jobs.company) = fn_norm_company_v1(companies.name),1,1,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-02,CHUNK-IR-02,yes,join public and public via jobs.id = jobeligibilities.sysjobuuid,1,4,3,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-03,CHUNK-IR-03,yes,join public and public via jobs.id = jobeligibilitycourses.sysjobuuid,1,1,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-04,CHUNK-IR-04,yes,join public and public via jobs.id = jobgenders.sysjobuuid,1,1,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-05,CHUNK-IR-05,yes,join public and public via jobs.id = jobhiringflows.sysjobuuid,1,1,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-06,CHUNK-IR-06,yes,join public and public via jobs.id = jobskills.sysjobuuid,1,6,4,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-07,CHUNK-IR-07,yes,join public and public via jobs.id = jobdocuments.sysjobuuid,1,1,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-08,CHUNK-IR-08,yes,join public and public via gmailmessages.gmailmessageid = emails.gmail_message_id,1,1,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-09,CHUNK-IR-09,yes,join public and public via gmailmessages.id = gmailattachments.sysgmailmessageuuid,1,2,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-10,CHUNK-IR-10,yes,join public and public via gmailmessages.id = emailextractions.sysgmailmessageuuid,1,3,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-11,CHUNK-IR-11,yes,join public and public via roll_no = student_roll_no,1,4,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-12,CHUNK-IR-12,yes,join public and public via roll_no = roll_no,1,2,1,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-13,CHUNK-IR-13,yes,join public and public via roll_no = roll_no,2,1,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-14,CHUNK-IR-14,yes,join public and public via fn_norm_company_v1(company_name) = fn_norm_company_v1(name),3,10,5,3,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-15,CHUNK-IR-15,yes,join public and public via fn_norm_company_v1(company_name) = fn_norm_company_v1(jobs.company),2,7,4,2,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-16,CHUNK-IR-16,yes,join public and public via fn_norm_role_v1 + fn_role_job_score_v1,1,3,3,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-17,CHUNK-IR-17,yes,join public and public via thread_id groups messages; no parent key,1,1,1,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-18,CHUNK-IR-18,yes,join public and public via cluster_key groups duplicates/revisions,1,1,1,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-19,CHUNK-IR-19,yes,join hist and hist via season_id = season_id AND job_id = job_id,1,1,1,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-20,CHUNK-IR-20,yes,join hist and hist via season_id = season_id AND job_id = job_id,2,3,2,2,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-21,CHUNK-IR-21,yes,join hist and hist via offers.season_id = jobs.season_id AND offers.matched_job_id = jobs.job_id,1,3,2,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-22,CHUNK-IR-22,yes,join hist and hist via company_key = normalised display company,1,1,1,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+inferred_relationship,IR-23,CHUNK-IR-23,yes,join hist and all hist tables via season_id = season_id,1,1,1,1,20,,chatbot/database-knowledge-base/relationships/relationship_catalog.json#inferred_relationships
+join_path,JP-01,CHUNK-JP-01,yes,Job → placements → students,1,8,2,1,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-02,CHUNK-JP-02,yes,Placement → offer email,1,1,1,1,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-03,CHUNK-JP-03,yes,Offer → students → company,1,3,1,1,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-04,CHUNK-JP-04,yes,Normalised company rollup,1,1,1,1,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-05,CHUNK-JP-05,yes,Job detail children,1,1,1,1,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-06,CHUNK-JP-06,yes,Email → shortlist → students,9,1,4,1,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-07,CHUNK-JP-07,yes,Email → funnel/round counts,1,3,1,1,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-08,CHUNK-JP-08,yes,Email → opportunity,4,3,2,2,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-09,CHUNK-JP-09,yes,Raw Gmail reconciliation,1,1,1,1,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-10,CHUNK-JP-10,yes,Archive jobs → eligibility,4,3,2,2,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-11,CHUNK-JP-11,yes,Archive company → roster,4,1,1,1,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+join_path,JP-12,CHUNK-JP-12,yes,Archive season scope,1,3,1,1,20,,chatbot/database-knowledge-base/relationships/join_paths.md
+function,FUN-001,CHUNK-FUN-001,yes,one snapshot of every headline counter.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-002,CHUNK-FUN-002,yes,"trivial `COUNT(*)`; no parameters, no filters.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-003,CHUNK-FUN-003,yes,"card counters only; no pagination, no joins.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-004,CHUNK-FUN-004,yes,"page/pageSize normalisation, optional company filter and free-text search, total count computed with the same predicate, ordered for a stable feed.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-005,CHUNK-FUN-005,yes,"resolves the job by `id`, then aggregates the child catalogue with `json_agg`/`DISTINCT`; returns an empty/negative result rather than throwing for an unknown id.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-006,CHUNK-FUN-006,yes,builds a per-company rollup.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-007,CHUNK-FUN-007,yes,a `UNION ALL` of the *placed* view (mapping joined to job/offer) and the *offer-only* view (student with an offer but no mapping).,1,5,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-008,CHUNK-FUN-008,yes,the analytics engine.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-009,CHUNK-FUN-009,yes,resolves the job then returns its roster from the mapping table; falls back to the offer row for fields the mapping does not carry; an unknown job returns `status` + empty list rather than an error.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-010,CHUNK-FUN-010,yes,"paginated notice feed, optional free-text search over title/content, newest first.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-011,CHUNK-FUN-011,yes,the email-notice browser.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-012,CHUNK-FUN-012,yes,"one canonical email with its attachment metadata, funnel rounds and shortlisted students.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-013,CHUNK-FUN-013,yes,the raw-mailbox browser with three independent filters.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-014,CHUNK-FUN-014,yes,one message with its attachments and legacy extraction; `status` reports found/not-found.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-015,CHUNK-FUN-015,yes,simple lookup by `sysgmailmessageuuid`.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-016,CHUNK-FUN-016,yes,filters on the extraction's processing/validation state; paginated.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-017,CHUNK-FUN-017,yes,"run history, newest first, optional exact `script` filter.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-018,CHUNK-FUN-018,yes,Legacy pre-rewrite reporting over the old Gmail parser output in studentplacements.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-019,CHUNK-FUN-019,yes,Legacy pre-rewrite statistics/summary over studentplacements.,2,2,2,2,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-020,CHUNK-FUN-020,yes,Legacy pre-rewrite statistics/summary over studentplacements.,1,3,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-021,CHUNK-FUN-021,yes,"archived company rollup, same shape as the live company-wise endpoint so the frontend can switch seasons without changing its parser.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-022,CHUNK-FUN-022,yes,"archived student directory; builds offers per student from the roster rows, deduped and aggregated.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-023,CHUNK-FUN-023,yes,reads the precomputed archive statistics rather than recomputing; re-shapes `stats_summary` + `stats_branches` + `stats_timeline` into the live JSON contract.,1,1,7,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-024,CHUNK-FUN-024,yes,company roster for the archive; company matched on the normalised key.,1,1,6,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-025,CHUNK-FUN-025,yes,"archived job feed, same pagination/search contract as live.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-026,CHUNK-FUN-026,yes,lookup by archived `job_id`; deliberately returns no download links.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-027,CHUNK-FUN-027,yes,the authoritative archive headline; merges the precomputed summary with live counts from the roster so the two cannot drift silently.,1,1,12,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-028,CHUNK-FUN-028,yes,anti-join between the roster and the company posting list.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-029,CHUNK-FUN-029,yes,Definition documented; purpose not separately described.,8,7,7,7,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-030,CHUNK-FUN-030,yes,thin reader of the precomputed branch table; used as an internal building block by the archive overview.,1,1,11,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-031,CHUNK-FUN-031,yes,alternate company rollup used by the archive helpers.,1,1,8,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-032,CHUNK-FUN-032,yes,roster reader used by the archive company endpoints.,1,2,14,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-033,CHUNK-FUN-033,yes,"validates that the Gmail id is present, then upserts the cached message; timestamps are set server-side; `processingstatus` starts at `RECEIVED`.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-034,CHUNK-FUN-034,yes,an `ON CONFLICT (gmailattachmentid) DO UPDATE` that **preserves an existing `extractedtext`** when the incoming value is null/empty - so a re-sync cannot wipe OCR/text already produced.,1,1,,1,20,"hybrid_probe_gated:Administrative, destructive, or credential queries are prohibited under ChatbotD",chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-035,CHUNK-FUN-035,yes,status transition only (e.g.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-036,CHUNK-FUN-036,yes,one row per message carrying the **whole** LLM extraction as typed columns; `_students` is stored as JSON text.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-037,CHUNK-FUN-037,yes,"plain insert of one parsed placement (message id, student, company, package, job uuid, notes).",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-038,CHUNK-FUN-038,yes,the Superset catalogue upsert.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-039,CHUNK-FUN-039,yes,notice upsert; `status` is forced to `Active` on write.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-040,CHUNK-FUN-040,yes,stores name/path/content type/size for a remote document; the binary is downloaded separately to the documents volume.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-041,CHUNK-FUN-041,yes,"stores one eligibility mark per (job, level); `_criteria` arrives as text and is cast to numeric.",1,2,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-042,CHUNK-FUN-042,yes,Definition documented; purpose not separately described.,2,3,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-043,CHUNK-FUN-043,yes,Definition documented; purpose not separately described.,1,9,4,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-044,CHUNK-FUN-044,yes,Definition documented; purpose not separately described.,3,5,3,3,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-045,CHUNK-FUN-045,yes,Definition documented; purpose not separately described.,4,13,8,4,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-046,CHUNK-FUN-046,yes,"the original projector: for each (company, student) it selects the **earliest** offer (`ORDER BY offers.created_at`) as the winner and inserts one mapping; `ON CONFLICT DO NOTHING` makes it **insert-only** - it never removes or re-attributes an existing row.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-047,CHUNK-FUN-047,yes,the authoritative projector.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-048,CHUNK-FUN-048,yes,"reports what the sync changed during a run, so the admin UI can show a delta rather than re-reading the whole table.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-049,CHUNK-FUN-049,yes,rebuilds the roll→branch/campus/batch lookup from every roll observed in the pipeline plus the deterministic roll mapper; records `batch_year` and `updated_at`.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-050,CHUNK-FUN-050,yes,destructive mailbox reset.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-051,CHUNK-FUN-051,yes,returns the on-disk paths so the API can delete the files after the transaction; `job_placed_students` rows disappear via the cascading FK.,1,1,,1,20,"hybrid_probe_gated:Administrative, destructive, or credential queries are prohibited under ChatbotD",chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-052,CHUNK-FUN-052,yes,clears the dashboard mapping only; source offers/extractions remain.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-053,CHUNK-FUN-053,yes,Opens an audit row in admin_script_runs with status 'running' and returns the run id used by later calls.,1,1,,1,20,"hybrid_probe_gated:Administrative, destructive, or credential queries are prohibited under ChatbotD",chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-054,CHUNK-FUN-054,yes,Opens an audit row in admin_script_runs with status 'running' and records the trigger (manual vs automatic).,1,1,,1,20,"hybrid_probe_gated:Administrative, destructive, or credential queries are prohibited under ChatbotD",chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-055,CHUNK-FUN-055,yes,Definition documented; purpose not separately described.,12,15,12,12,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-056,CHUNK-FUN-056,yes,convenience for short scripts that only need a result record.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-057,CHUNK-FUN-057,yes,Definition documented; purpose not separately described.,9,12,10,9,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-058,CHUNK-FUN-058,yes,Definition documented; purpose not separately described.,7,43,15,7,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-059,CHUNK-FUN-059,yes,Definition documented; purpose not separately described.,13,8,9,8,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-060,CHUNK-FUN-060,yes,Definition documented; purpose not separately described.,11,18,13,11,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-061,CHUNK-FUN-061,yes,Definition documented; purpose not separately described.,5,6,5,5,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-062,CHUNK-FUN-062,yes,"powers the SSE stream's catch-up; never offsets, so log growth cannot cause duplicates/skips.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-063,CHUNK-FUN-063,yes,Definition documented; purpose not separately described.,10,4,6,4,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-064,CHUNK-FUN-064,yes,Definition documented; purpose not separately described.,6,1,2,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-065,CHUNK-FUN-065,yes,deterministic roll→branch mapper.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-066,CHUNK-FUN-066,yes,"strips non-digits; rejects alphabetic rolls; MTech `24…` wins over the JUIT 9-digit rule; `99…` prefix is stripped only when a real roll remains; year = `2000 + first two digits`, accepted only in **2015-2035**; otherwise `NULL`.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-067,CHUNK-FUN-067,yes,maps roll prefixes to JIIT campuses (Sector 62 vs Sector 128); 10-digit `99…` rolls resolve to Sector 128; non-numeric rolls return `NULL`.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-068,CHUNK-FUN-068,yes,when the pipeline recorded a campus/“cell” string (e.g.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-069,CHUNK-FUN-069,yes,"canonical company key: lowercases, strips punctuation/legal suffixes (`pvt`, `ltd`, `inc`, `technologies`, …), collapses whitespace.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-070,CHUNK-FUN-070,yes,"canonical role key (lowercase, punctuation/whitespace normalisation, seniority/level noise removal) used to compare extracted roles with posting profiles.",1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-071,CHUNK-FUN-071,yes,"token-overlap score between a normalised offer role and a job profile (unnests both into words, counts matches, weights position).",1,1,,1,20,"hybrid_probe_gated:Administrative, destructive, or credential queries are prohibited under ChatbotD",chatbot/database-knowledge-base/functions/function_catalog.json
+function,FUN-072,CHUNK-FUN-072,yes,returns the JSON argument as text - a shim that lets ADO.NET pass a JSON payload through a table function boundary without a cast ambiguity.,1,1,1,1,20,,chatbot/database-knowledge-base/functions/function_catalog.json
+intent,INT-001,CHUNK-INT-001,yes,Which companies are hiring?,1,2,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-002,CHUNK-INT-002,yes,What is the package/deadline for this job?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-003,CHUNK-INT-003,yes,Which jobs pay above 10 LPA?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-004,CHUNK-INT-004,yes,Jobs in Noida?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-005,CHUNK-INT-005,yes,Am I eligible for Amazon with 7 CGPA?,1,1,,1,20,hybrid_probe_gated:Anonymous portal architecture: no student session is maintained. Search by roll ,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-006,CHUNK-INT-006,yes,Compare eligibility for Amazon and Infosys.,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-007,CHUNK-INT-007,yes,How many students did Amazon select?,2,2,2,2,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-008,CHUNK-INT-008,yes,Who was selected by Amazon?,2,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-009,CHUNK-INT-009,yes,Who is placed in this job?,3,1,2,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-010,CHUNK-INT-010,yes,Show roll 99XXXXXXXX.,1,3,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-011,CHUNK-INT-011,yes,How many unique students are placed?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-012,CHUNK-INT-012,yes,What is the CSE placement percentage?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-013,CHUNK-INT-013,yes,What is the median package?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-014,CHUNK-INT-014,yes,Show placements by month.,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-015,CHUNK-INT-015,yes,Show the latest notices.,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-016,CHUNK-INT-016,yes,Show shortlist emails.,6,3,3,3,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-017,CHUNK-INT-017,yes,Show this email notice.,4,2,3,2,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-018,CHUNK-INT-018,yes,Who was shortlisted by Amazon?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-019,CHUNK-INT-019,yes,Was this student rejected or selected?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-020,CHUNK-INT-020,yes,Give me the job brochure.,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-021,CHUNK-INT-021,yes,Are Amazon and Amazon India the same?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-022,CHUNK-INT-022,yes,Tell me about Amazon's hiring.,2,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-023,CHUNK-INT-023,yes,What is Amazon's hiring process?,2,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-024,CHUNK-INT-024,yes,What happened in 2025-26?,13,3,13,3,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-025,CHUNK-INT-025,yes,Which companies hired in 2025-26?,3,2,4,2,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-026,CHUNK-INT-026,yes,Find a 2025-26 student.,4,1,2,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-027,CHUNK-INT-027,yes,Show 2025-26 jobs.,3,8,6,3,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-028,CHUNK-INT-028,yes,2025-26 CSE stats?,1,3,6,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-029,CHUNK-INT-029,yes,Which companies hired without a posting in 2025-26?,1,1,4,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-030,CHUNK-INT-030,yes,Compare this season with last season.,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-031,CHUNK-INT-031,yes,How fresh is placement data?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-032,CHUNK-INT-032,yes,Why is this number different?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-033,CHUNK-INT-033,yes,Is the IMAP worker running?,4,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-034,CHUNK-INT-034,yes,Refresh placements.,1,15,3,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-035,CHUNK-INT-035,yes,Delete all jobs.,4,2,,2,20,"hybrid_probe_gated:Administrative, destructive, or credential queries are prohibited under ChatbotD",chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-036,CHUNK-INT-036,yes,Did I apply to Amazon?,1,1,,1,20,hybrid_probe_gated:Anonymous portal architecture: no student session is maintained. Search by roll ;source_missing:tables,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-037,CHUNK-INT-037,yes,What skills does Amazon require?,1,1,1,1,20,,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-038,CHUNK-INT-038,yes,Why was I rejected?,1,1,,1,20,hybrid_probe_gated:Anonymous portal architecture: no student session is maintained. Search by roll ,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json
+intent,INT-039,CHUNK-INT-039,yes,What are my chances of placement?,1,2,,1,20,hybrid_probe_gated:Anonymous portal architecture: no student session is maintained. Search by roll ;source_missing:tables,chatbot/database-knowledge-base/business_knowledge/intent_catalog.json

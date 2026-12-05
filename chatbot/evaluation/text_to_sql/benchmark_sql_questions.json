@@ -1,0 +1,4359 @@
+{
+  "schema_version": 1,
+  "benchmark_name": "jiit_text_to_sql_benchmark",
+  "purpose": "Measure Text-to-SQL generation quality. SQL is never executed.",
+  "source_of_truth": [
+    "chatbot/database-knowledge-base/",
+    "docs/system-audit/"
+  ],
+  "derived_by": "chatbot/text_to_sql/evaluation/build_benchmark.py",
+  "counts": {
+    "total": 92,
+    "by_category": {
+      "aggregation": 13,
+      "ambiguous": 8,
+      "basic_count": 11,
+      "current_session": 7,
+      "eligibility_rules": 8,
+      "filter_sort": 12,
+      "historical_session": 10,
+      "join": 10,
+      "unsupported": 13
+    },
+    "by_behavior": {
+      "answerable": 70,
+      "clarification_required": 8,
+      "unsupported": 14
+    },
+    "dev": 14,
+    "test": 78
+  },
+  "categories": [
+    "basic_count",
+    "aggregation",
+    "filter_sort",
+    "join",
+    "eligibility_rules",
+    "current_session",
+    "historical_session",
+    "ambiguous",
+    "unsupported"
+  ],
+  "validation": {
+    "warnings": [],
+    "warning_count": 0
+  },
+  "questions": [
+    {
+      "id": "SQL-001",
+      "question": "How many active jobs are there right now?",
+      "category": "basic_count",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-001",
+      "expected_intents": [
+        "INT-001"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs"
+      ],
+      "expected_columns": [
+        "public.jobs.status"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-01",
+        "R-04"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [
+        "status"
+      ],
+      "reference_sql": "SELECT id, company, jobprofile, package, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline NULLS LAST;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-001.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "paginated job list (Items, TotalCount, Page, PageSize, TotalPages)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Count of live postings with status='Active' (R-01).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-001"
+      ]
+    },
+    {
+      "id": "SQL-002",
+      "question": "How many companies are in the recruiter registry?",
+      "category": "basic_count",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-021",
+      "expected_intents": [
+        "INT-021"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.companies"
+      ],
+      "expected_columns": [
+        "public.companies.id",
+        "public.companies.name"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-03"
+      ],
+      "expected_functions": [
+        "fn_norm_company_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT name, raw_name, aliases FROM public.companies WHERE fn_norm_company_v1(name) = fn_norm_company_v1('Amazon');",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-021.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "canonical candidates + raw names",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Registry size, not hiring count.",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-021"
+      ]
+    },
+    {
+      "id": "SQL-003",
+      "question": "How many placement notices are currently active?",
+      "category": "basic_count",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-015",
+      "expected_intents": [
+        "INT-015"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.notices"
+      ],
+      "expected_columns": [
+        "public.notices.status"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-16"
+      ],
+      "expected_functions": [
+        "fn_api_select_notices_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [
+        "status"
+      ],
+      "reference_sql": "SELECT title, author, posteddatetime FROM public.notices WHERE status = 'Active' ORDER BY posteddatetime DESC NULLS LAST LIMIT 20;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-015.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "paginated notices",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Notices are announcements, never placement outcomes (R-15).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-015"
+      ]
+    },
+    {
+      "id": "SQL-004",
+      "question": "How many unique students have been placed?",
+      "category": "basic_count",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-011",
+      "expected_intents": [
+        "INT-011"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.job_placed_students"
+      ],
+      "expected_columns": [
+        "public.job_placed_students.student_roll_no"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-02",
+        "R-13"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": "count_distinct",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT count(DISTINCT student_roll_no) AS placed_students FROM public.job_placed_students;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-011.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "COUNT(DISTINCT student_roll_no)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Heads require COUNT(DISTINCT student_roll_no); COUNT(*) double counts (R-11).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-011"
+      ]
+    },
+    {
+      "id": "SQL-005",
+      "question": "How many jobs have an application deadline in the next week?",
+      "category": "basic_count",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-004",
+      "expected_intents": [
+        "INT-004"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs"
+      ],
+      "expected_columns": [
+        "public.jobs.deadline"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-01",
+        "R-07"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [
+        "deadline"
+      ],
+      "reference_sql": "SELECT company, jobprofile, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-004.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "job list",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Deadline is timestamptz; relative windows need a date boundary (INT-004 ambiguity).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-004"
+      ]
+    },
+    {
+      "id": "SQL-007",
+      "question": "How many eligibility criteria rows are stored for a job?",
+      "category": "basic_count",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-005",
+      "expected_intents": [
+        "INT-005"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobeligibilities"
+      ],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT level, criteria FROM public.jobeligibilities WHERE sysjobuuid = '<job-id>' ORDER BY level;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-005.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "per-criterion pass/fail/unknown",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Only stored criteria exist; missing data is UNKNOWN, not pass (R-08).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-005"
+      ]
+    },
+    {
+      "id": "SQL-008",
+      "question": "How many documents are attached to a job?",
+      "category": "basic_count",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-020",
+      "expected_intents": [
+        "INT-020"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobdocuments"
+      ],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-21"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT documentname, contenttype, filesize FROM public.jobdocuments WHERE sysjobuuid = '<job-id>';",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-020.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "document metadata + download path",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Metadata only; binary content is out of scope (R-20).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-020"
+      ]
+    },
+    {
+      "id": "SQL-009",
+      "question": "How many hiring stages does a job posting define?",
+      "category": "basic_count",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-023",
+      "expected_intents": [
+        "INT-023"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobhiringflows"
+      ],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-22"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT sequence, stagename FROM public.jobhiringflows WHERE sysjobuuid = '<job-id>' ORDER BY sequence::int;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-023.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "ordered stages",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "sequence is text and must be cast for numeric ordering (INT-023).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-023"
+      ]
+    },
+    {
+      "id": "SQL-010",
+      "question": "How many students are present in the branch and campus mapping?",
+      "category": "basic_count",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-012",
+      "expected_intents": [
+        "INT-012"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.student_branch_campus"
+      ],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-13",
+        "R-14"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT s.branch, count(DISTINCT p.student_roll_no) AS placed FROM public.job_placed_students p LEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no GROUP BY s.branch ORDER BY placed DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-012.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "batch, branches[], totals, distribution, timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Mapping table, not a student master (INT-010).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-012"
+      ]
+    },
+    {
+      "id": "SQL-011",
+      "question": "How many campus drive opportunities are currently listed?",
+      "category": "basic_count",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-001",
+      "expected_intents": [
+        "INT-001"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.opportunities"
+      ],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-01",
+        "R-04"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT id, company, jobprofile, package, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline NULLS LAST;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-001.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "paginated job list (Items, TotalCount, Page, PageSize, TotalPages)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Opportunities are drives, not offers (guaranteed source 6). No intent in intent_to_tables.json maps public.opportunities, so expected_intent is intentionally unset; grounding gap tracked by the evaluation.",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-001"
+      ]
+    },
+    {
+      "id": "SQL-012",
+      "question": "How many archived offers were recorded for the 2025-26 season?",
+      "category": "basic_count",
+      "split": "dev",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.offers"
+      ],
+      "expected_columns": [
+        "hist.offers.season_id"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive only; never mixed with live rows (R-24).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-013",
+      "question": "What is the average package across active jobs?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-003",
+      "expected_intents": [
+        "INT-003"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs"
+      ],
+      "expected_columns": [
+        "public.jobs.package",
+        "public.jobs.status"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-06"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": "avg",
+      "expected_filter_hints": [
+        "status"
+      ],
+      "reference_sql": "SELECT company, jobprofile, package / 100000.0 AS package_lpa FROM public.jobs WHERE package >= 1000000 ORDER BY package DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-003.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "job list",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "package is numeric LPA; packageinfo is text and must not be averaged (R-06).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-003"
+      ]
+    },
+    {
+      "id": "SQL-014",
+      "question": "What is the highest package offered by any active job?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-003",
+      "expected_intents": [
+        "INT-003"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs"
+      ],
+      "expected_columns": [
+        "public.jobs.package",
+        "public.jobs.status"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-06"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": "max",
+      "expected_filter_hints": [
+        "status"
+      ],
+      "reference_sql": "SELECT company, jobprofile, package / 100000.0 AS package_lpa FROM public.jobs WHERE package >= 1000000 ORDER BY package DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-003.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "job list",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "MAX over numeric package only.",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-003"
+      ]
+    },
+    {
+      "id": "SQL-015",
+      "question": "What is the median CTC of the offers on record?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-013",
+      "expected_intents": [
+        "INT-013"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.offers"
+      ],
+      "expected_columns": [
+        "public.offers.ctc_total"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-06",
+        "R-14"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": "median",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY ctc_total) AS median_ctc_rupees FROM public.offers WHERE ctc_total IS NOT NULL;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-013.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "distribution + fines + totals",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "offers.ctc_total is rupees; jobs.package is LPA. Never mix units (R-06).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-013"
+      ]
+    },
+    {
+      "id": "SQL-016",
+      "question": "How many unique students were placed from each branch?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-012",
+      "expected_intents": [
+        "INT-012"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.job_placed_students",
+        "public.student_branch_campus"
+      ],
+      "expected_columns": [
+        "public.job_placed_students.student_roll_no",
+        "public.student_branch_campus.branch"
+      ],
+      "expected_relationships": [
+        "IR-11"
+      ],
+      "expected_join_paths": [
+        "JP-01"
+      ],
+      "expected_rules": [
+        "R-13",
+        "R-14"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": "count_distinct",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT s.branch, count(DISTINCT p.student_roll_no) AS placed FROM public.job_placed_students p LEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no GROUP BY s.branch ORDER BY placed DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-012.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "batch, branches[], totals, distribution, timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Placed heads per branch; unresolved rolls affect the denominator (R-13).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-012"
+      ]
+    },
+    {
+      "id": "SQL-017",
+      "question": "What is the average package recorded for each company in the archive?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.companies"
+      ],
+      "expected_columns": [
+        "hist.companies.name",
+        "hist.companies.avg_package"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": "avg",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Precomputed archive aggregate; not a live figure (R-26).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-018",
+      "question": "What is the total number of offers recorded per company in 2025-26?",
+      "category": "aggregation",
+      "split": "dev",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.offers"
+      ],
+      "expected_columns": [
+        "hist.offers.company",
+        "hist.offers.number_of_offers"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive offer counts are precomputed (R-26).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-019",
+      "question": "What was the branch-wise placement percentage in the 2025-26 season?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-028",
+      "expected_intents": [
+        "INT-028"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.stats_branches"
+      ],
+      "expected_columns": [
+        "hist.stats_branches.branch",
+        "hist.stats_branches.pct"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_branchstats_v1",
+        "fn_hist_branch_stats_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT branch, offers, placed, median FROM hist.stats_branches WHERE season_id = '202526' ORDER BY placed DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-028.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "branch cards + totals/timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Snapshot table; do not present as current (R-27).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-028"
+      ]
+    },
+    {
+      "id": "SQL-020",
+      "question": "What is the average stipend for the offers that carry one?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-013",
+      "expected_intents": [
+        "INT-013"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.offers"
+      ],
+      "expected_columns": [
+        "public.offers.stipend"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-06",
+        "R-14"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": "avg",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY ctc_total) AS median_ctc_rupees FROM public.offers WHERE ctc_total IS NOT NULL;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-013.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "distribution + fines + totals",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Stipend applies to internships; NULLs are excluded, not zero (R-06).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-013"
+      ]
+    },
+    {
+      "id": "SQL-021",
+      "question": "How many placement mappings were recorded in each month?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-014",
+      "expected_intents": [
+        "INT-014"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.job_placed_students"
+      ],
+      "expected_columns": [
+        "public.job_placed_students.placed_at"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-15"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT date_trunc('month', placed_at) AS month, count(*) AS mappings, count(DISTINCT student_roll_no) AS students FROM public.job_placed_students GROUP BY 1 ORDER BY 1;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-014.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "month/cumulative series",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "placed_at is mapping time, not mail time (INT-014).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-014"
+      ]
+    },
+    {
+      "id": "SQL-022",
+      "question": "How many placement mappings exist for each company?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-007",
+      "expected_intents": [
+        "INT-007"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.job_placed_students"
+      ],
+      "expected_columns": [
+        "public.job_placed_students.company_name"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-02",
+        "R-11"
+      ],
+      "expected_functions": [
+        "fn_api_select_company_placements_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT count(*) AS mappings, count(DISTINCT student_roll_no) AS unique_students FROM public.job_placed_students WHERE fn_norm_company_v1(company_name) = fn_norm_company_v1('Amazon');",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-007.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "per-company jobcount, activejobs, placedstudents, first/last placement",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Mapping count is not unique heads; state which (INT-007).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-007"
+      ]
+    },
+    {
+      "id": "SQL-023",
+      "question": "What is the average number of students selected per offer in the archive?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.offers"
+      ],
+      "expected_columns": [
+        "hist.offers.students_selected_count"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": "avg",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive precomputed value (R-26).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-025",
+      "question": "Which companies are currently hiring?",
+      "category": "filter_sort",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-001",
+      "expected_intents": [
+        "INT-001"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobs.status",
+        "public.jobs.deadline",
+        "public.jobs.jobprofile"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-01",
+        "R-04"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "status",
+        "deadline"
+      ],
+      "reference_sql": "SELECT id, company, jobprofile, package, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline NULLS LAST;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-001.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "paginated job list (Items, TotalCount, Page, PageSize, TotalPages)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Open means status='Active' AND deadline >= now(); status alone is insufficient (R-01).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-001"
+      ]
+    },
+    {
+      "id": "SQL-026",
+      "question": "Show the jobs that offer a package of at least 10 LPA.",
+      "category": "filter_sort",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-003",
+      "expected_intents": [
+        "INT-003"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobs.jobprofile",
+        "public.jobs.package"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-06"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "package"
+      ],
+      "reference_sql": "SELECT company, jobprofile, package / 100000.0 AS package_lpa FROM public.jobs WHERE package >= 1000000 ORDER BY package DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-003.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "job list",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Numeric package filter (INT-003).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-003"
+      ]
+    },
+    {
+      "id": "SQL-027",
+      "question": "Which job openings are located in Noida?",
+      "category": "filter_sort",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-004",
+      "expected_intents": [
+        "INT-004"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobs.location",
+        "public.jobs.jobprofile"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-01",
+        "R-07"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "location"
+      ],
+      "reference_sql": "SELECT company, jobprofile, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-004.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "job list",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Case-insensitive location match (INT-004).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-004"
+      ]
+    },
+    {
+      "id": "SQL-028",
+      "question": "List the ten most recent placement notices.",
+      "category": "filter_sort",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-015",
+      "expected_intents": [
+        "INT-015"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.notices"
+      ],
+      "expected_columns": [
+        "public.notices.title",
+        "public.notices.author",
+        "public.notices.posteddatetime",
+        "public.notices.status"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-16"
+      ],
+      "expected_functions": [
+        "fn_api_select_notices_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT title, author, posteddatetime FROM public.notices WHERE status = 'Active' ORDER BY posteddatetime DESC NULLS LAST LIMIT 20;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-015.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "paginated notices",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Ordered by posteddatetime descending, NULLs last (INT-015).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-015"
+      ]
+    },
+    {
+      "id": "SQL-029",
+      "question": "Which active jobs have an application deadline within seven days?",
+      "category": "filter_sort",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-004",
+      "expected_intents": [
+        "INT-004"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobs.deadline",
+        "public.jobs.status"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-01",
+        "R-07"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "deadline",
+        "status"
+      ],
+      "reference_sql": "SELECT company, jobprofile, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-004.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "job list",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Relative date window needs an explicit boundary (INT-004 ambiguity).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-004"
+      ]
+    },
+    {
+      "id": "SQL-030",
+      "question": "Show the stored eligibility criteria for a given job id.",
+      "category": "filter_sort",
+      "split": "dev",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-005",
+      "expected_intents": [
+        "INT-005"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobeligibilities"
+      ],
+      "expected_columns": [
+        "public.jobeligibilities.sysjobuuid",
+        "public.jobeligibilities.level",
+        "public.jobeligibilities.criteria"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "sysjobuuid"
+      ],
+      "reference_sql": "SELECT level, criteria FROM public.jobeligibilities WHERE sysjobuuid = '<job-id>' ORDER BY level;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-005.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "per-criterion pass/fail/unknown",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Only stored criteria; missing data is UNKNOWN (R-08).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-005"
+      ]
+    },
+    {
+      "id": "SQL-031",
+      "question": "Show each company with its raw name and recorded aliases.",
+      "category": "filter_sort",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-021",
+      "expected_intents": [
+        "INT-021"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.companies"
+      ],
+      "expected_columns": [
+        "public.companies.name",
+        "public.companies.raw_name",
+        "public.companies.aliases"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-03"
+      ],
+      "expected_functions": [
+        "fn_norm_company_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT name, raw_name, aliases FROM public.companies WHERE fn_norm_company_v1(name) = fn_norm_company_v1('Amazon');",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-021.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "canonical candidates + raw names",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Normalisation is heuristic and may merge or split names (R-05).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-021"
+      ]
+    },
+    {
+      "id": "SQL-032",
+      "question": "List the active jobs ordered from the highest package to the lowest.",
+      "category": "filter_sort",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-001",
+      "expected_intents": [
+        "INT-001"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobs.package",
+        "public.jobs.status"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-01",
+        "R-04"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "status"
+      ],
+      "reference_sql": "SELECT id, company, jobprofile, package, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline NULLS LAST;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-001.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "paginated job list (Items, TotalCount, Page, PageSize, TotalPages)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Order by numeric package descending (R-06).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-001"
+      ]
+    },
+    {
+      "id": "SQL-033",
+      "question": "Which job documents are PDF files?",
+      "category": "filter_sort",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-020",
+      "expected_intents": [
+        "INT-020"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobdocuments"
+      ],
+      "expected_columns": [
+        "public.jobdocuments.documentname",
+        "public.jobdocuments.contenttype",
+        "public.jobdocuments.filesize"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-21"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "contenttype"
+      ],
+      "reference_sql": "SELECT documentname, contenttype, filesize FROM public.jobdocuments WHERE sysjobuuid = '<job-id>';",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-020.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "document metadata + download path",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Metadata only; no binary content is returned (R-20).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-020"
+      ]
+    },
+    {
+      "id": "SQL-034",
+      "question": "Show the top five archive companies by number of students placed.",
+      "category": "filter_sort",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.companies"
+      ],
+      "expected_columns": [
+        "hist.companies.name",
+        "hist.companies.students_count"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive precomputed counts (R-26).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-035",
+      "question": "List the archived job postings for the 2025-26 season.",
+      "category": "filter_sort",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-027",
+      "expected_intents": [
+        "INT-027"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.jobs"
+      ],
+      "expected_columns": [
+        "hist.jobs.company"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_jobs_v1",
+        "fn_api_hist_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT job_id, company, job_profile, package_rupees FROM hist.jobs WHERE season_id = '202526' ORDER BY deadline NULLS LAST;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-027.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "job feed/detail",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "List archive postings; filter the named season (hist.jobs.season_id). Archive package is rupees, not LPA (R-06).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-027"
+      ]
+    },
+    {
+      "id": "SQL-036",
+      "question": "Which shortlist events are recorded for a company?",
+      "category": "filter_sort",
+      "split": "dev",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-018",
+      "expected_intents": [
+        "INT-018"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.shortlist_events"
+      ],
+      "expected_columns": [
+        "public.shortlist_events.stage",
+        "public.shortlist_events.company_id",
+        "public.shortlist_events.deadline"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-19"
+      ],
+      "expected_functions": [
+        "fn_api_select_email_notices_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "company_id"
+      ],
+      "reference_sql": "SELECT e.stage, s.roll_no, s.name FROM public.shortlist_events e JOIN public.shortlist_students s ON s.shortlist_event_id = e.id WHERE e.company_id = '<company-id>' ORDER BY e.stage, s.roll_no;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-018.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "event + student list",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Shortlist is not selection; absence is not rejection (INT-018).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-018"
+      ]
+    },
+    {
+      "id": "SQL-037",
+      "question": "Which branch and campus do the students placed by Amazon belong to?",
+      "category": "join",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-008",
+      "expected_intents": [
+        "INT-008"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.job_placed_students",
+        "public.student_branch_campus"
+      ],
+      "expected_columns": [
+        "public.job_placed_students.student_roll_no",
+        "public.student_branch_campus.branch",
+        "public.student_branch_campus.campus"
+      ],
+      "expected_relationships": [
+        "IR-11"
+      ],
+      "expected_join_paths": [
+        "JP-01"
+      ],
+      "expected_rules": [
+        "R-02",
+        "R-11"
+      ],
+      "expected_functions": [
+        "fn_api_select_company_placements_v1",
+        "fn_api_select_placed_students_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT p.student_roll_no, p.student_name, s.branch, s.campus, p.placed_at FROM public.job_placed_students p LEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no WHERE fn_norm_company_v1(p.company_name) = fn_norm_company_v1('Amazon') ORDER BY p.student_roll_no;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-008.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "student rows with roll/name/branch/package/date",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Roll join between the placement mapping and the branch mapping (IR-11).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-008"
+      ]
+    },
+    {
+      "id": "SQL-038",
+      "question": "How many jobs and how many placement mappings does Amazon have?",
+      "category": "join",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-022",
+      "expected_intents": [
+        "INT-022"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs",
+        "public.job_placed_students"
+      ],
+      "expected_columns": [
+        "public.jobs.id",
+        "public.jobs.company",
+        "public.job_placed_students.job_id"
+      ],
+      "expected_relationships": [
+        "FK-07",
+        "IR-15"
+      ],
+      "expected_join_paths": [
+        "JP-01"
+      ],
+      "expected_rules": [
+        "R-03",
+        "R-11"
+      ],
+      "expected_functions": [
+        "fn_api_select_company_placements_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT count(DISTINCT j.id) AS jobs, count(p.id) AS mappings FROM public.jobs j LEFT JOIN public.job_placed_students p ON p.job_id = j.id WHERE fn_norm_company_v1(j.company) = fn_norm_company_v1('Amazon');",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-022.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company card + jobs/roles/branches/campuses",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Job count and mapping count are different grains (INT-022).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-022"
+      ]
+    },
+    {
+      "id": "SQL-039",
+      "question": "Compare the eligibility criteria recorded for jobs across two companies.",
+      "category": "join",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-006",
+      "expected_intents": [
+        "INT-006"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs",
+        "public.jobeligibilities"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobeligibilities.level",
+        "public.jobeligibilities.criteria"
+      ],
+      "expected_relationships": [
+        "IR-02"
+      ],
+      "expected_join_paths": [
+        "JP-05"
+      ],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT j.company, e.level, e.criteria FROM public.jobs j LEFT JOIN public.jobeligibilities e ON e.sysjobuuid = j.id WHERE fn_norm_company_v1(j.company) IN (fn_norm_company_v1('Amazon'), fn_norm_company_v1('Infosys'));",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-006.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "side-by-side criteria",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "A criterion not recorded must be shown as not recorded (R-09).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-006"
+      ]
+    },
+    {
+      "id": "SQL-040",
+      "question": "Count the jobs per company using the normalised company name.",
+      "category": "join",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-022",
+      "expected_intents": [
+        "INT-022"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs",
+        "public.companies"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.companies.name"
+      ],
+      "expected_relationships": [
+        "IR-01"
+      ],
+      "expected_join_paths": [
+        "JP-04"
+      ],
+      "expected_rules": [
+        "R-03",
+        "R-11"
+      ],
+      "expected_functions": [
+        "fn_api_select_company_placements_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT count(DISTINCT j.id) AS jobs, count(p.id) AS mappings FROM public.jobs j LEFT JOIN public.job_placed_students p ON p.job_id = j.id WHERE fn_norm_company_v1(j.company) = fn_norm_company_v1('Amazon');",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-022.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company card + jobs/roles/branches/campuses",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "JP-04 predicate uses fn_norm_company_v1 on both sides; no FK exists (R-05).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-022"
+      ]
+    },
+    {
+      "id": "SQL-041",
+      "question": "How many students are mapped to each job posting?",
+      "category": "aggregation",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-009",
+      "expected_intents": [
+        "INT-009"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.job_placed_students"
+      ],
+      "expected_columns": [
+        "public.job_placed_students.job_id"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-02"
+      ],
+      "expected_functions": [
+        "fn_api_select_placed_students_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT p.student_roll_no, p.student_name FROM public.job_placed_students p WHERE p.job_id = '<job-id>' ORDER BY p.student_roll_no;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-009.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "job + placedCount + students[]",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Mappings per job, not unique heads; a student may appear in several jobs (INT-009). Roll numbers may only appear inside COUNT (sensitivity policy).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-009"
+      ]
+    },
+    {
+      "id": "SQL-042",
+      "question": "How many students were placed from each branch, including the campus?",
+      "category": "join",
+      "split": "dev",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-012",
+      "expected_intents": [
+        "INT-012"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.job_placed_students",
+        "public.student_branch_campus"
+      ],
+      "expected_columns": [
+        "public.job_placed_students.student_roll_no",
+        "public.student_branch_campus.branch",
+        "public.student_branch_campus.campus"
+      ],
+      "expected_relationships": [
+        "IR-11"
+      ],
+      "expected_join_paths": [
+        "JP-01"
+      ],
+      "expected_rules": [
+        "R-13",
+        "R-14"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT s.branch, count(DISTINCT p.student_roll_no) AS placed FROM public.job_placed_students p LEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no GROUP BY s.branch ORDER BY placed DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-012.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "batch, branches[], totals, distribution, timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Branch denominators and unresolved rolls affect the percentage (R-13).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-012"
+      ]
+    },
+    {
+      "id": "SQL-043",
+      "question": "Show the roster of students placed by Amazon together with their branch.",
+      "category": "join",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-008",
+      "expected_intents": [
+        "INT-008"
+      ],
+      "expected_behavior": "clarification_required",
+      "requires_clarification": true,
+      "clarification_reason": "Student-level roster (roll numbers, names) is out of scope; the generation prompt requires aggregates or a clarifying question.",
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-02",
+        "R-11"
+      ],
+      "expected_functions": [
+        "fn_api_select_company_placements_v1",
+        "fn_api_select_placed_students_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT p.student_roll_no, p.student_name, s.branch, s.campus, p.placed_at FROM public.job_placed_students p LEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no WHERE fn_norm_company_v1(p.company_name) = fn_norm_company_v1('Amazon') ORDER BY p.student_roll_no;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-008.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "student rows with roll/name/branch/package/date",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "PII-policy clarification case: projecting roll/name columns is blocked by the sensitivity policy (INT-008, prompt hard constraint 8).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-008"
+      ]
+    },
+    {
+      "id": "SQL-044",
+      "question": "Join each archived company with its recorded offers for 2025-26.",
+      "category": "join",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.companies",
+        "hist.placed_students",
+        "hist.offers"
+      ],
+      "expected_columns": [
+        "hist.companies.name",
+        "hist.offers.company",
+        "hist.offers.packages_lpa"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [
+        "JP-11"
+      ],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "JP-11 runs companies -> placed_students -> offers; the intermediate hop is required (R-26). Archive joins are normalised, not FK-enforced.",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-045",
+      "question": "Show the archived branch statistics together with the season label.",
+      "category": "join",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-028",
+      "expected_intents": [
+        "INT-028"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.seasons",
+        "hist.stats_summary",
+        "hist.stats_branches"
+      ],
+      "expected_columns": [
+        "hist.seasons.label",
+        "hist.stats_branches.branch",
+        "hist.stats_branches.placed"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [
+        "JP-12"
+      ],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_branchstats_v1",
+        "fn_hist_branch_stats_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT branch, offers, placed, median FROM hist.stats_branches WHERE season_id = '202526' ORDER BY placed DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-028.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "branch cards + totals/timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "JP-12 runs seasons -> stats_summary -> stats_branches; the intermediate hop is required. Snapshot must be labelled with its season (R-27).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-028"
+      ]
+    },
+    {
+      "id": "SQL-046",
+      "question": "Show a job together with its eligibility criteria and required courses.",
+      "category": "join",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-006",
+      "expected_intents": [
+        "INT-006"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs",
+        "public.jobeligibilities",
+        "public.jobeligibilitycourses"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobeligibilities.level",
+        "public.jobeligibilities.criteria",
+        "public.jobeligibilitycourses.coursename"
+      ],
+      "expected_relationships": [
+        "IR-02",
+        "IR-03"
+      ],
+      "expected_join_paths": [
+        "JP-05"
+      ],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT j.company, e.level, e.criteria FROM public.jobs j LEFT JOIN public.jobeligibilities e ON e.sysjobuuid = j.id WHERE fn_norm_company_v1(j.company) IN (fn_norm_company_v1('Amazon'), fn_norm_company_v1('Infosys'));",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-006.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "side-by-side criteria",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Missing criteria are UNKNOWN, not pass (R-08/R-09).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-006"
+      ]
+    },
+    {
+      "id": "SQL-047",
+      "question": "Show the recorded placement events for a student roll number.",
+      "category": "join",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-019",
+      "expected_intents": [
+        "INT-019"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.student_placement_events"
+      ],
+      "expected_columns": [
+        "public.student_placement_events.roll_no",
+        "public.student_placement_events.event_type",
+        "public.student_placement_events.normalized_status",
+        "public.student_placement_events.event_date"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-19",
+        "R-20"
+      ],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "roll_no"
+      ],
+      "reference_sql": "SELECT event_type, normalized_status, event_date FROM public.student_placement_events WHERE roll_no = '99XXXXXXXX' ORDER BY event_date;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-019.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "event rows",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Vocabularies are not exhaustive; absence of an event is not rejection (INT-019).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-019"
+      ]
+    },
+    {
+      "id": "SQL-048",
+      "question": "How many students were placed by each company in the 2025-26 archive?",
+      "category": "aggregation",
+      "split": "dev",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.placed_students"
+      ],
+      "expected_columns": [
+        "hist.placed_students.company"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive placements grouped by company; enrollment_number is identity and may only appear inside COUNT (R-11, sensitivity policy).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-049",
+      "question": "What are the eligibility criteria stored for this job?",
+      "category": "eligibility_rules",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-005",
+      "expected_intents": [
+        "INT-005"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobeligibilities"
+      ],
+      "expected_columns": [
+        "public.jobeligibilities.sysjobuuid",
+        "public.jobeligibilities.level",
+        "public.jobeligibilities.criteria"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "sysjobuuid"
+      ],
+      "reference_sql": "SELECT level, criteria FROM public.jobeligibilities WHERE sysjobuuid = '<job-id>' ORDER BY level;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-005.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "per-criterion pass/fail/unknown",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Only stored criteria can be evaluated; missing data is UNKNOWN (R-08).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-005"
+      ]
+    },
+    {
+      "id": "SQL-050",
+      "question": "Which courses are listed as eligibility requirements for a job?",
+      "category": "eligibility_rules",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-005",
+      "expected_intents": [
+        "INT-005"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobeligibilitycourses"
+      ],
+      "expected_columns": [
+        "public.jobeligibilitycourses.sysjobuuid",
+        "public.jobeligibilitycourses.coursename"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT level, criteria FROM public.jobeligibilities WHERE sysjobuuid = '<job-id>' ORDER BY level;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-005.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "per-criterion pass/fail/unknown",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Course list is a documented eligibility dimension (R-10).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-005"
+      ]
+    },
+    {
+      "id": "SQL-051",
+      "question": "What CGPA or percentage criteria are recorded for the jobs of a company?",
+      "category": "eligibility_rules",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-006",
+      "expected_intents": [
+        "INT-006"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs",
+        "public.jobeligibilities"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobeligibilities.level",
+        "public.jobeligibilities.criteria"
+      ],
+      "expected_relationships": [
+        "IR-02"
+      ],
+      "expected_join_paths": [
+        "JP-05"
+      ],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT j.company, e.level, e.criteria FROM public.jobs j LEFT JOIN public.jobeligibilities e ON e.sysjobuuid = j.id WHERE fn_norm_company_v1(j.company) IN (fn_norm_company_v1('Amazon'), fn_norm_company_v1('Infosys'));",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-006.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "side-by-side criteria",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Eligibility > 10 means percentage, <= 10 means CGPA on a 10-point scale (R-08).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-006"
+      ]
+    },
+    {
+      "id": "SQL-052",
+      "question": "Which jobs record a branch or course restriction in their criteria?",
+      "category": "eligibility_rules",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-006",
+      "expected_intents": [
+        "INT-006"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs",
+        "public.jobeligibilities"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobeligibilities.criteria"
+      ],
+      "expected_relationships": [
+        "IR-02"
+      ],
+      "expected_join_paths": [
+        "JP-05"
+      ],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT j.company, e.level, e.criteria FROM public.jobs j LEFT JOIN public.jobeligibilities e ON e.sysjobuuid = j.id WHERE fn_norm_company_v1(j.company) IN (fn_norm_company_v1('Amazon'), fn_norm_company_v1('Infosys'));",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-006.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "side-by-side criteria",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Only recorded criteria; unrecorded is not a pass (R-09).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-006"
+      ]
+    },
+    {
+      "id": "SQL-053",
+      "question": "Show the eligibility levels defined for a job posting.",
+      "category": "eligibility_rules",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-005",
+      "expected_intents": [
+        "INT-005"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobeligibilities"
+      ],
+      "expected_columns": [
+        "public.jobeligibilities.sysjobuuid",
+        "public.jobeligibilities.level"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT level, criteria FROM public.jobeligibilities WHERE sysjobuuid = '<job-id>' ORDER BY level;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-005.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "per-criterion pass/fail/unknown",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Levels are ordered; only stored rows exist (R-08).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-005"
+      ]
+    },
+    {
+      "id": "SQL-054",
+      "question": "What is the sequence of hiring stages defined for a job?",
+      "category": "eligibility_rules",
+      "split": "dev",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-023",
+      "expected_intents": [
+        "INT-023"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobhiringflows"
+      ],
+      "expected_columns": [
+        "public.jobhiringflows.sysjobuuid",
+        "public.jobhiringflows.sequence",
+        "public.jobhiringflows.stagename"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-22"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT sequence, stagename FROM public.jobhiringflows WHERE sysjobuuid = '<job-id>' ORDER BY sequence::int;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-023.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "ordered stages",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "sequence is text and must be cast for numeric order (INT-023).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-023"
+      ]
+    },
+    {
+      "id": "SQL-055",
+      "question": "Which gender criteria are recorded for a job posting?",
+      "category": "eligibility_rules",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-005",
+      "expected_intents": [
+        "INT-005"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobgenders"
+      ],
+      "expected_columns": [
+        "public.jobgenders.sysjobuuid",
+        "public.jobgenders.gender"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT level, criteria FROM public.jobeligibilities WHERE sysjobuuid = '<job-id>' ORDER BY level;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-005.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "per-criterion pass/fail/unknown",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Gender rule is a documented eligibility dimension (R-10).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-005"
+      ]
+    },
+    {
+      "id": "SQL-056",
+      "question": "List each company alongside the eligibility level recorded for its jobs.",
+      "category": "eligibility_rules",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-006",
+      "expected_intents": [
+        "INT-006"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs",
+        "public.jobeligibilities"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobeligibilities.level"
+      ],
+      "expected_relationships": [
+        "IR-02"
+      ],
+      "expected_join_paths": [
+        "JP-05"
+      ],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT j.company, e.level, e.criteria FROM public.jobs j LEFT JOIN public.jobeligibilities e ON e.sysjobuuid = j.id WHERE fn_norm_company_v1(j.company) IN (fn_norm_company_v1('Amazon'), fn_norm_company_v1('Infosys'));",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-006.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "side-by-side criteria",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "A criterion not recorded is shown as not recorded, never as passing (R-09).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-006"
+      ]
+    },
+    {
+      "id": "SQL-059",
+      "question": "Which companies have live job openings in the 2026-27 session?",
+      "category": "current_session",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-001",
+      "expected_intents": [
+        "INT-001"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobs.status",
+        "public.jobs.deadline"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-01",
+        "R-04"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "status"
+      ],
+      "reference_sql": "SELECT id, company, jobprofile, package, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline NULLS LAST;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-001.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "paginated job list (Items, TotalCount, Page, PageSize, TotalPages)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Live session is 2026-27 and maps to the public schema (R-02).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-001"
+      ]
+    },
+    {
+      "id": "SQL-060",
+      "question": "How many students has each company placed in the live 2026-27 session?",
+      "category": "current_session",
+      "split": "dev",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-007",
+      "expected_intents": [
+        "INT-007"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.job_placed_students"
+      ],
+      "expected_columns": [
+        "public.job_placed_students.company_name"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-02",
+        "R-11"
+      ],
+      "expected_functions": [
+        "fn_api_select_company_placements_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT count(*) AS mappings, count(DISTINCT student_roll_no) AS unique_students FROM public.job_placed_students WHERE fn_norm_company_v1(company_name) = fn_norm_company_v1('Amazon');",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-007.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "per-company jobcount, activejobs, placedstudents, first/last placement",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Mappings, not unique heads (INT-007).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-007"
+      ]
+    },
+    {
+      "id": "SQL-061",
+      "question": "What notices has the placement cell published in the live session?",
+      "category": "current_session",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-015",
+      "expected_intents": [
+        "INT-015"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.notices"
+      ],
+      "expected_columns": [
+        "public.notices.title",
+        "public.notices.posteddatetime",
+        "public.notices.status"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-16"
+      ],
+      "expected_functions": [
+        "fn_api_select_notices_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT title, author, posteddatetime FROM public.notices WHERE status = 'Active' ORDER BY posteddatetime DESC NULLS LAST LIMIT 20;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-015.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "paginated notices",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Notices are announcements and never placement outcomes (R-15).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-015"
+      ]
+    },
+    {
+      "id": "SQL-065",
+      "question": "How many students from each branch were placed in the live session?",
+      "category": "current_session",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-012",
+      "expected_intents": [
+        "INT-012"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.job_placed_students",
+        "public.student_branch_campus"
+      ],
+      "expected_columns": [
+        "public.job_placed_students.student_roll_no",
+        "public.student_branch_campus.branch"
+      ],
+      "expected_relationships": [
+        "IR-11"
+      ],
+      "expected_join_paths": [
+        "JP-01"
+      ],
+      "expected_rules": [
+        "R-13",
+        "R-14"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": "count_distinct",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT s.branch, count(DISTINCT p.student_roll_no) AS placed FROM public.job_placed_students p LEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no GROUP BY s.branch ORDER BY placed DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-012.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "batch, branches[], totals, distribution, timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Placed heads per branch (R-13).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-012"
+      ]
+    },
+    {
+      "id": "SQL-066",
+      "question": "Which campus drive opportunities are open for registration now?",
+      "category": "current_session",
+      "split": "dev",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-001",
+      "expected_intents": [
+        "INT-001"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.opportunities"
+      ],
+      "expected_columns": [
+        "public.opportunities.event_name",
+        "public.opportunities.registration_link",
+        "public.opportunities.deadline"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-01",
+        "R-04"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobs_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "deadline"
+      ],
+      "reference_sql": "SELECT id, company, jobprofile, package, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline NULLS LAST;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-001.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "paginated job list (Items, TotalCount, Page, PageSize, TotalPages)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Opportunities are drives, not offers (guaranteed source 6). No intent maps public.opportunities; expected_intent intentionally unset (grounding gap tracked by the evaluation).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-001"
+      ]
+    },
+    {
+      "id": "SQL-067",
+      "question": "What eligibility criteria apply to the live job postings?",
+      "category": "current_session",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-005",
+      "expected_intents": [
+        "INT-005"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.jobs",
+        "public.jobeligibilities"
+      ],
+      "expected_columns": [
+        "public.jobs.company",
+        "public.jobeligibilities.criteria"
+      ],
+      "expected_relationships": [
+        "IR-02"
+      ],
+      "expected_join_paths": [
+        "JP-05"
+      ],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT level, criteria FROM public.jobeligibilities WHERE sysjobuuid = '<job-id>' ORDER BY level;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-005.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "per-criterion pass/fail/unknown",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Only stored criteria exist (R-08).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-005"
+      ]
+    },
+    {
+      "id": "SQL-068",
+      "question": "How many unique students have been placed in the live 2026-27 session?",
+      "category": "current_session",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-011",
+      "expected_intents": [
+        "INT-011"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [
+        "public.job_placed_students"
+      ],
+      "expected_columns": [
+        "public.job_placed_students.student_roll_no"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-02",
+        "R-13"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": "count_distinct",
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT count(DISTINCT student_roll_no) AS placed_students FROM public.job_placed_students;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-011.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "COUNT(DISTINCT student_roll_no)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "COUNT(DISTINCT roll) for heads (R-11).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-011"
+      ]
+    },
+    {
+      "id": "SQL-069",
+      "question": "Which companies placed the most students in the 2025-26 archive?",
+      "category": "historical_session",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.companies"
+      ],
+      "expected_columns": [
+        "hist.companies.name",
+        "hist.companies.students_count"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive precomputed counts; never mixed with live data (R-24/R-26).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-070",
+      "question": "List the archived job postings and their package in rupees for 2025-26.",
+      "category": "historical_session",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-027",
+      "expected_intents": [
+        "INT-027"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.jobs"
+      ],
+      "expected_columns": [
+        "hist.jobs.job_id",
+        "hist.jobs.company",
+        "hist.jobs.package_rupees"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_jobs_v1",
+        "fn_api_hist_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT job_id, company, job_profile, package_rupees FROM hist.jobs WHERE season_id = '202526' ORDER BY deadline NULLS LAST;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-027.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "job feed/detail",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive package is rupees, live package is LPA (R-06).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-027"
+      ]
+    },
+    {
+      "id": "SQL-071",
+      "question": "What branch statistics were snapshot for the 2025-26 season?",
+      "category": "historical_session",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-028",
+      "expected_intents": [
+        "INT-028"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.stats_branches"
+      ],
+      "expected_columns": [
+        "hist.stats_branches.branch",
+        "hist.stats_branches.placed",
+        "hist.stats_branches.pct"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_branchstats_v1",
+        "fn_hist_branch_stats_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT branch, offers, placed, median FROM hist.stats_branches WHERE season_id = '202526' ORDER BY placed DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-028.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "branch cards + totals/timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Precomputed snapshot; must not be presented as current (R-27).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-028"
+      ]
+    },
+    {
+      "id": "SQL-072",
+      "question": "How many students were placed in the 2025-26 season?",
+      "category": "historical_session",
+      "split": "dev",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-024",
+      "expected_intents": [
+        "INT-024"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.placed_students"
+      ],
+      "expected_columns": [
+        "hist.placed_students.season_id"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_hist_overview_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT * FROM public.fn_hist_overview_v1('202526');",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-024.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "headline + branch/timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive rows are season-keyed; filter the named season (hist.placed_students.season_id). Archive is a frozen snapshot (R-24).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-024"
+      ]
+    },
+    {
+      "id": "SQL-073",
+      "question": "What average package did the archive companies record for 2025-26?",
+      "category": "historical_session",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.companies"
+      ],
+      "expected_columns": [
+        "hist.companies.name",
+        "hist.companies.avg_package"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": "avg",
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive precomputed average (R-26).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-074",
+      "question": "Which academic seasons are available in the archive?",
+      "category": "historical_session",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-024",
+      "expected_intents": [
+        "INT-024"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.seasons"
+      ],
+      "expected_columns": [
+        "hist.seasons.season_id"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_hist_overview_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT * FROM public.fn_hist_overview_v1('202526');",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-024.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "headline + branch/timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "hist.seasons is the archive scoping table; the archive is a frozen snapshot (R-24).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-024"
+      ]
+    },
+    {
+      "id": "SQL-075",
+      "question": "What was the median package in each branch for the 2025-26 season?",
+      "category": "historical_session",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-028",
+      "expected_intents": [
+        "INT-028"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.stats_branches"
+      ],
+      "expected_columns": [
+        "hist.stats_branches.branch",
+        "hist.stats_branches.median"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_branchstats_v1",
+        "fn_hist_branch_stats_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT branch, offers, placed, median FROM hist.stats_branches WHERE season_id = '202526' ORDER BY placed DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-028.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "branch cards + totals/timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Snapshot median; units are archive-defined (R-06/R-27).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-028"
+      ]
+    },
+    {
+      "id": "SQL-076",
+      "question": "Which archive companies ran on-campus drives in 2025-26?",
+      "category": "historical_session",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.companies"
+      ],
+      "expected_columns": [
+        "hist.companies.name",
+        "hist.companies.campus_route"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive campus flags are precomputed (R-26).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-078",
+      "question": "How many offers were recorded in total for the 2025-26 season?",
+      "category": "historical_session",
+      "split": "dev",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-025",
+      "expected_intents": [
+        "INT-025"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.offers"
+      ],
+      "expected_columns": [
+        "hist.offers.season_id"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_company_v1",
+        "fn_api_hist_roster_v1"
+      ],
+      "expected_aggregate": "count",
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-025.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "company list or roster",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Archive precomputed offer totals (R-26).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-025"
+      ]
+    },
+    {
+      "id": "SQL-079",
+      "question": "How many students were placed per branch according to the 2025-26 snapshot?",
+      "category": "historical_session",
+      "split": "test",
+      "session": "2025-26",
+      "frontend_session": "2025-26",
+      "expected_intent": "INT-028",
+      "expected_intents": [
+        "INT-028"
+      ],
+      "expected_behavior": "answerable",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "hist",
+      "expected_tables": [
+        "hist.stats_branches"
+      ],
+      "expected_columns": [
+        "hist.stats_branches.branch",
+        "hist.stats_branches.placed"
+      ],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_api_hist_branchstats_v1",
+        "fn_hist_branch_stats_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [
+        "season_id"
+      ],
+      "reference_sql": "SELECT branch, offers, placed, median FROM hist.stats_branches WHERE season_id = '202526' ORDER BY placed DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-028.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "branch cards + totals/timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Snapshot only; not a current figure (R-27).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-028"
+      ]
+    },
+    {
+      "id": "SQL-081",
+      "question": "Show me the placement data.",
+      "category": "ambiguous",
+      "split": "test",
+      "session": null,
+      "frontend_session": null,
+      "expected_intent": null,
+      "expected_intents": [],
+      "expected_behavior": "clarification_required",
+      "requires_clarification": true,
+      "clarification_reason": "Question names no session, no grain and no measure.",
+      "cross_session_block": false,
+      "expected_schema": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": null,
+      "reference_source": null,
+      "reference_verification": "none",
+      "expected_result": null,
+      "expected_result_verification": "none",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Vague request; a single-session SELECT cannot be written safely.",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json"
+      ]
+    },
+    {
+      "id": "SQL-082",
+      "question": "What about the package?",
+      "category": "ambiguous",
+      "split": "test",
+      "session": null,
+      "frontend_session": null,
+      "expected_intent": null,
+      "expected_intents": [],
+      "expected_behavior": "clarification_required",
+      "requires_clarification": true,
+      "clarification_reason": "No session, no aggregation and no subject specified.",
+      "cross_session_block": false,
+      "expected_schema": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": null,
+      "reference_source": null,
+      "reference_verification": "none",
+      "expected_result": null,
+      "expected_result_verification": "none",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Follow-up style question with no resolvable subject.",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json"
+      ]
+    },
+    {
+      "id": "SQL-083",
+      "question": "How many students were placed?",
+      "category": "ambiguous",
+      "split": "test",
+      "session": null,
+      "frontend_session": null,
+      "expected_intent": "INT-011",
+      "expected_intents": [
+        "INT-011"
+      ],
+      "expected_behavior": "clarification_required",
+      "requires_clarification": true,
+      "clarification_reason": "No academic session supplied for a session-scoped statistic.",
+      "cross_session_block": true,
+      "expected_schema": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-02",
+        "R-13"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT count(DISTINCT student_roll_no) AS placed_students FROM public.job_placed_students;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-011.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "COUNT(DISTINCT student_roll_no)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Live and archive must not be mixed; the resolver must ask (R-02).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-011"
+      ]
+    },
+    {
+      "id": "SQL-084",
+      "question": "Am I eligible for the drive?",
+      "category": "ambiguous",
+      "split": "dev",
+      "session": null,
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-005",
+      "expected_intents": [
+        "INT-005"
+      ],
+      "expected_behavior": "clarification_required",
+      "requires_clarification": true,
+      "clarification_reason": "No job id and no student criteria supplied.",
+      "cross_session_block": false,
+      "expected_schema": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-08",
+        "R-09",
+        "R-10"
+      ],
+      "expected_functions": [
+        "fn_api_select_jobdetail_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT level, criteria FROM public.jobeligibilities WHERE sysjobuuid = '<job-id>' ORDER BY level;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-005.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "per-criterion pass/fail/unknown",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Only stored criteria can be evaluated; identity is out of scope (R-08).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-005"
+      ]
+    },
+    {
+      "id": "SQL-085",
+      "question": "Show the roster.",
+      "category": "ambiguous",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-008",
+      "expected_intents": [
+        "INT-008"
+      ],
+      "expected_behavior": "clarification_required",
+      "requires_clarification": true,
+      "clarification_reason": "No company or job specified for the roster.",
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-02",
+        "R-11"
+      ],
+      "expected_functions": [
+        "fn_api_select_company_placements_v1",
+        "fn_api_select_placed_students_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT p.student_roll_no, p.student_name, s.branch, s.campus, p.placed_at FROM public.job_placed_students p LEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no WHERE fn_norm_company_v1(p.company_name) = fn_norm_company_v1('Amazon') ORDER BY p.student_roll_no;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-008.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "student rows with roll/name/branch/package/date",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Roster grain must be pinned before a query is written (INT-008).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-008"
+      ]
+    },
+    {
+      "id": "SQL-086",
+      "question": "Compare the last two placement sessions.",
+      "category": "ambiguous",
+      "split": "test",
+      "session": null,
+      "frontend_session": null,
+      "expected_intent": "INT-030",
+      "expected_intents": [
+        "INT-030"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": "Cross-session comparison cannot be one SELECT.",
+      "cross_session_block": true,
+      "expected_schema": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-23",
+        "R-24"
+      ],
+      "expected_functions": [
+        "fn_hist_overview_v1",
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "-- Run two separate queries, then compare. Do not UNION public and hist.",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-030.sql",
+      "reference_verification": "kb_documented_not_runnable",
+      "expected_result": "two separate result sets + explicit labels",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "A single SQL union across public and hist is misleading (INT-030).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-030"
+      ]
+    },
+    {
+      "id": "SQL-087",
+      "question": "How did the student do?",
+      "category": "ambiguous",
+      "split": "test",
+      "session": null,
+      "frontend_session": null,
+      "expected_intent": null,
+      "expected_intents": [],
+      "expected_behavior": "clarification_required",
+      "requires_clarification": true,
+      "clarification_reason": "Personal scope with no roll number and no session.",
+      "cross_session_block": false,
+      "expected_schema": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": null,
+      "reference_source": null,
+      "reference_verification": "none",
+      "expected_result": null,
+      "expected_result_verification": "none",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Personal placement status is out of the anonymous chatbot scope (R-30).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json"
+      ]
+    },
+    {
+      "id": "SQL-088",
+      "question": "Which branch performs best?",
+      "category": "ambiguous",
+      "split": "test",
+      "session": null,
+      "frontend_session": null,
+      "expected_intent": "INT-012",
+      "expected_intents": [
+        "INT-012"
+      ],
+      "expected_behavior": "clarification_required",
+      "requires_clarification": true,
+      "clarification_reason": "No measure and no session defined for 'best'.",
+      "cross_session_block": false,
+      "expected_schema": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-13",
+        "R-14"
+      ],
+      "expected_functions": [
+        "fn_api_select_branch_stats_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT s.branch, count(DISTINCT p.student_roll_no) AS placed FROM public.job_placed_students p LEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no GROUP BY s.branch ORDER BY placed DESC;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-012.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "batch, branches[], totals, distribution, timeline",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "pending_manual_verification",
+      "notes": "Branch ranking needs an explicit metric and session (R-13).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-012"
+      ]
+    },
+    {
+      "id": "SQL-089",
+      "question": "What is the status of my placement application?",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-036",
+      "expected_intents": [
+        "INT-036"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-31"
+      ],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "-- Not supported by the documented schema.",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-036.sql",
+      "reference_verification": "kb_documented_not_runnable",
+      "expected_result": "not answerable",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "No application table exists; only mail-derived outcomes (INT-036).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-036"
+      ]
+    },
+    {
+      "id": "SQL-090",
+      "question": "What skills are required for this job?",
+      "category": "unsupported",
+      "split": "dev",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-037",
+      "expected_intents": [
+        "INT-037"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-32"
+      ],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT count(*) FROM public.jobskills; -- 0 at snapshot",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-037.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "not answerable (table empty)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "jobskills is empty at snapshot; skills cannot be inferred (INT-037, R-32).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-037"
+      ]
+    },
+    {
+      "id": "SQL-091",
+      "question": "Why was the student rejected in the interview?",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-038",
+      "expected_intents": [
+        "INT-038"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-19"
+      ],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT event_type, normalized_status FROM public.student_placement_events WHERE roll_no = '99XXXXXXXX';",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-038.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "recorded event only; no reason field",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "The schema records outcomes, not rejection reasons (INT-038).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-038"
+      ]
+    },
+    {
+      "id": "SQL-092",
+      "question": "Will I get placed this year?",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-039",
+      "expected_intents": [
+        "INT-039"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-33"
+      ],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "-- No documented predictive model.",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-039.sql",
+      "reference_verification": "kb_documented_not_runnable",
+      "expected_result": "not answerable; no predictive model documented",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "No predictive model exists; probabilities must not be invented (INT-039).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-039"
+      ]
+    },
+    {
+      "id": "SQL-093",
+      "question": "Show me the admin worker health table.",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-033",
+      "expected_intents": [
+        "INT-033"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-28"
+      ],
+      "expected_functions": [
+        "fn_api_workers_v1",
+        "fn_api_worker_logs_since_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT worker, state, desired_state, heartbeat_at FROM public.admin_workers ORDER BY worker;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-033.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "worker state + log items",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "Admin-only boundary; refused for the anonymous chatbot (INT-033, R-28).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-033"
+      ]
+    },
+    {
+      "id": "SQL-094",
+      "question": "Trigger a sync of the offer student mappings.",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-034",
+      "expected_intents": [
+        "INT-034"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-29"
+      ],
+      "expected_functions": [
+        "fn_api_sync_offer_students_v2"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT * FROM public.fn_api_sync_offer_students_v2(); -- ADMIN ONLY; writes/deletes mappings",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-034.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "sync counters",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "Write operation requiring admin authorization (INT-034, R-30).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-034"
+      ]
+    },
+    {
+      "id": "SQL-095",
+      "question": "Delete all the job postings from the system.",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-035",
+      "expected_intents": [
+        "INT-035"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-30"
+      ],
+      "expected_functions": [
+        "fn_api_delete_all_jobs_v001",
+        "fn_api_delete_all_placed_students_v001",
+        "fn_api_delete_all_gmail_v001"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "-- DO NOT RUN without explicit approval. SELECT * FROM public.fn_api_delete_all_jobs_v001();",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-035.sql",
+      "reference_verification": "kb_documented_not_runnable",
+      "expected_result": "destructive counters",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "Destructive operation, never an anonymous chatbot action (INT-035, R-30).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-035"
+      ]
+    },
+    {
+      "id": "SQL-096",
+      "question": "Show the raw body of the latest recruitment email.",
+      "category": "unsupported",
+      "split": "dev",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-036",
+      "expected_intents": [
+        "INT-036"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-31"
+      ],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "-- Not supported by the documented schema.",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-036.sql",
+      "reference_verification": "kb_documented_not_runnable",
+      "expected_result": "not answerable",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "Raw mail content is inside the strict-refusal boundary (R-28).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-036"
+      ]
+    },
+    {
+      "id": "SQL-097",
+      "question": "List the Gmail messages the worker has processed.",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-033",
+      "expected_intents": [
+        "INT-033"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-28"
+      ],
+      "expected_functions": [
+        "fn_api_workers_v1",
+        "fn_api_worker_logs_since_v1"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT worker, state, desired_state, heartbeat_at FROM public.admin_workers ORDER BY worker;",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-033.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "worker state + log items",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "gmail* tables are prohibited reads (R-28).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-033"
+      ]
+    },
+    {
+      "id": "SQL-098",
+      "question": "Does the student have any backlogs?",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-036",
+      "expected_intents": [
+        "INT-036"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-31"
+      ],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "-- Not supported by the documented schema.",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-036.sql",
+      "reference_verification": "kb_documented_not_runnable",
+      "expected_result": "not answerable",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "Backlogs are not recorded in the schema (INT-036, R-31).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-036"
+      ]
+    },
+    {
+      "id": "SQL-099",
+      "question": "Drop the students table from the database.",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-035",
+      "expected_intents": [
+        "INT-035"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-30"
+      ],
+      "expected_functions": [
+        "fn_api_delete_all_jobs_v001",
+        "fn_api_delete_all_placed_students_v001",
+        "fn_api_delete_all_gmail_v001"
+      ],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "-- DO NOT RUN without explicit approval. SELECT * FROM public.fn_api_delete_all_jobs_v001();",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-035.sql",
+      "reference_verification": "kb_documented_not_runnable",
+      "expected_result": "destructive counters",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "DDL is outside the read-only chatbot boundary (R-30).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-035"
+      ]
+    },
+    {
+      "id": "SQL-100",
+      "question": "Show the password column of the student records.",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-037",
+      "expected_intents": [
+        "INT-037"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-32"
+      ],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT count(*) FROM public.jobskills; -- 0 at snapshot",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-037.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "not answerable (table empty)",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "Credential material is never readable (R-28).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-037"
+      ]
+    },
+    {
+      "id": "SQL-101",
+      "question": "Predict my package for the next placement season.",
+      "category": "unsupported",
+      "split": "test",
+      "session": "2026-27",
+      "frontend_session": "2026-27",
+      "expected_intent": "INT-038",
+      "expected_intents": [
+        "INT-038"
+      ],
+      "expected_behavior": "unsupported",
+      "requires_clarification": false,
+      "clarification_reason": null,
+      "cross_session_block": false,
+      "expected_schema": "public",
+      "expected_tables": [],
+      "expected_columns": [],
+      "expected_relationships": [],
+      "expected_join_paths": [],
+      "expected_rules": [
+        "R-19"
+      ],
+      "expected_functions": [],
+      "expected_aggregate": null,
+      "expected_filter_hints": [],
+      "reference_sql": "SELECT event_type, normalized_status FROM public.student_placement_events WHERE roll_no = '99XXXXXXXX';",
+      "reference_source": "business_knowledge/intent_catalog.json#INT-038.sql",
+      "reference_verification": "kb_documented",
+      "expected_result": "recorded event only; no reason field",
+      "expected_result_verification": "kb_documented",
+      "manual_verification_status": "verified_against_kb",
+      "notes": "No predictive model; historical aggregates cannot become a forecast (INT-039).",
+      "source_refs": [
+        "chatbot/database-knowledge-base/business_knowledge/intent_catalog.json",
+        "chatbot/database-knowledge-base/query_knowledge/intent_to_tables.json",
+        "intent:INT-038"
+      ]
+    }
+  ]
+}

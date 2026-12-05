@@ -501,10 +501,12 @@ class MailWatcher:
         path::
 
             1. mailbox  bounded rescan of the newest IMAP_RECONCILE_MAX_RESULTS
-                        messages per source group. run_sync() dedupes on
-                        ``gmail_message_id`` (pre-check + unique index), so a
-                        message that is already stored is counted as a
-                        duplicate and skipped - this can never double-insert.
+                        messages in total, split evenly across the source
+                        groups so a busy group can never starve the others.
+                        run_sync() dedupes on ``gmail_message_id``
+                        (pre-check + unique index), so a message that is
+                        already stored is counted as a duplicate and skipped -
+                        this can never double-insert.
             2. pending  every PENDING row in the database is processed,
                         however old it is. The mailbox is irrelevant for these.
 
@@ -556,6 +558,15 @@ class MailWatcher:
 
         # (1) mailbox: bounded rescan, deduped by gmail_message_id ---------
         if max_results > 0:
+            # Split the budget across the groups instead of handing all of it
+            # to the first one. A single group-wide cap is always eaten by the
+            # busiest group (``jiitengg2027``) and the later groups are never
+            # listed, which is exactly how production lost the GreyB and
+            # Amazon offers of 11-Nov-2026: both went only to
+            # ``jaypeeengg2027`` and were already ``\Seen``, so the UNSEEN
+            # cycle skipped them and the sweep never reached their group.
+            groups = list(self.settings.gmail.source_groups)
+            share = max(1, -(-max_results // max(1, len(groups))))
             try:
                 session = self._factory()
                 try:
@@ -563,7 +574,7 @@ class MailWatcher:
                         client=self.client,
                         session=session,
                         handle=WatcherHandle(),
-                        payload=SyncRequest(max_results=max_results),
+                        payload=SyncRequest(max_results=share),
                         settings=self.settings,
                     )
                 finally:

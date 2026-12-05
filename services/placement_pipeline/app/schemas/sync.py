@@ -15,7 +15,10 @@ class SyncRequest(BaseModel):
         "'list:' queries",
     )
     max_results: Optional[int] = Field(
-        None, ge=1, le=20000, description="Cap on messages fetched this run"
+        None,
+        ge=1,
+        le=20000,
+        description="Cap on messages fetched *per source group* this run",
     )
     groups: Optional[list[str]] = Field(
         None, description="Override the configured source Google Groups"

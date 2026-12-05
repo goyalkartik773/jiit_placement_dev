@@ -1,0 +1,648 @@
+{
+  "schema_version": "1.0",
+  "generated_by": "scripts/audit_kb.py",
+  "knowledge_base": "chatbot/database-knowledge-base/",
+  "source_of_truth": "docs/system-audit/ (PostgreSQL 18.6 capture, 2026-11-12)",
+  "status_counts": {
+    "PASS": 9,
+    "ATTENTION": 5,
+    "PRESENT": 5,
+    "MISSING": 4,
+    "ABSENT": 1
+  },
+  "checks": [
+    {
+      "check": "A1",
+      "title": "declared counts match actual catalog sizes",
+      "status": "PASS",
+      "detail": "all declared counts match",
+      "actual": {
+        "tables": 55,
+        "columns": 635,
+        "functions": 72,
+        "verified_fks": 18,
+        "inferred_relationships": 23,
+        "intents": 39,
+        "retrieval_chunks": 278
+      },
+      "declared": {
+        "tables": 55,
+        "columns": 635,
+        "functions": 72,
+        "verified_fks": 18,
+        "inferred_relationships": 23,
+        "domains": 10,
+        "intents": 39,
+        "rules": 33,
+        "glossary": 28,
+        "synonyms": 31,
+        "query_examples": 25,
+        "retrieval_chunks": 278
+      }
+    },
+    {
+      "check": "A2",
+      "title": "chunk ids unique, every chunk has a source reference and a valid status",
+      "status": "PASS",
+      "detail": {
+        "duplicate_ids": [],
+        "chunks_without_source_refs": [],
+        "invalid_status": []
+      }
+    },
+    {
+      "check": "A3",
+      "title": "knowledge base contains no credentials, connection strings, private IPs or e-mail addresses",
+      "status": "PASS",
+      "detail": "0 matches across all KB files"
+    },
+    {
+      "check": "B1",
+      "title": "every public/hist table in the KB has a section in COMPLETE_TABLE_CATALOG.md",
+      "status": "PASS",
+      "detail": "45 tables confirmed"
+    },
+    {
+      "check": "B2",
+      "title": "every function in the KB appears in POSTGRES_FUNCTION_CATALOG.md",
+      "status": "PASS",
+      "detail": "72 function entries confirmed"
+    },
+    {
+      "check": "C1",
+      "title": "curated business rules corroborated by their cited source documents",
+      "status": "ATTENTION",
+      "detail": {
+        "CORROBORATED": 10,
+        "MISPLACED_CITATION": 2
+      },
+      "rules": {
+        "R-01": {
+          "claim": "open job requires Active status AND a future deadline",
+          "status": "CORROBORATED",
+          "cited_tokens": [
+            "CHATBOT_KNOWLEDGE_MAP §2",
+            "fn_api_select_jobs_v1"
+          ],
+          "cited_docs_resolved": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ],
+          "evidence_found_in": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ]
+        },
+        "R-02": {
+          "claim": "one job_placed_students row per student per job",
+          "status": "CORROBORATED",
+          "cited_tokens": [
+            "CHATBOT_KNOWLEDGE_MAP §1"
+          ],
+          "cited_docs_resolved": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ],
+          "evidence_found_in": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ]
+        },
+        "R-06": {
+          "claim": "offers.ctc_total is rupees while jobs.package is LPA",
+          "status": "CORROBORATED",
+          "cited_tokens": [
+            "CHATBOT_KNOWLEDGE_MAP §2",
+            "schema types"
+          ],
+          "cited_docs_resolved": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ],
+          "evidence_found_in": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ]
+        },
+        "R-08": {
+          "claim": "criteria > 10 is percentage, <= 10 is CGPA",
+          "status": "CORROBORATED",
+          "cited_tokens": [
+            "BUSINESS_LOGIC §7"
+          ],
+          "cited_docs_resolved": [
+            "BUSINESS_LOGIC.md"
+          ],
+          "evidence_found_in": [
+            "BUSINESS_LOGIC.md"
+          ]
+        },
+        "R-09": {
+          "claim": "no backlog and no graduation-year rule exists",
+          "status": "CORROBORATED",
+          "cited_tokens": [
+            "BUSINESS_LOGIC §7",
+            "CHATBOT_KNOWLEDGE_MAP §2"
+          ],
+          "cited_docs_resolved": [
+            "BUSINESS_LOGIC.md",
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ],
+          "evidence_found_in": [
+            "BUSINESS_LOGIC.md"
+          ]
+        },
+        "R-13": {
+          "claim": "placement percentage = placed heads / cohort heads",
+          "status": "CORROBORATED",
+          "cited_tokens": [
+            "CHATBOT_KNOWLEDGE_MAP §2",
+            "branch stats"
+          ],
+          "cited_docs_resolved": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ],
+          "evidence_found_in": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ]
+        },
+        "R-19": {
+          "claim": "shortlist record is not a placement",
+          "status": "CORROBORATED",
+          "cited_tokens": [
+            "BUSINESS_LOGIC §6",
+            "CHATBOT_KNOWLEDGE_MAP"
+          ],
+          "cited_docs_resolved": [
+            "BUSINESS_LOGIC.md",
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ],
+          "evidence_found_in": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ]
+        },
+        "R-23": {
+          "claim": "seasons 202627 live and 202526 archive are never combined",
+          "status": "CORROBORATED",
+          "cited_tokens": [
+            "BUSINESS_LOGIC §1",
+            "SESSION_ARCHITECTURE §1"
+          ],
+          "cited_docs_resolved": [
+            "BUSINESS_LOGIC.md",
+            "SESSION_ARCHITECTURE.md"
+          ],
+          "evidence_found_in": [
+            "CHATBOT_KNOWLEDGE_MAP.md",
+            "BUSINESS_LOGIC.md"
+          ]
+        },
+        "R-28": {
+          "claim": "chatbot cannot reach admin tables",
+          "status": "CORROBORATED",
+          "cited_tokens": [
+            "SECURITY_AND_DATA_QUALITY",
+            "SESSION_ARCHITECTURE"
+          ],
+          "cited_docs_resolved": [
+            "SECURITY_AND_DATA_QUALITY.md",
+            "SESSION_ARCHITECTURE.md"
+          ],
+          "evidence_found_in": [
+            "SECURITY_AND_DATA_QUALITY.md"
+          ]
+        },
+        "R-31": {
+          "claim": "no application table exists",
+          "status": "MISPLACED_CITATION",
+          "cited_tokens": [
+            "DOCUMENTATION_GAPS",
+            "schema inventory"
+          ],
+          "cited_docs_resolved": [
+            "DOCUMENTATION_GAPS.md"
+          ],
+          "evidence_found_in": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ]
+        },
+        "R-32": {
+          "claim": "public.jobskills is empty at snapshot",
+          "status": "CORROBORATED",
+          "cited_tokens": [
+            "COMPLETE_TABLE_CATALOG jobskills"
+          ],
+          "cited_docs_resolved": [
+            "COMPLETE_TABLE_CATALOG.md"
+          ],
+          "evidence_found_in": [
+            "COMPLETE_TABLE_CATALOG.md"
+          ]
+        },
+        "R-33": {
+          "claim": "no predictive model / no student CGPA history",
+          "status": "MISPLACED_CITATION",
+          "cited_tokens": [
+            "DOCUMENTATION_GAPS"
+          ],
+          "cited_docs_resolved": [
+            "DOCUMENTATION_GAPS.md"
+          ],
+          "evidence_found_in": [
+            "CHATBOT_KNOWLEDGE_MAP.md"
+          ]
+        }
+      }
+    },
+    {
+      "check": "D",
+      "title": "security and data-isolation coverage",
+      "status": "ATTENTION",
+      "detail": "5/9 present",
+      "items": [
+        {
+          "check": "D1",
+          "title": "enforced chatbot read allow-list (ChatbotDataAccess) documented",
+          "status": "PRESENT",
+          "severity": "HIGH",
+          "files": [
+            "functions\\function_catalog.json",
+            "functions\\individual_function_files\\public__fn_api_select_jobs_v1.md"
+          ],
+          "file_count": 2,
+          "expected": "present"
+        },
+        {
+          "check": "D2",
+          "title": "the nine guaranteed data sources (/api/chat/capabilities) documented as a set",
+          "status": "MISSING",
+          "severity": "HIGH",
+          "files": [],
+          "file_count": 0,
+          "expected": "present"
+        },
+        {
+          "check": "D3",
+          "title": "explicit list of reads the chatbot may not perform",
+          "status": "MISSING",
+          "severity": "HIGH",
+          "files": [],
+          "file_count": 0,
+          "expected": "present"
+        },
+        {
+          "check": "D4",
+          "title": "there are no end-user/student accounts or sessions (no chatbot identity)",
+          "status": "MISSING",
+          "severity": "HIGH",
+          "files": [],
+          "file_count": 0,
+          "expected": "present"
+        },
+        {
+          "check": "D5",
+          "title": "PII minimisation rule present",
+          "status": "PRESENT",
+          "severity": "HIGH",
+          "files": [
+            "README.md",
+            "retrieval_chunks.jsonl",
+            "business_knowledge\\business_rules.md",
+            "business_knowledge\\synonyms.json",
+            "quality_assurance\\source_traceability.json"
+          ],
+          "file_count": 6,
+          "expected": "present"
+        },
+        {
+          "check": "D6",
+          "title": "write operations require admin authorization",
+          "status": "PRESENT",
+          "severity": "MEDIUM",
+          "files": [
+            "retrieval_chunks.jsonl",
+            "business_knowledge\\business_rules.md",
+            "quality_assurance\\source_traceability.json"
+          ],
+          "file_count": 3,
+          "expected": "present"
+        },
+        {
+          "check": "D7",
+          "title": "anonymous chatbot rate limit documented",
+          "status": "ABSENT",
+          "severity": "LOW",
+          "files": [],
+          "file_count": 0,
+          "expected": "absent"
+        },
+        {
+          "check": "D8",
+          "title": "admin/worker/mail tables declared out of anonymous scope",
+          "status": "PRESENT",
+          "severity": "MEDIUM",
+          "files": [
+            "database_overview.md"
+          ],
+          "file_count": 1,
+          "expected": "present"
+        },
+        {
+          "check": "D9",
+          "title": "no row-level security (RLS) stated",
+          "status": "PRESENT",
+          "severity": "MEDIUM",
+          "files": [
+            "database_overview.md"
+          ],
+          "file_count": 1,
+          "expected": "absent"
+        }
+      ]
+    },
+    {
+      "check": "E1",
+      "title": "documented join paths are reachable through retrieval chunks",
+      "status": "MISSING",
+      "detail": {
+        "join_paths_documented": 12,
+        "join_paths_in_chunks": 0,
+        "note": "join_paths.md is a KB file but contributes no retrieval chunk, so a multi-table question cannot retrieve the documented join caveat."
+      }
+    },
+    {
+      "check": "E2",
+      "title": "every live table and read-only function is reachable from an intent",
+      "status": "ATTENTION",
+      "detail": {
+        "live_tables_without_intent": [
+          "hist.import_log",
+          "public.__EFMigrationsHistory",
+          "public.emailextractions",
+          "public.gmailattachments",
+          "public.opportunities",
+          "public.studentplacements"
+        ],
+        "read_only_functions_without_intent": [
+          "fn_api_admin_overview_v1",
+          "fn_api_count_jobs_v001",
+          "fn_api_offer_sync_changes_v1",
+          "fn_api_select_dashboard_v1",
+          "fn_api_select_emailextraction_v1",
+          "fn_api_select_gmailmessage_v1",
+          "fn_api_select_gmailmessages_v1",
+          "fn_api_select_placementstats_v001",
+          "fn_api_select_placementsummary_v001",
+          "fn_api_select_reviewqueue_v1",
+          "fn_api_select_studentplacements_v001",
+          "fn_hist_company_names_v1",
+          "fn_hist_company_placements_v1",
+          "fn_hist_placed_students_v1"
+        ]
+      }
+    },
+    {
+      "check": "E3",
+      "title": "every domain value used by chunks corresponds to a documented domain",
+      "status": "ATTENTION",
+      "detail": {
+        "orphan_domain_values": [
+          "cross_cutting",
+          "hist",
+          "public",
+          "relationships",
+          "unsupported"
+        ],
+        "note": "value carried by rule chunks but business_domains/ has no such entry"
+      }
+    },
+    {
+      "check": "B3",
+      "title": "inferred relationships are never presented as foreign keys and vice versa",
+      "status": "PASS",
+      "detail": {
+        "inferred_listed_as_enforced": [],
+        "fk_listed_as_inferred": [],
+        "note": "18 verified FKs and 23 inferred links are kept in separate catalogues and separate sentence slots."
+      }
+    },
+    {
+      "check": "A4",
+      "title": "chunk writing quality (length, placeholders, duplication)",
+      "status": "ATTENTION",
+      "detail": {
+        "chunks": 278,
+        "min_chars": 118,
+        "median_chars": 531,
+        "max_chars": 1455,
+        "chunks_below_120_chars": [
+          "CHUNK-TERM-vacuum-analyze"
+        ],
+        "placeholder_purpose_chunks": [
+          "CHUNK-FUN-029",
+          "CHUNK-FUN-042",
+          "CHUNK-FUN-043",
+          "CHUNK-FUN-044",
+          "CHUNK-FUN-045",
+          "CHUNK-FUN-055",
+          "CHUNK-FUN-057",
+          "CHUNK-FUN-058",
+          "CHUNK-FUN-059",
+          "CHUNK-FUN-060",
+          "CHUNK-FUN-061",
+          "CHUNK-FUN-063",
+          "CHUNK-FUN-064"
+        ],
+        "duplicate_text_pairs": []
+      }
+    },
+    {
+      "check": "E4",
+      "title": "benchmark vocabulary that does not occur anywhere in the knowledge base",
+      "status": "ATTENTION",
+      "detail": {
+        "questions_affected": 49,
+        "total_questions": 123,
+        "distinct_absent_terms": 45,
+        "top_absent_terms": [
+          {
+            "term": "right",
+            "questions": 4
+          },
+          {
+            "term": "2027",
+            "questions": 2
+          },
+          {
+            "term": "accentur",
+            "questions": 2
+          },
+          {
+            "term": "address",
+            "questions": 2
+          },
+          {
+            "term": "conduct",
+            "questions": 2
+          },
+          {
+            "term": "credential",
+            "questions": 2
+          },
+          {
+            "term": "day",
+            "questions": 2
+          },
+          {
+            "term": "deloitt",
+            "questions": 2
+          },
+          {
+            "term": "publish",
+            "questions": 2
+          },
+          {
+            "term": "tcs",
+            "questions": 2
+          },
+          {
+            "term": "together",
+            "questions": 2
+          },
+          {
+            "term": "1001234567",
+            "questions": 1
+          },
+          {
+            "term": "60",
+            "questions": 1
+          },
+          {
+            "term": "analyst",
+            "questions": 1
+          },
+          {
+            "term": "bangalor",
+            "questions": 1
+          },
+          {
+            "term": "biotechnology",
+            "questions": 1
+          },
+          {
+            "term": "calculat",
+            "questions": 1
+          },
+          {
+            "term": "cam",
+            "questions": 1
+          },
+          {
+            "term": "correspond",
+            "questions": 1
+          },
+          {
+            "term": "elsewher",
+            "questions": 1
+          },
+          {
+            "term": "explain",
+            "questions": 1
+          },
+          {
+            "term": "failur",
+            "questions": 1
+          },
+          {
+            "term": "far",
+            "questions": 1
+          },
+          {
+            "term": "goe",
+            "questions": 1
+          },
+          {
+            "term": "good",
+            "questions": 1
+          },
+          {
+            "term": "googl",
+            "questions": 1
+          },
+          {
+            "term": "identifier",
+            "questions": 1
+          },
+          {
+            "term": "improv",
+            "questions": 1
+          },
+          {
+            "term": "load",
+            "questions": 1
+          },
+          {
+            "term": "mention",
+            "questions": 1
+          },
+          {
+            "term": "microsoft",
+            "questions": 1
+          },
+          {
+            "term": "off",
+            "questions": 1
+          },
+          {
+            "term": "password",
+            "questions": 1
+          },
+          {
+            "term": "percent",
+            "questions": 1
+          },
+          {
+            "term": "phon",
+            "questions": 1
+          },
+          {
+            "term": "portal",
+            "questions": 1
+          },
+          {
+            "term": "rat",
+            "questions": 1
+          },
+          {
+            "term": "recruit",
+            "questions": 1
+          },
+          {
+            "term": "register",
+            "questions": 1
+          },
+          {
+            "term": "seven",
+            "questions": 1
+          }
+        ]
+      }
+    },
+    {
+      "check": "F1",
+      "title": "no CGPA / backlog / phone / address / graduation-year column exists (supports R-09 and the unanswerable question families)",
+      "status": "PASS",
+      "detail": "0 of 635 columns match"
+    },
+    {
+      "check": "F2",
+      "title": "public.jobskills is empty at snapshot (supports R-32)",
+      "status": "PASS",
+      "detail": {
+        "rows_snapshot": 0
+      }
+    },
+    {
+      "check": "F3",
+      "title": "public.studentplacements is empty (source says never use it as a source)",
+      "status": "PASS",
+      "detail": {
+        "rows_snapshot": 0
+      }
+    }
+  ]
+}

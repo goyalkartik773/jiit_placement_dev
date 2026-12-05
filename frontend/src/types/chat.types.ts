@@ -1,71 +1,49 @@
 /**
- * ============================================================================
- * EXACT backend chatbot contract — DO NOT invent fields.
- * ============================================================================
- *
- * Source of truth:
- *   Backend -> JIITPlacement/Models/Chatbot/ChatbotModels.cs
- *   Surface -> POST /api/chat            (one grounded answer per message)
- *              GET  /api/chat/capabilities (the machine-readable scope contract)
- *
- * The serializer runs with PropertyNamingPolicy = null, so every property
- * arrives PascalCase inside the usual { status, Message, Data } envelope,
- * and null-valued properties are omitted from the wire entirely
- * (JsonIgnoreCondition.WhenWritingNull) — hence every nullable field below
- * must be optional in TypeScript.
+ * Frontend chatbot contract aligned to the Python FastAPI backend.
+ * Backend uses PascalCase in the {status, Message, Data} envelope.
  */
 
-/** POST /api/chat -> request body. */
-export interface ChatRequest {
-  /** Natural-language question, capped server-side (default 500 chars). */
-  Message: string;
-  /** Optional profile; only fields the student actually stated are sent. */
-  Profile?: ChatStudentProfile;
-  /** Opt-in to the machine-readable evidence snapshot (parity testing). */
-  IncludeEvidence?: boolean;
+export interface ChatHistoryTurn {
+  role: 'user' | 'assistant';
+  text: string;
 }
 
-/** Optional student profile used by the deterministic eligibility rules. */
+export interface ChatRequest {
+  Message: string;
+  Profile?: ChatStudentProfile;
+  IncludeEvidence?: boolean;
+  History?: ChatHistoryTurn[];
+  /** Active UI season; the backend maps '202627'/'202526' to 2026-27/2025-26. */
+  Session?: '202627' | '202526' | '2026-27' | '2025-26';
+}
+
 export interface ChatStudentProfile {
   Cgpa?: number;
   UgPercent?: number;
   ClassXPercent?: number;
   ClassXiiPercent?: number;
-  /** Degree course/branch, e.g. "B.Tech CSE" or "CSE". */
   Course?: string;
   Gender?: string;
 }
 
-/** Answer classification — the honesty contract of the chatbot. */
 export type ChatAnswerKind = 'Verified' | 'Partial' | 'Unavailable' | 'Ambiguous' | 'Unsupported';
 
-/** Traceable reference for the facts actually used in the answer. */
 export interface ChatSource {
-  /** job | document | notice | email_notice | company | stats | api | page */
   Type: string;
   Label: string;
-  /** Site-relative path (e.g. /jobs/{id}) — never an invented absolute URL. */
   Url?: string;
-  /** Record timestamp / reporting period when the source carries one. */
   AsOf?: string;
 }
 
-/** Freshness of the data behind the answer. */
 export interface ChatFreshness {
   FetchedAt: string;
-  /** Newest posteddatetime across the job records used. */
   JobsPostedThrough?: string;
-  /** Newest updateddatetime across the job records used. */
   JobsUpdatedThrough?: string;
-  /** Earliest/latest offer-mail arrival date behind placement counts. */
   PlacementDataRange?: string;
-  /** generatedat reported by the branch-stats function. */
   StatsGeneratedAt?: string;
 }
 
-/** Aggregate counts for an eligibility answer (jobs and companies kept distinct). */
 export interface ChatEvaluationSummary {
-  /** Which metric the counts belong to — never mix the labels. */
   Metric: string;
   EligibleJobs: number;
   EligibleCompanies: number;
@@ -75,11 +53,9 @@ export interface ChatEvaluationSummary {
   UnresolvedCompanies: number;
   JobsConsidered: number;
   CompaniesConsidered: number;
-  /** True when some criteria could not be evaluated from the given inputs. */
   Partial: boolean;
 }
 
-/** Per-job eligibility verdict inside the evidence snapshot. */
 export interface ChatJobEvidence {
   Id: string;
   Company: string;
@@ -88,7 +64,6 @@ export interface ChatJobEvidence {
   Reasons: string[];
 }
 
-/** Machine-readable evidence snapshot (only when IncludeEvidence was set). */
 export interface ChatEvidence {
   ParsedQuestion?: string;
   Filters: string[];
@@ -98,24 +73,43 @@ export interface ChatEvidence {
   StatsSnapshot?: string;
 }
 
-/** POST /api/chat -> Data. */
+export interface ChatTable {
+  Columns: string[];
+  Rows: Record<string, unknown>[];
+  RowCount: number;
+  Truncated: boolean;
+}
+
+export interface ChatSqlMetadata {
+  generated?: boolean;
+  validated?: boolean;
+  executed?: boolean;
+  tables_used?: string[];
+  columns_used?: string[];
+  execution_time_ms?: number | null;
+  validation_errors?: string[];
+  execution_blocked?: string[];
+}
+
 export interface ChatAnswer {
   Kind: ChatAnswerKind;
   Intent: string;
-  /** Human-readable answer text built from retrieved records only. */
   Text: string;
   Sources: ChatSource[];
-  /** Honest caveats (scope, unresolved criteria, interpretation notes). */
   Notes: string[];
   Freshness?: ChatFreshness;
   Evaluation?: ChatEvaluationSummary;
-  /** Follow-up questions the parser could not resolve on its own. */
   Clarifications: string[];
   SuggestedPrompts: string[];
   Evidence?: ChatEvidence;
+  Session?: string | null;
+  Schema?: string | null;
+  AnswerSource?: 'sql' | 'rag' | 'hybrid' | 'none' | null;
+  SqlMetadata?: ChatSqlMetadata | null;
+  Table?: ChatTable | null;
+  RequestId?: string | null;
 }
 
-/** GET /api/chat/capabilities -> Data. */
 export interface ChatCapabilities {
   Categories: ChatCapabilityCategory[];
   DataSources: string[];
@@ -123,10 +117,24 @@ export interface ChatCapabilities {
   Policy: string[];
   LlmProvider: string;
   GeneratedAt: string;
+  RagAvailable?: boolean;
+  TextToSqlAvailable?: boolean;
+  SqlExecutionEnabled?: boolean;
+  DatabaseConnected?: boolean;
+  ProviderAvailable?: boolean;
 }
 
 export interface ChatCapabilityCategory {
   Intent: string;
   Description: string;
   Examples: string[];
+}
+
+export interface ChatUiMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  answer?: ChatAnswer;
+  error?: string;
+  pending?: boolean;
 }

@@ -71,6 +71,36 @@ services:
       # file, the image, or the repo.
       - ${GA4_SERVICE_ACCOUNT_FILE:-/home/ubuntu/.config/ga4/service-account.json}:/var/lib/ga4/service-account.json:ro
 
+  # The chatbot API (FastAPI + retrieval + text-to-SQL). Internal only; Caddy
+  # exposes /api/chat* and everything else stays on the .NET backend.
+  # The image is built by CI, so production only pulls it (--no-build).
+  chatbot:
+    image: ${CHATBOT_IMAGE:-jiit-placement-chatbot}
+    build:
+      context: .
+      dockerfile: chatbot/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    expose:
+      - "8001"
+    depends_on:
+      db:
+        condition: service_healthy
+    # Keep a runaway model load from OOM-killing PostgreSQL on the 2 GB box.
+    mem_limit: 800m
+    memswap_limit: 1g
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthz', timeout=8)"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
   # The Python placement pipeline ops API (uvicorn app.main:app). Internal only.
   # The always-on IMAP watcher is NOT run here: the backend supervises it and
   # watch_mail.py takes a kernel-enforced single-instance lock, so a second copy

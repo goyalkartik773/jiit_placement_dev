@@ -172,14 +172,18 @@ def run_sync(
             }
             aborted = False
             try:
+                # ``max_results`` is a *per-group* cap: it is applied by
+                # ``iter_message_ids`` below. It used to be checked against
+                # ``stats["total_fetched"]`` as well, which silently made it
+                # global - the first group in the list consumed the whole
+                # budget and every later group was never listed at all.
+                # Production 11-Nov-2026: ``jiitengg2027`` filled the
+                # 500-message reconcile window on its own, so the GreyB and
+                # Amazon offer mails - sent only to ``jaypeeengg2027``, the
+                # last group - were never even looked at.
                 for message_id in client.iter_message_ids(
                     query, max_results=payload.max_results
                 ):
-                    if (
-                        payload.max_results
-                        and stats["total_fetched"] >= payload.max_results
-                    ):
-                        break
                     stats["total_fetched"] += 1
                     entry["listed"] += 1
 
