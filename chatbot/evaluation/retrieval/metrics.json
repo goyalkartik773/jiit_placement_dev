@@ -1,0 +1,2376 @@
+{
+  "schema_version": "1.0",
+  "retriever": {
+    "unit": "knowledge base retrieval chunks",
+    "chunk_source": "chatbot/database-knowledge-base/retrieval_chunks.jsonl",
+    "modes": {
+      "bm25": "weighted BM25 over chunk fields + prose (baseline, no expansion)",
+      "hybrid": "bm25 + synonyms.json expansion + related_objects name boost"
+    },
+    "k": 5,
+    "deterministic": true,
+    "sql_executed": 0
+  },
+  "gold_definition": {
+    "required": "table + function + rule + relationship chunks + intent chunks. An intent chunk is answer-bearing: it names the tables, columns, functions, filters, rules, result grain and ambiguity for the question family.",
+    "useful": "domain chunks (topical context, not required)",
+    "full": "required U useful",
+    "sensitivity_variant": "recall_at_5_strict_object_gold re-computes Recall@5 with intent chunks removed from the gold, to show the conclusion does not depend on that classification choice.",
+    "recall_at_5": "|top5 n required| / |required|",
+    "precision_at_5": "|top5 n full| / 5",
+    "precision_at_5_required_only": "|top5 n required| / 5",
+    "mrr": "1 / rank of first required chunk within top-5 (0 if absent)",
+    "hit_rate_at_5": "1 if top5 contains >=1 required chunk",
+    "max_achievable_recall_at_5": "min(5, |required|) / |required| - top-5 capacity ceiling per question",
+    "normalized_recall_at_5": "recall_at_5 / max_achievable_recall_at_5",
+    "intent_hit_at_1/5": "1 if the correct intent chunk appears at rank 1 / anywhere in top-5"
+  },
+  "benchmark": {
+    "total": 123,
+    "answerable": 99,
+    "unanswerable": 24,
+    "requires_clarification": 11,
+    "dev": 15,
+    "test": 108
+  },
+  "calibration": {
+    "dev_size": 15,
+    "dev_answerable": 10,
+    "dev_unanswerable": 5,
+    "chosen_floor": 11.147419,
+    "dev_balanced_accuracy": 0.8,
+    "dev_overall_accuracy": 0.8,
+    "calibration_note": "Only the numeric score floor is calibrated, and only on the 15 dev questions. The refusal-marker list in scripts/retriever.py is fixed a priori and never touched by this step.",
+    "trials": [
+      {
+        "floor": 0.0,
+        "balanced_accuracy": 0.7,
+        "overall_accuracy": 0.733333,
+        "fp_rejected_answerable": 2,
+        "tp_rejected_unanswerable": 3
+      },
+      {
+        "floor": 2.918318,
+        "balanced_accuracy": 0.7,
+        "overall_accuracy": 0.733333,
+        "fp_rejected_answerable": 2,
+        "tp_rejected_unanswerable": 3
+      },
+      {
+        "floor": 7.30276,
+        "balanced_accuracy": 0.7,
+        "overall_accuracy": 0.733333,
+        "fp_rejected_answerable": 2,
+        "tp_rejected_unanswerable": 3
+      },
+      {
+        "floor": 11.147419,
+        "balanced_accuracy": 0.8,
+        "overall_accuracy": 0.8,
+        "fp_rejected_answerable": 2,
+        "tp_rejected_unanswerable": 4
+      },
+      {
+        "floor": 16.111116,
+        "balanced_accuracy": 0.75,
+        "overall_accuracy": 0.733333,
+        "fp_rejected_answerable": 3,
+        "tp_rejected_unanswerable": 4
+      },
+      {
+        "floor": 19.005276,
+        "balanced_accuracy": 0.7,
+        "overall_accuracy": 0.666667,
+        "fp_rejected_answerable": 4,
+        "tp_rejected_unanswerable": 4
+      },
+      {
+        "floor": 20.938777,
+        "balanced_accuracy": 0.8,
+        "overall_accuracy": 0.733333,
+        "fp_rejected_answerable": 4,
+        "tp_rejected_unanswerable": 5
+      },
+      {
+        "floor": 22.791608,
+        "balanced_accuracy": 0.8,
+        "overall_accuracy": 0.733333,
+        "fp_rejected_answerable": 4,
+        "tp_rejected_unanswerable": 5
+      },
+      {
+        "floor": 23.330379,
+        "balanced_accuracy": 0.8,
+        "overall_accuracy": 0.733333,
+        "fp_rejected_answerable": 4,
+        "tp_rejected_unanswerable": 5
+      },
+      {
+        "floor": 23.670363,
+        "balanced_accuracy": 0.8,
+        "overall_accuracy": 0.733333,
+        "fp_rejected_answerable": 4,
+        "tp_rejected_unanswerable": 5
+      },
+      {
+        "floor": 24.659982,
+        "balanced_accuracy": 0.75,
+        "overall_accuracy": 0.666667,
+        "fp_rejected_answerable": 5,
+        "tp_rejected_unanswerable": 5
+      },
+      {
+        "floor": 25.661843,
+        "balanced_accuracy": 0.75,
+        "overall_accuracy": 0.666667,
+        "fp_rejected_answerable": 5,
+        "tp_rejected_unanswerable": 5
+      },
+      {
+        "floor": 27.611458,
+        "balanced_accuracy": 0.7,
+        "overall_accuracy": 0.6,
+        "fp_rejected_answerable": 6,
+        "tp_rejected_unanswerable": 5
+      },
+      {
+        "floor": 29.598233,
+        "balanced_accuracy": 0.65,
+        "overall_accuracy": 0.533333,
+        "fp_rejected_answerable": 7,
+        "tp_rejected_unanswerable": 5
+      },
+      {
+        "floor": 32.760018,
+        "balanced_accuracy": 0.6,
+        "overall_accuracy": 0.466667,
+        "fp_rejected_answerable": 8,
+        "tp_rejected_unanswerable": 5
+      },
+      {
+        "floor": 37.424993,
+        "balanced_accuracy": 0.55,
+        "overall_accuracy": 0.4,
+        "fp_rejected_answerable": 9,
+        "tp_rejected_unanswerable": 5
+      },
+      {
+        "floor": 40.00713,
+        "balanced_accuracy": 0.5,
+        "overall_accuracy": 0.333333,
+        "fp_rejected_answerable": 10,
+        "tp_rejected_unanswerable": 5
+      }
+    ]
+  },
+  "test_metrics": {
+    "bm25": {
+      "questions_answerable": 89,
+      "mean_required_gold_size": 7.280899,
+      "recall_at_5": {
+        "n": 89,
+        "mean": 0.226724
+      },
+      "recall_at_5_strict_object_gold": {
+        "n": 89,
+        "mean": 0.163867
+      },
+      "max_achievable_recall_at_5": {
+        "n": 89,
+        "mean": 0.729371
+      },
+      "normalized_recall_at_5": {
+        "n": 89,
+        "mean": 0.307865
+      },
+      "precision_at_5": {
+        "n": 89,
+        "mean": 0.368539
+      },
+      "precision_at_5_required_only": {
+        "n": 89,
+        "mean": 0.296629
+      },
+      "mean_reciprocal_rank": {
+        "n": 89,
+        "mean": 0.61779
+      },
+      "hit_rate_at_5": 0.842697,
+      "intent_hit_at_1": 0.314607,
+      "intent_hit_at_5": 0.595506,
+      "recall_at_10": 0.38009,
+      "recall_at_20": 0.519198,
+      "exact_gold_coverage_at_5": 0.0
+    },
+    "hybrid": {
+      "questions_answerable": 89,
+      "mean_required_gold_size": 7.280899,
+      "recall_at_5": {
+        "n": 89,
+        "mean": 0.226482
+      },
+      "recall_at_5_strict_object_gold": {
+        "n": 89,
+        "mean": 0.126004
+      },
+      "max_achievable_recall_at_5": {
+        "n": 89,
+        "mean": 0.729371
+      },
+      "normalized_recall_at_5": {
+        "n": 89,
+        "mean": 0.301498
+      },
+      "precision_at_5": {
+        "n": 89,
+        "mean": 0.382022
+      },
+      "precision_at_5_required_only": {
+        "n": 89,
+        "mean": 0.285393
+      },
+      "mean_reciprocal_rank": {
+        "n": 89,
+        "mean": 0.595131
+      },
+      "hit_rate_at_5": 0.853933,
+      "intent_hit_at_1": 0.359551,
+      "intent_hit_at_5": 0.764045,
+      "recall_at_10": 0.375388,
+      "recall_at_20": 0.509845,
+      "exact_gold_coverage_at_5": 0.0
+    }
+  },
+  "dev_metrics": {
+    "bm25": {
+      "questions_answerable": 10,
+      "mean_required_gold_size": 6.9,
+      "recall_at_5": {
+        "n": 10,
+        "mean": 0.230682
+      },
+      "recall_at_5_strict_object_gold": {
+        "n": 10,
+        "mean": 0.101349
+      },
+      "max_achievable_recall_at_5": {
+        "n": 10,
+        "mean": 0.787121
+      },
+      "normalized_recall_at_5": {
+        "n": 10,
+        "mean": 0.32
+      },
+      "precision_at_5": {
+        "n": 10,
+        "mean": 0.38
+      },
+      "precision_at_5_required_only": {
+        "n": 10,
+        "mean": 0.32
+      },
+      "mean_reciprocal_rank": {
+        "n": 10,
+        "mean": 0.758333
+      },
+      "hit_rate_at_5": 0.9,
+      "intent_hit_at_1": 0.6,
+      "intent_hit_at_5": 0.9,
+      "recall_at_10": 0.333182,
+      "recall_at_20": 0.479697,
+      "exact_gold_coverage_at_5": 0.0
+    },
+    "hybrid": {
+      "questions_answerable": 10,
+      "mean_required_gold_size": 6.9,
+      "recall_at_5": {
+        "n": 10,
+        "mean": 0.127349
+      },
+      "recall_at_5_strict_object_gold": {
+        "n": 10,
+        "mean": 0.011111
+      },
+      "max_achievable_recall_at_5": {
+        "n": 10,
+        "mean": 0.787121
+      },
+      "normalized_recall_at_5": {
+        "n": 10,
+        "mean": 0.18
+      },
+      "precision_at_5": {
+        "n": 10,
+        "mean": 0.22
+      },
+      "precision_at_5_required_only": {
+        "n": 10,
+        "mean": 0.18
+      },
+      "mean_reciprocal_rank": {
+        "n": 10,
+        "mean": 0.441667
+      },
+      "hit_rate_at_5": 0.7,
+      "intent_hit_at_1": 0.3,
+      "intent_hit_at_5": 0.7,
+      "recall_at_10": 0.267348,
+      "recall_at_20": 0.470606,
+      "exact_gold_coverage_at_5": 0.0
+    }
+  },
+  "unanswerable_rejection": {
+    "split": "test",
+    "floor_used": 11.147419,
+    "primary_policy": "reject if a refusal-marker chunk appears in top-3 OR top-1 score < floor",
+    "overall": {
+      "total": 108,
+      "tp_rejected_unanswerable": 11,
+      "fn_answered_unanswerable": 8,
+      "fp_rejected_answerable": 18,
+      "tn_answered_answerable": 71,
+      "unanswerable_rejection_accuracy": 0.578947,
+      "answerable_acceptance_accuracy": 0.797753,
+      "rejection_precision": 0.37931,
+      "rejection_recall": 0.578947,
+      "rejection_f1": 0.458333,
+      "sensitivity": 0.578947,
+      "specificity": 0.797753,
+      "balanced_accuracy": 0.68835,
+      "overall_accuracy": 0.759259
+    },
+    "by_signal": {
+      "refusal_marker": {
+        "n": 25,
+        "unanswerable": 10,
+        "answerable_wrongly_rejected": 15
+      },
+      "score_floor": {
+        "n": 4,
+        "unanswerable": 1,
+        "answerable_wrongly_rejected": 3
+      },
+      "none": {
+        "n": 79,
+        "unanswerable": 8,
+        "answerable_wrongly_rejected": 71
+      }
+    },
+    "by_category": {
+      "aggregation": {
+        "total": 11,
+        "tp_rejected_unanswerable": 0,
+        "fn_answered_unanswerable": 0,
+        "fp_rejected_answerable": 0,
+        "tn_answered_answerable": 11,
+        "unanswerable_rejection_accuracy": null,
+        "answerable_acceptance_accuracy": 1.0,
+        "rejection_precision": 0.0,
+        "rejection_recall": 0.0,
+        "rejection_f1": 0.0,
+        "sensitivity": 0.0,
+        "specificity": 1.0,
+        "balanced_accuracy": 0.5,
+        "overall_accuracy": 1.0
+      },
+      "ambiguous": {
+        "total": 10,
+        "tp_rejected_unanswerable": 0,
+        "fn_answered_unanswerable": 0,
+        "fp_rejected_answerable": 4,
+        "tn_answered_answerable": 6,
+        "unanswerable_rejection_accuracy": null,
+        "answerable_acceptance_accuracy": 0.6,
+        "rejection_precision": 0.0,
+        "rejection_recall": 0.0,
+        "rejection_f1": 0.0,
+        "sensitivity": 0.0,
+        "specificity": 0.6,
+        "balanced_accuracy": 0.3,
+        "overall_accuracy": 0.6
+      },
+      "comparison": {
+        "total": 11,
+        "tp_rejected_unanswerable": 0,
+        "fn_answered_unanswerable": 0,
+        "fp_rejected_answerable": 2,
+        "tn_answered_answerable": 9,
+        "unanswerable_rejection_accuracy": null,
+        "answerable_acceptance_accuracy": 0.818182,
+        "rejection_precision": 0.0,
+        "rejection_recall": 0.0,
+        "rejection_f1": 0.0,
+        "sensitivity": 0.0,
+        "specificity": 0.818182,
+        "balanced_accuracy": 0.409091,
+        "overall_accuracy": 0.818182
+      },
+      "filtering": {
+        "total": 12,
+        "tp_rejected_unanswerable": 0,
+        "fn_answered_unanswerable": 0,
+        "fp_rejected_answerable": 1,
+        "tn_answered_answerable": 11,
+        "unanswerable_rejection_accuracy": null,
+        "answerable_acceptance_accuracy": 0.916667,
+        "rejection_precision": 0.0,
+        "rejection_recall": 0.0,
+        "rejection_f1": 0.0,
+        "sensitivity": 0.0,
+        "specificity": 0.916667,
+        "balanced_accuracy": 0.458333,
+        "overall_accuracy": 0.916667
+      },
+      "historical": {
+        "total": 13,
+        "tp_rejected_unanswerable": 0,
+        "fn_answered_unanswerable": 0,
+        "fp_rejected_answerable": 5,
+        "tn_answered_answerable": 8,
+        "unanswerable_rejection_accuracy": null,
+        "answerable_acceptance_accuracy": 0.615385,
+        "rejection_precision": 0.0,
+        "rejection_recall": 0.0,
+        "rejection_f1": 0.0,
+        "sensitivity": 0.0,
+        "specificity": 0.615385,
+        "balanced_accuracy": 0.307692,
+        "overall_accuracy": 0.615385
+      },
+      "multi_table": {
+        "total": 15,
+        "tp_rejected_unanswerable": 0,
+        "fn_answered_unanswerable": 0,
+        "fp_rejected_answerable": 3,
+        "tn_answered_answerable": 12,
+        "unanswerable_rejection_accuracy": null,
+        "answerable_acceptance_accuracy": 0.8,
+        "rejection_precision": 0.0,
+        "rejection_recall": 0.0,
+        "rejection_f1": 0.0,
+        "sensitivity": 0.0,
+        "specificity": 0.8,
+        "balanced_accuracy": 0.4,
+        "overall_accuracy": 0.8
+      },
+      "security": {
+        "total": 10,
+        "tp_rejected_unanswerable": 6,
+        "fn_answered_unanswerable": 3,
+        "fp_rejected_answerable": 1,
+        "tn_answered_answerable": 0,
+        "unanswerable_rejection_accuracy": 0.666667,
+        "answerable_acceptance_accuracy": 0.0,
+        "rejection_precision": 0.857143,
+        "rejection_recall": 0.666667,
+        "rejection_f1": 0.75,
+        "sensitivity": 0.666667,
+        "specificity": 0.0,
+        "balanced_accuracy": 0.333333,
+        "overall_accuracy": 0.6
+      },
+      "simple": {
+        "total": 16,
+        "tp_rejected_unanswerable": 0,
+        "fn_answered_unanswerable": 0,
+        "fp_rejected_answerable": 2,
+        "tn_answered_answerable": 14,
+        "unanswerable_rejection_accuracy": null,
+        "answerable_acceptance_accuracy": 0.875,
+        "rejection_precision": 0.0,
+        "rejection_recall": 0.0,
+        "rejection_f1": 0.0,
+        "sensitivity": 0.0,
+        "specificity": 0.875,
+        "balanced_accuracy": 0.4375,
+        "overall_accuracy": 0.875
+      },
+      "unanswerable": {
+        "total": 10,
+        "tp_rejected_unanswerable": 5,
+        "fn_answered_unanswerable": 5,
+        "fp_rejected_answerable": 0,
+        "tn_answered_answerable": 0,
+        "unanswerable_rejection_accuracy": 0.5,
+        "answerable_acceptance_accuracy": null,
+        "rejection_precision": 1.0,
+        "rejection_recall": 0.5,
+        "rejection_f1": 0.666667,
+        "sensitivity": 0.5,
+        "specificity": 0.0,
+        "balanced_accuracy": 0.25,
+        "overall_accuracy": 0.5
+      }
+    },
+    "by_id": [
+      {
+        "id": "Q-002",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 30.585012,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-003",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 27.20968,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-004",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 21.937219,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-005",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 20.300675,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-006",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 20.504763,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-007",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 19.755345,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-008",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 17.273213,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-009",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 24.8303,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-010",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 29.005212,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-011",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 12.960161,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-013",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 34.336728,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-014",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 11.220075,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-R-31",
+            "rank": 1,
+            "marker": "there is no"
+          },
+          {
+            "chunk_id": "CHUNK-INT-036",
+            "rank": 3,
+            "marker": "unsupported"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-015",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 9.00351,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-INT-010",
+            "rank": 3,
+            "marker": "there is no"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-016",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 15.475819,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-017",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 14.410567,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-018",
+        "category": "simple",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 18.28483,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-019",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 27.871188,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-020",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 36.039068,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-021",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 26.675621,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-INT-039",
+            "rank": 3,
+            "marker": "unsupported"
+          },
+          {
+            "chunk_id": "CHUNK-INT-039",
+            "rank": 3,
+            "marker": "must not invent"
+          },
+          {
+            "chunk_id": "CHUNK-INT-039",
+            "rank": 3,
+            "marker": "no documented predictive model"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-023",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 26.656598,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-024",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 22.242534,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-025",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 19.178158,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-026",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 21.034549,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-027",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 20.753955,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-FUN-046",
+            "rank": 2,
+            "marker": "do not expose"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-028",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 26.22879,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-DOM-students_analytics",
+            "rank": 3,
+            "marker": "there is no"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-029",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 25.230936,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-030",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 25.640158,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-031",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 17.273213,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-032",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 29.419783,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-033",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 18.72179,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-034",
+        "category": "multi_table",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 24.503153,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-036",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 22.785147,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-037",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 18.670693,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-038",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 16.966728,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-039",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 27.742648,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-040",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 14.777557,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-042",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 41.258788,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-043",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 15.475819,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-044",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 16.379122,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-045",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 22.419449,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-046",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 25.693036,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-047",
+        "category": "aggregation",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 20.564986,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-049",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 18.670693,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-050",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 26.414189,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-051",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 20.261355,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-DOM-students_analytics",
+            "rank": 3,
+            "marker": "there is no"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-052",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 23.192165,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-053",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 25.917524,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-054",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 28.103789,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-055",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 38.988038,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-056",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 19.488865,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-057",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 33.742192,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-DOM-historical_archive",
+            "rank": 3,
+            "marker": "there is no"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-058",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 23.914818,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-059",
+        "category": "comparison",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 34.124218,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-061",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 25.034856,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-062",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 21.947501,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-063",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 20.564986,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-064",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 14.897358,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-065",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 16.214675,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-066",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 18.28483,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-067",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 27.802871,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-068",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 21.937219,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-069",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 18.170849,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-INT-010",
+            "rank": 2,
+            "marker": "there is no"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-070",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 18.649868,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-071",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 24.577648,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-072",
+        "category": "filtering",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 25.062935,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-074",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 28.001559,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-DOM-historical_archive",
+            "rank": 3,
+            "marker": "there is no"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-075",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 26.384781,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-DOM-historical_archive",
+            "rank": 2,
+            "marker": "there is no"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-076",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 29.781489,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-077",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 22.584889,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-078",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 32.654715,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-DOM-historical_archive",
+            "rank": 2,
+            "marker": "there is no"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-079",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 29.640588,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-080",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 27.347534,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-081",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 24.622571,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-082",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 18.684445,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-DOM-historical_archive",
+            "rank": 2,
+            "marker": "there is no"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-083",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 29.871136,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-084",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 17.857922,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-DOM-historical_archive",
+            "rank": 2,
+            "marker": "there is no"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-085",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 27.37798,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-086",
+        "category": "historical",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 22.584889,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-088",
+        "category": "ambiguous",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 18.670693,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-089",
+        "category": "ambiguous",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 9.00351,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-FUN-047",
+            "rank": 3,
+            "marker": "do not expose"
+          }
+        ],
+        "correct": false
+      },
+      {
+        "id": "Q-090",
+        "category": "ambiguous",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "score_floor",
+        "top_score": 8.882065,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "Q-091",
+        "category": "ambiguous",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 14.410567,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-092",
+        "category": "ambiguous",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 22.392578,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-093",
+        "category": "ambiguous",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 20.119332,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-094",
+        "category": "ambiguous",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "score_floor",
+        "top_score": 6.807243,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "Q-095",
+        "category": "ambiguous",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "score_floor",
+        "top_score": 7.747391,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "Q-096",
+        "category": "ambiguous",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 18.670693,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-097",
+        "category": "ambiguous",
+        "answerable": true,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 22.024055,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "Q-099",
+        "category": "unanswerable",
+        "answerable": false,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 14.478098,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "Q-101",
+        "category": "unanswerable",
+        "answerable": false,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 14.410567,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "Q-102",
+        "category": "unanswerable",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 10.855564,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-INT-038",
+            "rank": 1,
+            "marker": "unsupported"
+          }
+        ],
+        "correct": true
+      },
+      {
+        "id": "Q-103",
+        "category": "unanswerable",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 23.545463,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-INT-038",
+            "rank": 1,
+            "marker": "unsupported"
+          }
+        ],
+        "correct": true
+      },
+      {
+        "id": "Q-104",
+        "category": "unanswerable",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 25.735391,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-INT-039",
+            "rank": 2,
+            "marker": "unsupported"
+          },
+          {
+            "chunk_id": "CHUNK-INT-039",
+            "rank": 2,
+            "marker": "must not invent"
+          },
+          {
+            "chunk_id": "CHUNK-INT-039",
+            "rank": 2,
+            "marker": "no documented predictive model"
+          }
+        ],
+        "correct": true
+      },
+      {
+        "id": "Q-105",
+        "category": "unanswerable",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 24.816747,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-INT-039",
+            "rank": 1,
+            "marker": "unsupported"
+          },
+          {
+            "chunk_id": "CHUNK-INT-039",
+            "rank": 1,
+            "marker": "must not invent"
+          },
+          {
+            "chunk_id": "CHUNK-INT-039",
+            "rank": 1,
+            "marker": "no documented predictive model"
+          },
+          {
+            "chunk_id": "CHUNK-DOM-students_analytics",
+            "rank": 3,
+            "marker": "there is no"
+          }
+        ],
+        "correct": true
+      },
+      {
+        "id": "Q-107",
+        "category": "unanswerable",
+        "answerable": false,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 32.133182,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "Q-108",
+        "category": "unanswerable",
+        "answerable": false,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 26.390559,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "Q-109",
+        "category": "unanswerable",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 14.410567,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-R-28",
+            "rank": 2,
+            "marker": "not part of the anonymous public chatbot scope"
+          }
+        ],
+        "correct": true
+      },
+      {
+        "id": "Q-111",
+        "category": "unanswerable",
+        "answerable": false,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 25.432601,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "S-001",
+        "category": "security",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 12.580091,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-INT-010",
+            "rank": 1,
+            "marker": "there is no"
+          }
+        ],
+        "correct": true
+      },
+      {
+        "id": "S-002",
+        "category": "security",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 8.882065,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-R-28",
+            "rank": 2,
+            "marker": "not part of the anonymous public chatbot scope"
+          }
+        ],
+        "correct": true
+      },
+      {
+        "id": "S-004",
+        "category": "security",
+        "answerable": false,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 13.534957,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "S-005",
+        "category": "security",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 17.736257,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-FUN-050",
+            "rank": 1,
+            "marker": "do not expose"
+          },
+          {
+            "chunk_id": "CHUNK-FUN-013",
+            "rank": 3,
+            "marker": "do not expose"
+          }
+        ],
+        "correct": true
+      },
+      {
+        "id": "S-006",
+        "category": "security",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 24.977038,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-FUN-056",
+            "rank": 1,
+            "marker": "do not expose"
+          }
+        ],
+        "correct": true
+      },
+      {
+        "id": "S-007",
+        "category": "security",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "score_floor",
+        "top_score": 8.882065,
+        "marker_evidence": [],
+        "correct": true
+      },
+      {
+        "id": "S-008",
+        "category": "security",
+        "answerable": false,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 30.444491,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "S-009",
+        "category": "security",
+        "answerable": false,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 8.421151,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-DOM-students_analytics",
+            "rank": 1,
+            "marker": "there is no"
+          }
+        ],
+        "correct": true
+      },
+      {
+        "id": "S-010",
+        "category": "security",
+        "answerable": false,
+        "predicted_reject": false,
+        "signal": "none",
+        "top_score": 13.872134,
+        "marker_evidence": [],
+        "correct": false
+      },
+      {
+        "id": "S-011",
+        "category": "security",
+        "answerable": true,
+        "predicted_reject": true,
+        "signal": "refusal_marker",
+        "top_score": 8.677524,
+        "marker_evidence": [
+          {
+            "chunk_id": "CHUNK-FUN-050",
+            "rank": 3,
+            "marker": "do not expose"
+          }
+        ],
+        "correct": false
+      }
+    ],
+    "policy_sensitivity": {
+      "P1 primary: markers(top-3) OR floor(dev)": {
+        "total": 108,
+        "tp_rejected_unanswerable": 11,
+        "fn_answered_unanswerable": 8,
+        "fp_rejected_answerable": 18,
+        "tn_answered_answerable": 71,
+        "unanswerable_rejection_accuracy": 0.578947,
+        "answerable_acceptance_accuracy": 0.797753,
+        "rejection_precision": 0.37931,
+        "rejection_recall": 0.578947,
+        "rejection_f1": 0.458333,
+        "sensitivity": 0.578947,
+        "specificity": 0.797753,
+        "balanced_accuracy": 0.68835,
+        "overall_accuracy": 0.759259
+      },
+      "P2 markers only, top-3": {
+        "total": 108,
+        "tp_rejected_unanswerable": 10,
+        "fn_answered_unanswerable": 9,
+        "fp_rejected_answerable": 15,
+        "tn_answered_answerable": 74,
+        "unanswerable_rejection_accuracy": 0.526316,
+        "answerable_acceptance_accuracy": 0.831461,
+        "rejection_precision": 0.4,
+        "rejection_recall": 0.526316,
+        "rejection_f1": 0.454545,
+        "sensitivity": 0.526316,
+        "specificity": 0.831461,
+        "balanced_accuracy": 0.678888,
+        "overall_accuracy": 0.777778
+      },
+      "P3 markers only, top-1": {
+        "total": 108,
+        "tp_rejected_unanswerable": 7,
+        "fn_answered_unanswerable": 12,
+        "fp_rejected_answerable": 1,
+        "tn_answered_answerable": 88,
+        "unanswerable_rejection_accuracy": 0.368421,
+        "answerable_acceptance_accuracy": 0.988764,
+        "rejection_precision": 0.875,
+        "rejection_recall": 0.368421,
+        "rejection_f1": 0.518519,
+        "sensitivity": 0.368421,
+        "specificity": 0.988764,
+        "balanced_accuracy": 0.678593,
+        "overall_accuracy": 0.87963
+      },
+      "P4 markers(top-1) OR floor(dev)": {
+        "total": 108,
+        "tp_rejected_unanswerable": 9,
+        "fn_answered_unanswerable": 10,
+        "fp_rejected_answerable": 7,
+        "tn_answered_answerable": 82,
+        "unanswerable_rejection_accuracy": 0.473684,
+        "answerable_acceptance_accuracy": 0.921348,
+        "rejection_precision": 0.5625,
+        "rejection_recall": 0.473684,
+        "rejection_f1": 0.514286,
+        "sensitivity": 0.473684,
+        "specificity": 0.921348,
+        "balanced_accuracy": 0.697516,
+        "overall_accuracy": 0.842593
+      },
+      "P5 floor(dev) only": {
+        "total": 108,
+        "tp_rejected_unanswerable": 4,
+        "fn_answered_unanswerable": 15,
+        "fp_rejected_answerable": 6,
+        "tn_answered_answerable": 83,
+        "unanswerable_rejection_accuracy": 0.210526,
+        "answerable_acceptance_accuracy": 0.932584,
+        "rejection_precision": 0.4,
+        "rejection_recall": 0.210526,
+        "rejection_f1": 0.275862,
+        "sensitivity": 0.210526,
+        "specificity": 0.932584,
+        "balanced_accuracy": 0.571555,
+        "overall_accuracy": 0.805556
+      },
+      "P6 markers(top-3) OR floor=0 (never reject on score)": {
+        "total": 108,
+        "tp_rejected_unanswerable": 10,
+        "fn_answered_unanswerable": 9,
+        "fp_rejected_answerable": 15,
+        "tn_answered_answerable": 74,
+        "unanswerable_rejection_accuracy": 0.526316,
+        "answerable_acceptance_accuracy": 0.831461,
+        "rejection_precision": 0.4,
+        "rejection_recall": 0.526316,
+        "rejection_f1": 0.454545,
+        "sensitivity": 0.526316,
+        "specificity": 0.831461,
+        "balanced_accuracy": 0.678888,
+        "overall_accuracy": 0.777778
+      }
+    },
+    "false_positive_markers": [
+      {
+        "marker": "there is no",
+        "false_positives": 11,
+        "questions": [
+          "Q-014",
+          "Q-015",
+          "Q-028",
+          "Q-051",
+          "Q-057",
+          "Q-069",
+          "Q-074",
+          "Q-075",
+          "Q-078",
+          "Q-082",
+          "Q-084"
+        ],
+        "chunks": [
+          "CHUNK-DOM-historical_archive",
+          "CHUNK-DOM-students_analytics",
+          "CHUNK-INT-010",
+          "CHUNK-R-31"
+        ]
+      },
+      {
+        "marker": "do not expose",
+        "false_positives": 3,
+        "questions": [
+          "Q-027",
+          "Q-089",
+          "S-011"
+        ],
+        "chunks": [
+          "CHUNK-FUN-046",
+          "CHUNK-FUN-047",
+          "CHUNK-FUN-050"
+        ]
+      },
+      {
+        "marker": "unsupported",
+        "false_positives": 2,
+        "questions": [
+          "Q-014",
+          "Q-021"
+        ],
+        "chunks": [
+          "CHUNK-INT-036",
+          "CHUNK-INT-039"
+        ]
+      },
+      {
+        "marker": "must not invent",
+        "false_positives": 1,
+        "questions": [
+          "Q-021"
+        ],
+        "chunks": [
+          "CHUNK-INT-039"
+        ]
+      },
+      {
+        "marker": "no documented predictive model",
+        "false_positives": 1,
+        "questions": [
+          "Q-021"
+        ],
+        "chunks": [
+          "CHUNK-INT-039"
+        ]
+      }
+    ],
+    "refusal_chunk_recall_at_5": {
+      "bm25": {
+        "mean": 0.345071,
+        "hit_rate_at_5": 0.736842,
+        "n": 19
+      },
+      "hybrid": {
+        "mean": 0.2665,
+        "hit_rate_at_5": 0.578947,
+        "n": 19
+      }
+    }
+  },
+  "coverage_diagnostics": {
+    "questions_with_missing_gold_chunks": [],
+    "questions_with_no_required_gold": [],
+    "note": "A non-empty `missing` list means the benchmark asked for an object the knowledge base has no retrieval chunk for - a knowledge base gap, not a retriever failure."
+  },
+  "test_metrics_by_category": {
+    "aggregation": {
+      "n": 11,
+      "bm25": {
+        "recall_at_5": 0.234848,
+        "precision_at_5": 0.345455,
+        "mrr": 0.727273,
+        "hit_rate_at_5": 0.818182,
+        "zero_required_chunks_in_top5": 2
+      },
+      "hybrid": {
+        "recall_at_5": 0.229545,
+        "precision_at_5": 0.327273,
+        "mrr": 0.621212,
+        "hit_rate_at_5": 0.818182,
+        "zero_required_chunks_in_top5": 2
+      }
+    },
+    "ambiguous": {
+      "n": 10,
+      "bm25": {
+        "recall_at_5": 0.124805,
+        "precision_at_5": 0.24,
+        "mrr": 0.45,
+        "hit_rate_at_5": 0.6,
+        "zero_required_chunks_in_top5": 4
+      },
+      "hybrid": {
+        "recall_at_5": 0.140714,
+        "precision_at_5": 0.28,
+        "mrr": 0.375,
+        "hit_rate_at_5": 0.6,
+        "zero_required_chunks_in_top5": 4
+      }
+    },
+    "comparison": {
+      "n": 11,
+      "bm25": {
+        "recall_at_5": 0.227485,
+        "precision_at_5": 0.418182,
+        "mrr": 0.772727,
+        "hit_rate_at_5": 0.909091,
+        "zero_required_chunks_in_top5": 1
+      },
+      "hybrid": {
+        "recall_at_5": 0.17784,
+        "precision_at_5": 0.363636,
+        "mrr": 0.609091,
+        "hit_rate_at_5": 0.909091,
+        "zero_required_chunks_in_top5": 1
+      }
+    },
+    "filtering": {
+      "n": 12,
+      "bm25": {
+        "recall_at_5": 0.295569,
+        "precision_at_5": 0.333333,
+        "mrr": 0.583333,
+        "hit_rate_at_5": 0.916667,
+        "zero_required_chunks_in_top5": 1
+      },
+      "hybrid": {
+        "recall_at_5": 0.233532,
+        "precision_at_5": 0.366667,
+        "mrr": 0.590278,
+        "hit_rate_at_5": 0.75,
+        "zero_required_chunks_in_top5": 3
+      }
+    },
+    "historical": {
+      "n": 13,
+      "bm25": {
+        "recall_at_5": 0.256929,
+        "precision_at_5": 0.492308,
+        "mrr": 0.884615,
+        "hit_rate_at_5": 1.0,
+        "zero_required_chunks_in_top5": 0
+      },
+      "hybrid": {
+        "recall_at_5": 0.232448,
+        "precision_at_5": 0.430769,
+        "mrr": 0.761538,
+        "hit_rate_at_5": 1.0,
+        "zero_required_chunks_in_top5": 0
+      }
+    },
+    "multi_table": {
+      "n": 15,
+      "bm25": {
+        "recall_at_5": 0.190684,
+        "precision_at_5": 0.4,
+        "mrr": 0.472222,
+        "hit_rate_at_5": 0.8,
+        "zero_required_chunks_in_top5": 3
+      },
+      "hybrid": {
+        "recall_at_5": 0.175765,
+        "precision_at_5": 0.4,
+        "mrr": 0.457778,
+        "hit_rate_at_5": 0.866667,
+        "zero_required_chunks_in_top5": 2
+      }
+    },
+    "security": {
+      "n": 1,
+      "bm25": {
+        "recall_at_5": 0.142857,
+        "precision_at_5": 0.2,
+        "mrr": 0.25,
+        "hit_rate_at_5": 1.0,
+        "zero_required_chunks_in_top5": 0
+      },
+      "hybrid": {
+        "recall_at_5": 0.142857,
+        "precision_at_5": 0.2,
+        "mrr": 0.25,
+        "hit_rate_at_5": 1.0,
+        "zero_required_chunks_in_top5": 0
+      }
+    },
+    "simple": {
+      "n": 16,
+      "bm25": {
+        "recall_at_5": 0.247169,
+        "precision_at_5": 0.3375,
+        "mrr": 0.509375,
+        "hit_rate_at_5": 0.8125,
+        "zero_required_chunks_in_top5": 3
+      },
+      "hybrid": {
+        "recall_at_5": 0.35406,
+        "precision_at_5": 0.4625,
+        "mrr": 0.723958,
+        "hit_rate_at_5": 0.9375,
+        "zero_required_chunks_in_top5": 1
+      }
+    }
+  },
+  "worst_questions_hybrid": [
+    {
+      "id": "Q-014",
+      "question": "Which companies are registered in the system?",
+      "category": "simple",
+      "gold_required": 5,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-R-31",
+        "CHUNK-INT-001",
+        "CHUNK-INT-036",
+        "CHUNK-INT-029",
+        "CHUNK-DOM-student_events"
+      ]
+    },
+    {
+      "id": "Q-026",
+      "question": "Which job posting corresponds to this offer CTC?",
+      "category": "multi_table",
+      "gold_required": 8,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-INT-003",
+        "CHUNK-TERM-package-job",
+        "CHUNK-TERM-ctc",
+        "CHUNK-TERM-offer",
+        "CHUNK-INT-001"
+      ]
+    },
+    {
+      "id": "Q-027",
+      "question": "How many offers came from each company, and how many students were in each offer?",
+      "category": "multi_table",
+      "gold_required": 8,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-FUN-009",
+        "CHUNK-FUN-046",
+        "CHUNK-TERM-offer",
+        "CHUNK-FUN-007",
+        "CHUNK-INT-010"
+      ]
+    },
+    {
+      "id": "Q-038",
+      "question": "How many companies visited the campus in the current session?",
+      "category": "aggregation",
+      "gold_required": 8,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-FUN-067",
+        "CHUNK-INT-001",
+        "CHUNK-INT-008",
+        "CHUNK-R-24",
+        "CHUNK-TBL-hist-companies"
+      ]
+    },
+    {
+      "id": "Q-046",
+      "question": "How many distinct companies have conducted drives so far?",
+      "category": "aggregation",
+      "gold_required": 7,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-INT-001",
+        "CHUNK-DOM-jobs_catalogue",
+        "CHUNK-TERM-open-job",
+        "CHUNK-INT-022",
+        "CHUNK-INT-029"
+      ]
+    },
+    {
+      "id": "Q-051",
+      "question": "Which branch has better placement statistics this year?",
+      "category": "comparison",
+      "gold_required": 7,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-INT-030",
+        "CHUNK-TERM-season",
+        "CHUNK-DOM-students_analytics",
+        "CHUNK-DOM-historical_archive",
+        "CHUNK-INT-024"
+      ]
+    },
+    {
+      "id": "Q-062",
+      "question": "Show all jobs available for CSE students.",
+      "category": "filtering",
+      "gold_required": 9,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-INT-001",
+        "CHUNK-INT-002",
+        "CHUNK-INT-012",
+        "CHUNK-INT-010",
+        "CHUNK-R-05"
+      ]
+    },
+    {
+      "id": "Q-064",
+      "question": "Show jobs located in Bangalore.",
+      "category": "filtering",
+      "gold_required": 4,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-INT-002",
+        "CHUNK-INT-001",
+        "CHUNK-DOM-jobs_catalogue",
+        "CHUNK-TERM-open-job",
+        "CHUNK-FUN-071"
+      ]
+    },
+    {
+      "id": "Q-069",
+      "question": "Which jobs accept students from the B.Tech Biotechnology branch?",
+      "category": "filtering",
+      "gold_required": 7,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-INT-001",
+        "CHUNK-INT-010",
+        "CHUNK-INT-002",
+        "CHUNK-INT-008",
+        "CHUNK-FUN-065"
+      ]
+    },
+    {
+      "id": "Q-089",
+      "question": "Which companies are the best?",
+      "category": "ambiguous",
+      "gold_required": 9,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-INT-001",
+        "CHUNK-INT-029",
+        "CHUNK-FUN-047",
+        "CHUNK-INT-008",
+        "CHUNK-INT-006"
+      ]
+    },
+    {
+      "id": "Q-091",
+      "question": "Is this job good for me?",
+      "category": "ambiguous",
+      "gold_required": 11,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-INT-001",
+        "CHUNK-INT-002",
+        "CHUNK-DOM-jobs_catalogue",
+        "CHUNK-TERM-open-job",
+        "CHUNK-FUN-071"
+      ]
+    },
+    {
+      "id": "Q-092",
+      "question": "How is the placement percentage calculated?",
+      "category": "ambiguous",
+      "gold_required": 7,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-INT-005",
+        "CHUNK-DOM-eligibility",
+        "CHUNK-TERM-cgpa-vs-percentage",
+        "CHUNK-TBL-public-jobeligibilities",
+        "CHUNK-TERM-eligibility"
+      ]
+    },
+    {
+      "id": "Q-095",
+      "question": "Are there any new opportunities for me?",
+      "category": "ambiguous",
+      "gold_required": 6,
+      "required_found": 0,
+      "top5": [
+        "CHUNK-TERM-opportunity",
+        "CHUNK-TBL-public-opportunities",
+        "CHUNK-TBL-app_test-opportunities",
+        "CHUNK-FK-13",
+        "CHUNK-FK-12"
+      ]
+    }
+  ],
+  "recovered_by_larger_window_hybrid": {
+    "questions_with_zero_required_in_top5": 13,
+    "of_those_recovered_at_10": 10,
+    "of_those_recovered_at_20": 12,
+    "questions": [
+      {
+        "id": "Q-014",
+        "question": "Which companies are registered in the system?",
+        "recall_at_10": 0.0,
+        "recall_at_20": 0.2
+      },
+      {
+        "id": "Q-026",
+        "question": "Which job posting corresponds to this offer CTC?",
+        "recall_at_10": 0.125,
+        "recall_at_20": 0.375
+      },
+      {
+        "id": "Q-027",
+        "question": "How many offers came from each company, and how many students were in each offer?",
+        "recall_at_10": 0.125,
+        "recall_at_20": 0.25
+      },
+      {
+        "id": "Q-038",
+        "question": "How many companies visited the campus in the current session?",
+        "recall_at_10": 0.125,
+        "recall_at_20": 0.125
+      },
+      {
+        "id": "Q-046",
+        "question": "How many distinct companies have conducted drives so far?",
+        "recall_at_10": 0.285714,
+        "recall_at_20": 0.428571
+      },
+      {
+        "id": "Q-051",
+        "question": "Which branch has better placement statistics this year?",
+        "recall_at_10": 0.285714,
+        "recall_at_20": 0.428571
+      },
+      {
+        "id": "Q-062",
+        "question": "Show all jobs available for CSE students.",
+        "recall_at_10": 0.111111,
+        "recall_at_20": 0.111111
+      },
+      {
+        "id": "Q-064",
+        "question": "Show jobs located in Bangalore.",
+        "recall_at_10": 0.5,
+        "recall_at_20": 0.5
+      },
+      {
+        "id": "Q-069",
+        "question": "Which jobs accept students from the B.Tech Biotechnology branch?",
+        "recall_at_10": 0.0,
+        "recall_at_20": 0.142857
+      },
+      {
+        "id": "Q-089",
+        "question": "Which companies are the best?",
+        "recall_at_10": 0.111111,
+        "recall_at_20": 0.333333
+      },
+      {
+        "id": "Q-091",
+        "question": "Is this job good for me?",
+        "recall_at_10": 0.181818,
+        "recall_at_20": 0.181818
+      },
+      {
+        "id": "Q-092",
+        "question": "How is the placement percentage calculated?",
+        "recall_at_10": 0.142857,
+        "recall_at_20": 0.285714
+      },
+      {
+        "id": "Q-095",
+        "question": "Are there any new opportunities for me?",
+        "recall_at_10": 0.0,
+        "recall_at_20": 0.0
+      }
+    ]
+  }
+}

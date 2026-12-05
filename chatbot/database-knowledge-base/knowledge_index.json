@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "snapshot_date": "2026-11-12",
+  "database": "jiit_placement (PostgreSQL 18.6)",
+  "counts": {
+    "tables": 55,
+    "columns": 635,
+    "functions": 72,
+    "verified_fks": 18,
+    "inferred_relationships": 23,
+    "domains": 10,
+    "intents": 39,
+    "rules": 33,
+    "glossary": 28,
+    "synonyms": 31,
+    "query_examples": 25,
+    "retrieval_chunks": 278
+  },
+  "files": {
+    "readme": "README.md",
+    "overview": "database_overview.md",
+    "tables": "tables/table_catalog.json",
+    "columns": "columns/column_dictionary.json",
+    "functions": "functions/function_catalog.json",
+    "relationships": "relationships/relationship_catalog.json",
+    "intents": "business_knowledge/intent_catalog.json",
+    "rules": "business_knowledge/business_rules.md",
+    "glossary": "business_knowledge/business_glossary.md",
+    "query_examples": "query_knowledge/query_examples.json",
+    "capabilities": "query_knowledge/query_capabilities.md",
+    "coverage": "quality_assurance/coverage_audit.md",
+    "chunks": "retrieval_chunks.jsonl"
+  },
+  "status_legend": [
+    "VERIFIED",
+    "DOCUMENTED",
+    "INFERRED",
+    "UNKNOWN"
+  ],
+  "execution_note": "0 SQL statements were executed; all examples are NOT_EXECUTED."
+}

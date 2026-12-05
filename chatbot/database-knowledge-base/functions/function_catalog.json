@@ -1,0 +1,2508 @@
+[
+  {
+    "id": "FUN-001",
+    "schema": "public",
+    "name": "fn_api_admin_overview_v1",
+    "overload": null,
+    "display": "fn_api_admin_overview_v1",
+    "group": "Live read APIs",
+    "identity_args": "",
+    "purpose": "one snapshot of every headline counter.",
+    "reads": "`jobs`, `notices`, `gmailmessages`, `gmailattachments`, `emails`, `offers`, `offer_students`, `job_placed_students`, `shortlist_events`, `shortlist_students`, `opportunities`, `companies`, `admin_script_runs`.",
+    "writes": "none documented",
+    "returns": "`{ counts: { jobs, jobsActive, notices, gmailMessages, gmailAttachments, emails, emailsCanonical, offers, offerStudents, mappings, shortlistEvents, shortlistStudents, opportunities }, mailbox: { total, processed, reviewRequired }, ... }`.",
+    "logic": "one snapshot of every headline counter. `jobsActive` counts `status = 'Active'`; `emailsCanonical` counts `is_canonical = true`; `mailbox.processed` / `reviewRequired` are `COUNT(*) FILTER` over `gmailmessages.processingstatus`. Used as the admin dashboard and as the before/after probe for sync and delete operations.",
+    "callers": "`GET /api/admin/overview`; `AdminScriptRunner` (before/after counters); `AdminDeleteScripts`.",
+    "safety": "READ_ONLY",
+    "admin_only": true,
+    "tables": [
+      "admin_script_runs",
+      "companies",
+      "emails",
+      "gmailattachments",
+      "gmailmessages",
+      "job_placed_students",
+      "jobs",
+      "notices",
+      "offer_students",
+      "offers",
+      "opportunities",
+      "shortlist_events",
+      "shortlist_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_admin_overview_v1",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_admin_overview_v1()`)"
+    ]
+  },
+  {
+    "id": "FUN-002",
+    "schema": "public",
+    "name": "fn_api_count_jobs_v001",
+    "overload": null,
+    "display": "fn_api_count_jobs_v001",
+    "group": "Live read APIs",
+    "identity_args": "",
+    "purpose": "trivial `COUNT(*)`; no parameters, no filters.",
+    "reads": "`jobs`.",
+    "writes": "none documented",
+    "returns": "JSON object containing the job count (the admin sync precondition).",
+    "logic": "trivial `COUNT(*)`; no parameters, no filters.",
+    "callers": "`AdminSyncCoordinator` (decides whether the first Superset sync is needed).",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "jobs"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_count_jobs_v001",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_count_jobs_v001()`)"
+    ]
+  },
+  {
+    "id": "FUN-003",
+    "schema": "public",
+    "name": "fn_api_select_dashboard_v1",
+    "overload": null,
+    "display": "fn_api_select_dashboard_v1",
+    "group": "Live read APIs",
+    "identity_args": "",
+    "purpose": "card counters only; no pagination, no joins.",
+    "reads": "`jobs`, `notices`, `gmailmessages`, `emailextractions`, `studentplacements`-era counters (see body).",
+    "writes": "none documented",
+    "returns": "`{ totalJobs, totalNotices, totalGmailMessages, gmailProcessed, gmailReviewRequired, totalExtractions, placementOffers, jobPostings }`.",
+    "logic": "card counters only; no pagination, no joins. `placementOffers` and `jobPostings` are the two placement buckets exposed on the dashboard.",
+    "callers": "`GET /api/dashboard` (admin JWT).",
+    "safety": "READ_ONLY",
+    "admin_only": true,
+    "tables": [
+      "emailextractions",
+      "gmailmessages",
+      "jobs",
+      "notices",
+      "studentplacements"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_select_dashboard_v1",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_dashboard_v1()`)"
+    ]
+  },
+  {
+    "id": "FUN-004",
+    "schema": "public",
+    "name": "fn_api_select_jobs_v1",
+    "overload": null,
+    "display": "fn_api_select_jobs_v1",
+    "group": "Live read APIs",
+    "identity_args": "_page integer, _pagesize integer, _company text, _search text",
+    "purpose": "page/pageSize normalisation, optional company filter and free-text search, total count computed with the same predicate, ordered for a stable feed.",
+    "reads": "`jobs`.",
+    "writes": "none documented",
+    "returns": "`{ Items: [...], TotalCount, Page, PageSize, TotalPages }`; each item carries the job columns including `id`, `supersetjobidentifier`, `company`, `jobprofile`, `placementcategory`, `placementcategorycode`, `content`, `createdat`, `deadline`, `location`, `package`, `packageinfo`, `jobdescription`, `placementtype`, `status`, `posteddatetime`.",
+    "logic": "page/pageSize normalisation, optional company filter and free-text search, total count computed with the same predicate, ordered for a stable feed.",
+    "callers": "`GET /api/jobs`; `ChatbotDataAccess` (job snapshot).",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "jobs"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_jobs_v1(<arg>, <arg>, <arg>, <arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_jobs_v1(_page integer, _pagesize integer, _company text, _search text)`)"
+    ]
+  },
+  {
+    "id": "FUN-005",
+    "schema": "public",
+    "name": "fn_api_select_jobdetail_v1",
+    "overload": null,
+    "display": "fn_api_select_jobdetail_v1",
+    "group": "Live read APIs",
+    "identity_args": "_jobid text",
+    "purpose": "resolves the job by `id`, then aggregates the child catalogue with `json_agg`/`DISTINCT`; returns an empty/negative result rather than throwing for an unknown id.",
+    "reads": "`jobs`, `jobeligibilitycourses`, `jobgenders`, `jobhiringflows` (eligibility is folded into the detail).",
+    "writes": "none documented",
+    "returns": "a single JSON object (or a not-found envelope) with the job plus `courses`, `genders`, `hiringflow`/`stages`, eligibility marks and document metadata.",
+    "logic": "resolves the job by `id`, then aggregates the child catalogue with `json_agg`/`DISTINCT`; returns an empty/negative result rather than throwing for an unknown id.",
+    "callers": "`GET /api/jobs/{id}`, `GET /api/jobs/{jobId}/documents/{documentId}` (existence check); chatbot job-facts intent.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "jobeligibilitycourses",
+      "jobgenders",
+      "jobhiringflows",
+      "jobs"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_jobdetail_v1(<arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_jobdetail_v1(_jobid text)`)"
+    ]
+  },
+  {
+    "id": "FUN-006",
+    "schema": "public",
+    "name": "fn_api_select_company_placements_v1",
+    "overload": null,
+    "display": "fn_api_select_company_placements_v1",
+    "group": "Live read APIs",
+    "identity_args": "_page integer, _pagesize integer, _search text",
+    "purpose": "builds a per-company rollup.",
+    "reads": "`companies`, `jobs`, `job_placed_students`, `offer_students`, `offers`.",
+    "writes": "none documented",
+    "returns": "paginated `Items` with `id`, `company`, `jobcount`, `activejobs`, `placedstudents`, `firstplacedat`, `lastplacedat`, `jobs[]`, `roles[]`, `branches[]`, `campuses[]`, plus `TotalCount`, `Page`, `PageSize`, `TotalPages`.",
+    "logic": "builds a per-company rollup. Company identity is normalised (`fn_norm_company_v1`), so display-name variants collapse. The placed count comes from `job_placed_students`; roles/branches/campuses are `DISTINCT` aggregates; the first/last placement dates come from the mapping timestamps. Empty companies are still listed when they have jobs.",
+    "callers": "`GET /api/placements/company-wise` (live season); chatbot company rollups.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "companies",
+      "job_placed_students",
+      "jobs",
+      "offer_students",
+      "offers"
+    ],
+    "dependencies": [
+      "fn_norm_company_v1"
+    ],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_company_placements_v1(<arg>, <arg>, <arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_company_placements_v1(_page integer, _pagesize integer, _search text)`)"
+    ]
+  },
+  {
+    "id": "FUN-007",
+    "schema": "public",
+    "name": "fn_api_select_student_search_v1",
+    "overload": null,
+    "display": "fn_api_select_student_search_v1",
+    "group": "Live read APIs",
+    "identity_args": "_page integer, _pagesize integer, _search text",
+    "purpose": "a `UNION ALL` of the *placed* view (mapping joined to job/offer) and the *offer-only* view (student with an offer but no mapping).",
+    "reads": "`job_placed_students`, `jobs`, `offer_students`, `offers`, `emails`.",
+    "writes": "none documented",
+    "returns": "`Items[]` with `rollno`, `studentname`, `email`, `branch`, `program`, `college`, `offercount`, `bestpackage`, `offers[]` (each offer: `company`, `role`, `ctctotal`, `ctcraw`, `ctcbasis`, `stipend`, `employmenttype`, `placedat`, `jobid`, `jobprofile`, `offerat`, `offeremailid`, `advertised`, `packageinfo`, `source`).",
+    "logic": "a `UNION ALL` of the *placed* view (mapping joined to job/offer) and the *offer-only* view (student with an offer but no mapping). One row per student+offer; `offercount` and `bestpackage` are window aggregates over the student. Search matches name / roll / email / company. `packageinfo` is suppressed when the offer carries a CTC, to avoid double-reporting. `source` distinguishes `placed` from `offer`.",
+    "callers": "`GET /api/placements/students`; chatbot student-directory intent.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "emails",
+      "job_placed_students",
+      "jobs",
+      "offer_students",
+      "offers"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_student_search_v1(<arg>, <arg>, <arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_student_search_v1(_page integer, _pagesize integer, _search text)`)"
+    ]
+  },
+  {
+    "id": "FUN-008",
+    "schema": "public",
+    "name": "fn_api_select_branch_stats_v1",
+    "overload": null,
+    "display": "fn_api_select_branch_stats_v1",
+    "group": "Live read APIs",
+    "identity_args": "",
+    "purpose": "the analytics engine.",
+    "reads": "`job_placed_students`, `offer_students`, `offers`, `emails`, `student_branch_campus`.",
+    "writes": "none documented",
+    "returns": "`{ batch, graduatingbatch, generatedat, currency, branches[], totals{...}, distribution[], finedistribution[], timeline[], finedistribution totals }`.",
+    "logic": "the analytics engine. It builds `student_rows` (one row per student, with branch resolved from `student_branch_campus` and falling back to `fn_branch_from_roll_v1`), attaches a **single** CTC per student (best offer), and then computes per-branch and total `studentswithpackage`, `averagepackage`, `medianpackage` (`percentile_cont(0.5)`), `highestpackage`, placement percentage against a cohort denominator, four/finer package bands (spine-cross-joined so empty bands return 0), and a cumulative daily/monthly timeline. Comments in the body state the key invariant: averages/medians run over one value per head, never over offer rows.",
+    "callers": "`GET /api/placements/branch-stats`; chatbot stats intent; `Analytics` page.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "emails",
+      "job_placed_students",
+      "offer_students",
+      "offers",
+      "student_branch_campus"
+    ],
+    "dependencies": [
+      "fn_branch_from_roll_v1"
+    ],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_select_branch_stats_v1",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_branch_stats_v1()`)"
+    ]
+  },
+  {
+    "id": "FUN-009",
+    "schema": "public",
+    "name": "fn_api_select_placed_students_v1",
+    "overload": null,
+    "display": "fn_api_select_placed_students_v1",
+    "group": "Live read APIs",
+    "identity_args": "_jobid text",
+    "purpose": "resolves the job then returns its roster from the mapping table; falls back to the offer row for fields the mapping does not carry; an unknown job returns `status` + empty list rather than an error.",
+    "reads": "`jobs`, `job_placed_students`, `offer_students`, `offers`, `companies`.",
+    "writes": "none documented",
+    "returns": "`{ status, message, job{...}, placedCount, students[] }`; each student: roll, name, company, package, placed date, job profile, offer email id, role, CTC fields, branch/program.",
+    "logic": "resolves the job then returns its roster from the mapping table; falls back to the offer row for fields the mapping does not carry; an unknown job returns `status` + empty list rather than an error.",
+    "callers": "`GET /api/placements/jobs/{jobId}/placed-students`; `GET /api/admin/jobs/{jobId}/placed-students`; chatbot per-job selection counts.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "companies",
+      "job_placed_students",
+      "jobs",
+      "offer_students",
+      "offers"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_placed_students_v1(<arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_placed_students_v1(_jobid text)`)"
+    ]
+  },
+  {
+    "id": "FUN-010",
+    "schema": "public",
+    "name": "fn_api_select_notices_v1",
+    "overload": null,
+    "display": "fn_api_select_notices_v1",
+    "group": "Live read APIs",
+    "identity_args": "_page integer, _pagesize integer, _search text",
+    "purpose": "paginated notice feed, optional free-text search over title/content, newest first.",
+    "reads": "`notices`.",
+    "writes": "none documented",
+    "returns": "`{ Items[], TotalCount, Page, PageSize, TotalPages }`.",
+    "logic": "paginated notice feed, optional free-text search over title/content, newest first.",
+    "callers": "`GET /api/notices`; chatbot notices intent.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "notices"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_notices_v1(<arg>, <arg>, <arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_notices_v1(_page integer, _pagesize integer, _search text)`)"
+    ]
+  },
+  {
+    "id": "FUN-011",
+    "schema": "public",
+    "name": "fn_api_select_email_notices_v1",
+    "overload": null,
+    "display": "fn_api_select_email_notices_v1",
+    "group": "Live read APIs",
+    "identity_args": "_page integer, _pagesize integer, _search text, _type text",
+    "purpose": "the email-notice browser.",
+    "reads": "`emails`, `funnel_counts`, `shortlist_students`.",
+    "writes": "none documented",
+    "returns": "`{ Items[], TotalCount, Page, PageSize, TotalPages, Facets[] }`.",
+    "logic": "the email-notice browser. Restricts to **canonical** emails (the deduplicated representative), applies the optional classification `type` filter, searches subject/sender/company, and computes a `Facets` array of classification → count (search applied, type filter deliberately not applied, so the facet list does not collapse to one entry).",
+    "callers": "`GET /api/notices/email`; chatbot notices intent.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "emails",
+      "funnel_counts",
+      "shortlist_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_email_notices_v1(<arg>, <arg>, <arg>, <arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_email_notices_v1(_page integer, _pagesize integer, _search text, _type text)`)"
+    ]
+  },
+  {
+    "id": "FUN-012",
+    "schema": "public",
+    "name": "fn_api_select_email_notice_detail_v1",
+    "overload": null,
+    "display": "fn_api_select_email_notice_detail_v1",
+    "group": "Live read APIs",
+    "identity_args": "_emailid text",
+    "purpose": "one canonical email with its attachment metadata, funnel rounds and shortlisted students.",
+    "reads": "`emails`, `email_attachments`, `funnel_counts`, `shortlist_students`.",
+    "writes": "none documented",
+    "returns": "`{ found, id, gmailmessageid, subject, snippet, sender, senderemail, recipient, cc, receivedat, classification, ... , students[], rounds[], attachments[] }`.",
+    "logic": "one canonical email with its attachment metadata, funnel rounds and shortlisted students. Returns `found=false` for an unknown id.",
+    "callers": "`GET /api/notices/email/{id}`; chatbot notice detail.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "email_attachments",
+      "emails",
+      "funnel_counts",
+      "shortlist_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_email_notice_detail_v1(<arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_email_notice_detail_v1(_emailid text)`)"
+    ]
+  },
+  {
+    "id": "FUN-013",
+    "schema": "public",
+    "name": "fn_api_select_gmailmessages_v1",
+    "overload": null,
+    "display": "fn_api_select_gmailmessages_v1",
+    "group": "Live read APIs",
+    "identity_args": "_page integer, _pagesize integer, _sourcegroup text, _processingstatus text, _search text",
+    "purpose": "the raw-mailbox browser with three independent filters.",
+    "reads": "`gmailmessages`.",
+    "writes": "none documented",
+    "returns": "`{ Items[], TotalCount, Page, PageSize, TotalPages }` (subject/sender/date/source group/status).",
+    "logic": "the raw-mailbox browser with three independent filters. Used by the admin mailbox screen and by the watcher status probe.",
+    "callers": "no controller route in the deployed build (the admin UI reads notices instead); used by operational tooling.",
+    "safety": "READ_ONLY",
+    "admin_only": true,
+    "tables": [
+      "gmailmessages"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_gmailmessages_v1(<arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users.",
+      "May read/store PII; do not return raw mail/body data."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_gmailmessages_v1(_page integer, _pagesize integer, _sourcegroup text, _processingstatus text, _search text)`)"
+    ]
+  },
+  {
+    "id": "FUN-014",
+    "schema": "public",
+    "name": "fn_api_select_gmailmessage_v1",
+    "overload": null,
+    "display": "fn_api_select_gmailmessage_v1",
+    "group": "Live read APIs",
+    "identity_args": "_messageid text",
+    "purpose": "one message with its attachments and legacy extraction; `status` reports found/not-found.",
+    "reads": "`gmailmessages`, `gmailattachments`, `emailextractions`.",
+    "writes": "none documented",
+    "returns": "`{ status, data{...}, attachments[], extraction{...} }`.",
+    "logic": "one message with its attachments and legacy extraction; `status` reports found/not-found.",
+    "callers": "`GmailSyncService` (idempotency check before insert); operational scripts.",
+    "safety": "READ_ONLY",
+    "admin_only": true,
+    "tables": [
+      "emailextractions",
+      "gmailattachments",
+      "gmailmessages"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_gmailmessage_v1(<arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users.",
+      "May read/store PII; do not return raw mail/body data."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_gmailmessage_v1(_messageid text)`)"
+    ]
+  },
+  {
+    "id": "FUN-015",
+    "schema": "public",
+    "name": "fn_api_select_emailextraction_v1",
+    "overload": null,
+    "display": "fn_api_select_emailextraction_v1",
+    "group": "Live read APIs",
+    "identity_args": "_messageid text",
+    "purpose": "simple lookup by `sysgmailmessageuuid`.",
+    "reads": "`emailextractions`.",
+    "writes": "none documented",
+    "returns": "the stored extraction JSON for one message (or an empty result).",
+    "logic": "simple lookup by `sysgmailmessageuuid`.",
+    "callers": "no controller route in the deployed build.",
+    "safety": "READ_ONLY",
+    "admin_only": true,
+    "tables": [
+      "emailextractions"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_emailextraction_v1(<arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users.",
+      "May read/store PII; do not return raw mail/body data."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_emailextraction_v1(_messageid text)`)"
+    ]
+  },
+  {
+    "id": "FUN-016",
+    "schema": "public",
+    "name": "fn_api_select_reviewqueue_v1",
+    "overload": null,
+    "display": "fn_api_select_reviewqueue_v1",
+    "group": "Live read APIs",
+    "identity_args": "_page integer, _pagesize integer",
+    "purpose": "filters on the extraction's processing/validation state; paginated.",
+    "reads": "`emailextractions`.",
+    "writes": "none documented",
+    "returns": "`{ Items[], TotalCount, ... }` of extractions awaiting human review.",
+    "logic": "filters on the extraction's processing/validation state; paginated.",
+    "callers": "no controller route in the deployed build.",
+    "safety": "READ_ONLY",
+    "admin_only": true,
+    "tables": [
+      "emailextractions"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_reviewqueue_v1(<arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_reviewqueue_v1(_page integer, _pagesize integer)`)"
+    ]
+  },
+  {
+    "id": "FUN-017",
+    "schema": "public",
+    "name": "fn_api_select_script_runs_v1",
+    "overload": null,
+    "display": "fn_api_select_script_runs_v1",
+    "group": "Live read APIs",
+    "identity_args": "_page integer, _pagesize integer, _script text",
+    "purpose": "run history, newest first, optional exact `script` filter.",
+    "reads": "`admin_script_runs`.",
+    "writes": "none documented",
+    "returns": "`{ Items[], TotalCount, Page, PageSize, TotalPages }`.",
+    "logic": "run history, newest first, optional exact `script` filter. Each item carries status, counters, output and duration.",
+    "callers": "`GET /api/admin/activity`; `GET /api/admin/workers/{worker}/runs`; `AdminScriptStore`; `AdminSyncCoordinator` (status recovery after a restart).",
+    "safety": "READ_ONLY",
+    "admin_only": true,
+    "tables": [
+      "admin_script_runs"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_select_script_runs_v1(<arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_script_runs_v1(_page integer, _pagesize integer, _script text)`)"
+    ]
+  },
+  {
+    "id": "FUN-018",
+    "schema": "public",
+    "name": "fn_api_select_studentplacements_v001",
+    "overload": null,
+    "display": "fn_api_select_studentplacements_v001",
+    "group": "Live read APIs",
+    "identity_args": "UNKNOWN (elided in source)",
+    "purpose": "Legacy pre-rewrite reporting over the old Gmail parser output in studentplacements.",
+    "reads": "`studentplacements` (legacy camelCase table; **currently 0 rows**).",
+    "writes": "none documented",
+    "returns": "legacy list/statistics/summary shapes (`items`, `totalCompanies`, `bySourceGroup`, `topCompanies`, …).",
+    "logic": "Legacy pre-rewrite reporting over the old Gmail parser output in studentplacements. The table is empty, so the result is empty. The exact argument list is elided in the source.",
+    "callers": "no controller route in the deployed build (kept for historical compatibility). ---",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "studentplacements"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_select_studentplacements_v001",
+    "caveats": [
+      "May read/store PII; do not return raw mail/body data.",
+      "Legacy and empty; not a source of truth."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_studentplacements_v001(...)`)"
+    ]
+  },
+  {
+    "id": "FUN-019",
+    "schema": "public",
+    "name": "fn_api_select_placementstats_v001",
+    "overload": null,
+    "display": "fn_api_select_placementstats_v001",
+    "group": "Live read APIs",
+    "identity_args": "UNKNOWN (elided in source)",
+    "purpose": "Legacy pre-rewrite statistics/summary over studentplacements.",
+    "reads": "`studentplacements` (legacy camelCase table; **currently 0 rows**).",
+    "writes": "none documented",
+    "returns": "legacy list/statistics/summary shapes (`items`, `totalCompanies`, `bySourceGroup`, `topCompanies`, …).",
+    "logic": "Legacy pre-rewrite statistics/summary over studentplacements. The table is empty, so aggregates are empty. No production writer exists.",
+    "callers": "no controller route in the deployed build (kept for historical compatibility). ---",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "studentplacements"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_select_placementstats_v001",
+    "caveats": [
+      "Legacy and empty; not a source of truth."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_studentplacements_v001(...)`)"
+    ]
+  },
+  {
+    "id": "FUN-020",
+    "schema": "public",
+    "name": "fn_api_select_placementsummary_v001",
+    "overload": null,
+    "display": "fn_api_select_placementsummary_v001",
+    "group": "Live read APIs",
+    "identity_args": "",
+    "purpose": "Legacy pre-rewrite statistics/summary over studentplacements.",
+    "reads": "`studentplacements` (legacy camelCase table; **currently 0 rows**).",
+    "writes": "none documented",
+    "returns": "legacy list/statistics/summary shapes (`items`, `totalCompanies`, `bySourceGroup`, `topCompanies`, …).",
+    "logic": "Legacy pre-rewrite statistics/summary over studentplacements. The table is empty, so aggregates are empty. No production writer exists.",
+    "callers": "no controller route in the deployed build (kept for historical compatibility). ---",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "studentplacements"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What does this API return?",
+      "Which tables does this read?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_select_placementsummary_v001",
+    "caveats": [
+      "Legacy and empty; not a source of truth."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_select_studentplacements_v001(...)`)"
+    ]
+  },
+  {
+    "id": "FUN-021",
+    "schema": "public",
+    "name": "fn_api_hist_company_v1",
+    "overload": null,
+    "display": "fn_api_hist_company_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_season, _page, _pagesize, _search",
+    "purpose": "archived company rollup, same shape as the live company-wise endpoint so the frontend can switch seasons without changing its parser.",
+    "reads": "`hist.companies`, `hist.offers`, `hist.placed_students`.",
+    "writes": "none documented",
+    "returns": "`{ Items[], TotalCount, Page, PageSize }`; per company: `company`, `jobcount`, `placedstudents`, `firstplacedat`, `lastplacedat`, `roles[]`, `branches[]`, `campuses[]`, `package`.",
+    "logic": "archived company rollup, same shape as the live company-wise endpoint so the frontend can switch seasons without changing its parser.",
+    "callers": "`GET /api/placements/company-wise?season=202526`.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "companies",
+      "offers",
+      "placed_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_api_hist_company_v1(<arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_hist_company_v1(_season, _page, _pagesize, _search)`)"
+    ]
+  },
+  {
+    "id": "FUN-022",
+    "schema": "public",
+    "name": "fn_api_hist_students_v1",
+    "overload": null,
+    "display": "fn_api_hist_students_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_season, _page, _pagesize, _search",
+    "purpose": "archived student directory; builds offers per student from the roster rows, deduped and aggregated.",
+    "reads": "`hist.placed_students` (+ derived CTEs).",
+    "writes": "none documented",
+    "returns": "`{ Items[], TotalCount, Page, PageSize }`; per student: `rollno`, `studentname`, `email`, `branch`, `program`, `college`, `offercount`, `bestpackage`, `offers[]`.",
+    "logic": "archived student directory; builds offers per student from the roster rows, deduped and aggregated.",
+    "callers": "`GET /api/placements/students?season=202526`.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "placed_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_api_hist_students_v1(<arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_hist_students_v1(_season, _page, _pagesize, _search)`)"
+    ]
+  },
+  {
+    "id": "FUN-023",
+    "schema": "public",
+    "name": "fn_api_hist_branchstats_v1",
+    "overload": null,
+    "display": "fn_api_hist_branchstats_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_season",
+    "purpose": "reads the precomputed archive statistics rather than recomputing; re-shapes `stats_summary` + `stats_branches` + `stats_timeline` into the live JSON contract.",
+    "reads": "`hist.stats_branches`, `hist.stats_summary`, `hist.stats_timeline`.",
+    "writes": "none documented",
+    "returns": "the **same** branch-stats contract as the live function (`batch`, `branches[]`, `totals`, `distribution`, `finedistribution`, `timeline`).",
+    "logic": "reads the precomputed archive statistics rather than recomputing; re-shapes `stats_summary` + `stats_branches` + `stats_timeline` into the live JSON contract.",
+    "callers": "`GET /api/placements/branch-stats?season=202526`.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "stats_branches",
+      "stats_summary",
+      "stats_timeline"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_api_hist_branchstats_v1(<arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_hist_branchstats_v1(_season)`)"
+    ]
+  },
+  {
+    "id": "FUN-024",
+    "schema": "public",
+    "name": "fn_api_hist_roster_v1",
+    "overload": null,
+    "display": "fn_api_hist_roster_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_company, _season",
+    "purpose": "company roster for the archive; company matched on the normalised key.",
+    "reads": "`hist.placed_students`.",
+    "writes": "none documented",
+    "returns": "`{ status, job, placedCount, students[] }` with roll, name, branch, program, email, package, `placedat`, `offeremailid`.",
+    "logic": "company roster for the archive; company matched on the normalised key.",
+    "callers": "`GET /api/placements/companies/{company}/placed-students?season=202526`.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "placed_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_api_hist_roster_v1(<arg>, <arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_hist_roster_v1(_company, _season)`)"
+    ]
+  },
+  {
+    "id": "FUN-025",
+    "schema": "public",
+    "name": "fn_api_hist_jobs_v1",
+    "overload": null,
+    "display": "fn_api_hist_jobs_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_season, _page, _pagesize, _company, _search",
+    "purpose": "archived job feed, same pagination/search contract as live.",
+    "reads": "`hist.jobs`, `hist.job_eligibility`.",
+    "writes": "none documented",
+    "returns": "`{ Items[], TotalCount, ... }` with the live job-feed field names.",
+    "logic": "archived job feed, same pagination/search contract as live.",
+    "callers": "`GET /api/jobs?season=202526`.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "job_eligibility",
+      "jobs"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_api_hist_jobs_v1(<arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_hist_jobs_v1(_season, _page, _pagesize, _company, _search)`)"
+    ]
+  },
+  {
+    "id": "FUN-026",
+    "schema": "public",
+    "name": "fn_api_hist_jobdetail_v1",
+    "overload": null,
+    "display": "fn_api_hist_jobdetail_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_jobid, _season",
+    "purpose": "lookup by archived `job_id`; deliberately returns no download links.",
+    "reads": "`hist.jobs`, `hist.job_eligibility`, `hist.job_eligibility_courses`.",
+    "writes": "none documented",
+    "returns": "`{ status, data{...} }` with the job + eligibility marks + courses; `documents` is always empty (archive has no files).",
+    "logic": "lookup by archived `job_id`; deliberately returns no download links.",
+    "callers": "`GET /api/jobs/{id}?season=202526`.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "job_eligibility",
+      "job_eligibility_courses",
+      "jobs"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_api_hist_jobdetail_v1(<arg>, <arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_hist_jobdetail_v1(_jobid, _season)`)"
+    ]
+  },
+  {
+    "id": "FUN-027",
+    "schema": "public",
+    "name": "fn_hist_overview_v1",
+    "overload": null,
+    "display": "fn_hist_overview_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_season",
+    "purpose": "the authoritative archive headline; merges the precomputed summary with live counts from the roster so the two cannot drift silently.",
+    "reads": "`hist.stats_summary`, `hist.placed_students`.",
+    "writes": "none documented",
+    "returns": "`{ status, season, label, batchYear, source, headline{ placed, avgPackage, highestPackage, totalOffers, uniqueStudentsWithOffers, companiesTotal, companiesWithData, campusLikelyOffers, campusPct }, details, jobs }`.",
+    "logic": "the authoritative archive headline; merges the precomputed summary with live counts from the roster so the two cannot drift silently.",
+    "callers": "`GET /api/placements/hist/overview`.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "placed_students",
+      "stats_summary"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_hist_overview_v1(<arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_hist_overview_v1(_season)`)"
+    ]
+  },
+  {
+    "id": "FUN-028",
+    "schema": "public",
+    "name": "fn_hist_hired_no_posting_v1",
+    "overload": null,
+    "display": "fn_hist_hired_no_posting_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_season",
+    "purpose": "anti-join between the roster and the company posting list.",
+    "reads": "`hist.companies`, `hist.placed_students`.",
+    "writes": "none documented",
+    "returns": "companies that hired students but have no recorded posting, with `studentsplaced`, `avgpackage`, `roles`, `rolecount`.",
+    "logic": "anti-join between the roster and the company posting list.",
+    "callers": "`GET /api/placements/hist/hired-no-posting`.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "companies",
+      "placed_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_hist_hired_no_posting_v1(<arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_hist_hired_no_posting_v1(_season)`)"
+    ]
+  },
+  {
+    "id": "FUN-029",
+    "schema": "public",
+    "name": "fn_hist_company_names_v1",
+    "overload": null,
+    "display": "fn_hist_company_names_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_season",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "`hist.companies`.",
+    "writes": "none documented",
+    "returns": "a list of company names for the archive filter UI.",
+    "logic": "not documented",
+    "callers": "`GET /api/placements/hist/company-names`.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "companies"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_hist_company_names_v1(<arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_hist_company_names_v1(_season)`)"
+    ]
+  },
+  {
+    "id": "FUN-030",
+    "schema": "public",
+    "name": "fn_hist_branch_stats_v1",
+    "overload": null,
+    "display": "fn_hist_branch_stats_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_season",
+    "purpose": "thin reader of the precomputed branch table; used as an internal building block by the archive overview.",
+    "reads": "`hist.stats_branches`.",
+    "writes": "none documented",
+    "returns": "`{ status, season, branches[] }` (per-branch offers/median).",
+    "logic": "thin reader of the precomputed branch table; used as an internal building block by the archive overview.",
+    "callers": "no direct controller route.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "stats_branches"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_hist_branch_stats_v1(<arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_hist_branch_stats_v1(_season)`)"
+    ]
+  },
+  {
+    "id": "FUN-031",
+    "schema": "public",
+    "name": "fn_hist_company_placements_v1",
+    "overload": null,
+    "display": "fn_hist_company_placements_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_season, _page, _pagesize, _search",
+    "purpose": "alternate company rollup used by the archive helpers.",
+    "reads": "`hist.companies`, `hist.offers`, `hist.placed_students`.",
+    "writes": "none documented",
+    "returns": "`{ Items[], Page, TotalPages }`.",
+    "logic": "alternate company rollup used by the archive helpers.",
+    "callers": "no direct controller route.",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "companies",
+      "offers",
+      "placed_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_hist_company_placements_v1(<arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_hist_company_placements_v1(_season, _page, _pagesize, _search)`)"
+    ]
+  },
+  {
+    "id": "FUN-032",
+    "schema": "public",
+    "name": "fn_hist_placed_students_v1",
+    "overload": null,
+    "display": "fn_hist_placed_students_v1",
+    "group": "Historical season APIs (`hist` schema only)",
+    "identity_args": "_season, _company",
+    "purpose": "roster reader used by the archive company endpoints.",
+    "reads": "`hist.placed_students`.",
+    "writes": "none documented",
+    "returns": "`{ status, placedCount, offerRows, students[] }`.",
+    "logic": "roster reader used by the archive company endpoints.",
+    "callers": "no direct controller route. ---",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "placed_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What happened in 2025-26?",
+      "Show the archive view."
+    ],
+    "invocation": "SELECT * FROM public.fn_hist_placed_students_v1(<arg>, <arg>);",
+    "caveats": [
+      "Archive only: qualify hist tables and require season 202526."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_hist_placed_students_v1(_season, _company)`)"
+    ]
+  },
+  {
+    "id": "FUN-033",
+    "schema": "public",
+    "name": "fn_api_insert_gmailmessage_v001",
+    "overload": null,
+    "display": "fn_api_insert_gmailmessage_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "_gmailmessageid, _gmailthreadid, _sourcegroup, _sourcegroupemail, _sender, _recipient, _cc, _bcc, _replyto, _subject, _receivedat, _bodytext, _bodyhtml, _snippet, _hasattachments, _labelids, _rawpayload.",
+    "purpose": "validates that the Gmail id is present, then upserts the cached message; timestamps are set server-side; `processingstatus` starts at `RECEIVED`.",
+    "reads": "none documented",
+    "writes": "`gmailmessages` (insert or update on `gmailmessageid`).",
+    "returns": "`{ status, message, id }`.",
+    "logic": "validates that the Gmail id is present, then upserts the cached message; timestamps are set server-side; `processingstatus` starts at `RECEIVED`. Re-running over the same message updates the body/labels rather than duplicating.",
+    "callers": "`GmailSyncService.SaveMessageAsync`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "gmailmessageid",
+      "gmailmessages"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_insert_gmailmessage_v001(<arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users.",
+      "May read/store PII; do not return raw mail/body data."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_insert_gmailmessage_v001(17 args)`)"
+    ]
+  },
+  {
+    "id": "FUN-034",
+    "schema": "public",
+    "name": "fn_api_insert_gmailattachment_v001",
+    "overload": null,
+    "display": "fn_api_insert_gmailattachment_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "_sysgmailmessageuuid, _gmailattachmentid, _filename, _mimetype, _filesize, _filepath, _extractedtext.",
+    "purpose": "an `ON CONFLICT (gmailattachmentid) DO UPDATE` that **preserves an existing `extractedtext`** when the incoming value is null/empty - so a re-sync cannot wipe OCR/text already produced.",
+    "reads": "none documented",
+    "writes": "`gmailattachments` (upsert on `gmailattachmentid`).",
+    "returns": "`{ status, message, id }`.",
+    "logic": "an `ON CONFLICT (gmailattachmentid) DO UPDATE` that **preserves an existing `extractedtext`** when the incoming value is null/empty - so a re-sync cannot wipe OCR/text already produced.",
+    "callers": "`GmailSyncService`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "gmailattachmentid",
+      "gmailattachments"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_insert_gmailattachment_v001(<arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users.",
+      "May read/store PII; do not return raw mail/body data."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_insert_gmailattachment_v001(7 args)`)"
+    ]
+  },
+  {
+    "id": "FUN-035",
+    "schema": "public",
+    "name": "fn_api_update_gmailmessage_status_v001",
+    "overload": null,
+    "display": "fn_api_update_gmailmessage_status_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "_messageuuid, _status",
+    "purpose": "status transition only (e.g.",
+    "reads": "none documented",
+    "writes": "`gmailmessages.processingstatus`.",
+    "returns": "`{ status, message }`.",
+    "logic": "status transition only (e.g. `PROCESSED`, `REVIEW_REQUIRED`); no other column touched.",
+    "callers": "`GmailSyncService`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_update_gmailmessage_status_v001(<arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users.",
+      "May read/store PII; do not return raw mail/body data."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_update_gmailmessage_status_v001(_messageuuid, _status)`)"
+    ]
+  },
+  {
+    "id": "FUN-036",
+    "schema": "public",
+    "name": "fn_api_save_emailextraction_v001",
+    "overload": null,
+    "display": "fn_api_save_emailextraction_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "message uuid, category, relevance + rejection reason, title/content/source, company/role/package details, job type/location/joining/deadline/interview/round/venue, event fields (name/topic/speaker/dates/registration/prize/team/organiser), eligibility, hiring flow, students JSON, total students, links, additional info, processing status, validation message.",
+    "purpose": "one row per message carrying the **whole** LLM extraction as typed columns; `_students` is stored as JSON text.",
+    "reads": "none documented",
+    "writes": "`emailextractions` (upsert on `sysgmailmessageuuid`).",
+    "returns": "`{ status, message, id }`.",
+    "logic": "one row per message carrying the **whole** LLM extraction as typed columns; `_students` is stored as JSON text. Re-extraction replaces the row.",
+    "callers": "`GmailSyncService`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "emailextractions",
+      "sysgmailmessageuuid"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_save_emailextraction_v001(<arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users.",
+      "May read/store PII; do not return raw mail/body data."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_save_emailextraction_v001(36 args)`)"
+    ]
+  },
+  {
+    "id": "FUN-037",
+    "schema": "public",
+    "name": "fn_api_insert_studentplacement_v001",
+    "overload": null,
+    "display": "fn_api_insert_studentplacement_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "14 args",
+    "purpose": "plain insert of one parsed placement (message id, student, company, package, job uuid, notes).",
+    "reads": "none documented",
+    "writes": "`studentplacements` (legacy camelCase table).",
+    "returns": "not documented (legacy insert)",
+    "logic": "plain insert of one parsed placement (message id, student, company, package, job uuid, notes). **No production caller remains**; the table is empty.",
+    "callers": "none found.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "studentplacements"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_insert_studentplacement_v001(<arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users.",
+      "May read/store PII; do not return raw mail/body data."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_insert_studentplacement_v001(14 args)`)"
+    ]
+  },
+  {
+    "id": "FUN-038",
+    "schema": "public",
+    "name": "fn_api_post_job_v001",
+    "overload": null,
+    "display": "fn_api_post_job_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "_sysjobuuid, _supersetjobidentifier, _company, _jobprofile, _placementcategory, _placementcategorycode, _content, _createdat, _deadline, _location, _package numeric, _packageinfo, _jobdescription, _placementtype.",
+    "purpose": "the Superset catalogue upsert.",
+    "reads": "none documented",
+    "writes": "`jobs` (upsert on `supersetjobidentifier`).",
+    "returns": "`{ id }`.",
+    "logic": "the Superset catalogue upsert. `id` is the Superset UUID; the natural key is `supersetjobidentifier`. Re-syncing a posting updates its text/deadline/package in place instead of duplicating it. Dates are parsed from text with fallbacks.",
+    "callers": "`SuperSetSyncService` (jobs sync).",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "jobs",
+      "supersetjobidentifier"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_post_job_v001(<arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_post_job_v001(14 args)`)"
+    ]
+  },
+  {
+    "id": "FUN-039",
+    "schema": "public",
+    "name": "fn_api_post_notice_v001",
+    "overload": null,
+    "display": "fn_api_post_notice_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "_sysidentifier, _title, _content, _author, _createdat, _updatedat, _postedby.",
+    "purpose": "notice upsert; `status` is forced to `Active` on write.",
+    "reads": "none documented",
+    "writes": "`notices` (upsert on `supersetidentifier`).",
+    "returns": "`{ id, status }`.",
+    "logic": "notice upsert; `status` is forced to `Active` on write.",
+    "callers": "`SuperSetSyncService` (notices sync).",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "notices",
+      "supersetidentifier"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_post_notice_v001(<arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_post_notice_v001(7 args)`)"
+    ]
+  },
+  {
+    "id": "FUN-040",
+    "schema": "public",
+    "name": "fn_api_post_jobdocument_v001",
+    "overload": null,
+    "display": "fn_api_post_jobdocument_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "6 args",
+    "purpose": "stores name/path/content type/size for a remote document; the binary is downloaded separately to the documents volume.",
+    "reads": "none documented",
+    "writes": "`jobdocuments` (upsert on `documentidentifier`).",
+    "returns": "not documented",
+    "logic": "stores name/path/content type/size for a remote document; the binary is downloaded separately to the documents volume.",
+    "callers": "`SuperSetSyncService`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "documentidentifier",
+      "jobdocuments"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_post_jobdocument_v001(<arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_post_jobdocument_v001(6 args)`)"
+    ]
+  },
+  {
+    "id": "FUN-041",
+    "schema": "public",
+    "name": "fn_api_post_jobeligibility_v001",
+    "overload": null,
+    "display": "fn_api_post_jobeligibility_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "_sysjobuuid, _level, _criteria text",
+    "purpose": "stores one eligibility mark per (job, level); `_criteria` arrives as text and is cast to numeric.",
+    "reads": "none documented",
+    "writes": "`jobeligibilities`.",
+    "returns": "not documented",
+    "logic": "stores one eligibility mark per (job, level); `_criteria` arrives as text and is cast to numeric. Updates an existing row for the same job/level rather than duplicating.",
+    "callers": "`SuperSetSyncService`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "jobeligibilities"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_post_jobeligibility_v001(<arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users.",
+      "Criteria is cast from text to numeric; a non-numeric value can fail/abort the sync."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_post_jobeligibility_v001(_sysjobuuid, _level, _criteria text)`)"
+    ]
+  },
+  {
+    "id": "FUN-042",
+    "schema": "public",
+    "name": "fn_api_post_jobeligibilitycourse_v001",
+    "overload": null,
+    "display": "fn_api_post_jobeligibilitycourse_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "_sysjobuuid, _coursename",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "`jobeligibilitycourses`. Per (job, course) upsert.",
+    "returns": "not documented",
+    "logic": "not documented",
+    "callers": "`SuperSetSyncService`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "jobeligibilitycourses"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_post_jobeligibilitycourse_v001(<arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_post_jobeligibilitycourse_v001(_sysjobuuid, _coursename)`)"
+    ]
+  },
+  {
+    "id": "FUN-043",
+    "schema": "public",
+    "name": "fn_api_post_jobgender_v001",
+    "overload": null,
+    "display": "fn_api_post_jobgender_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "_sysjobuuid, _gender",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "`jobgenders`. Per (job, gender) upsert.",
+    "returns": "not documented",
+    "logic": "not documented",
+    "callers": "`SuperSetSyncService`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "jobgenders"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_post_jobgender_v001(<arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_post_jobgender_v001(_sysjobuuid, _gender)`)"
+    ]
+  },
+  {
+    "id": "FUN-044",
+    "schema": "public",
+    "name": "fn_api_post_jobhiringflow_v001",
+    "overload": null,
+    "display": "fn_api_post_jobhiringflow_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "_sysjobuuid, _sequence, _stagename",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "`jobhiringflows`. Per (job, sequence) upsert; preserves stage order.",
+    "returns": "not documented",
+    "logic": "not documented",
+    "callers": "`SuperSetSyncService`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "jobhiringflows"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_post_jobhiringflow_v001(<arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_post_jobhiringflow_v001(_sysjobuuid, _sequence, _stagename)`)"
+    ]
+  },
+  {
+    "id": "FUN-045",
+    "schema": "public",
+    "name": "fn_api_post_jobskill_v001",
+    "overload": null,
+    "display": "fn_api_post_jobskill_v001",
+    "group": "Ingestion write functions",
+    "identity_args": "_sysjobuuid, _skillname",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "`jobskills`. Per (job, skill) upsert. Table is empty because Superset currently supplies no skills.",
+    "returns": "not documented",
+    "logic": "not documented",
+    "callers": "`SuperSetSyncService`. ---",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "jobskills"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How does a mail get stored?",
+      "What does this ingest?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_post_jobskill_v001(<arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_post_jobskill_v001(_sysjobuuid, _skillname)`)"
+    ]
+  },
+  {
+    "id": "FUN-046",
+    "schema": "public",
+    "name": "fn_api_sync_offer_students_v1",
+    "overload": null,
+    "display": "fn_api_sync_offer_students_v1",
+    "group": "Derivation and synchronisation",
+    "identity_args": "",
+    "purpose": "the original projector: for each (company, student) it selects the **earliest** offer (`ORDER BY offers.created_at`) as the winner and inserts one mapping; `ON CONFLICT DO NOTHING` makes it **insert-only** - it never removes or re-attributes an existing row.",
+    "reads": "`offer_students`, `offers`, `companies`, `job_placed_students`.",
+    "writes": "`job_placed_students`.",
+    "returns": "`{ status, message, jobsTotal, jobsMatched, jobsWithoutPlacements, studentsConsidered, studentsMapped, mappingsInserted, duplicatesSkipped, companiesMatched, companiesSkipped, totalMappings, lastRunAt }`.",
+    "logic": "the original projector: for each (company, student) it selects the **earliest** offer (`ORDER BY offers.created_at`) as the winner and inserts one mapping; `ON CONFLICT DO NOTHING` makes it **insert-only** - it never removes or re-attributes an existing row. Consequently a rebuild cannot correct a stale mapping.",
+    "callers": "`scripts/phase1_regression.py` (regression); superseded by v2 in production.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "companies",
+      "job_placed_students",
+      "offer_students",
+      "offers"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How are placements rebuilt?",
+      "What changed in the sync?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_sync_offer_students_v1",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_sync_offer_students_v1()`)"
+    ]
+  },
+  {
+    "id": "FUN-047",
+    "schema": "public",
+    "name": "fn_api_sync_offer_students_v2",
+    "overload": null,
+    "display": "fn_api_sync_offer_students_v2",
+    "group": "Derivation and synchronisation",
+    "identity_args": "",
+    "purpose": "the authoritative projector.",
+    "reads": "`offer_students`, `offers`, `jobs`, `companies`, `job_placed_students`.",
+    "writes": "`job_placed_students` (insert **and** delete).",
+    "returns": "`{ status, message, syncVersion, jobsTotal, jobsMatched, jobsWithoutPlacements, studentsConsidered, studentsMapped, mappingsInserted, mappingsRemoved, duplicatesSkipped, candidatesScored, companiesMatched, companiesSkipped, totalMappings, lastRunAt }`.",
+    "logic": "the authoritative projector. For every (company, student) it scores candidate job rows (role/profile similarity via `fn_role_job_score_v1`, company normalisation) and keeps **exactly one** mapping - the best-scoring job. It inserts missing mappings, updates changed ones, and **deletes mappings that no longer score**, which is why the table can shrink. Company matching is normalised, not string-equal. Runs every 10 minutes in the matching worker.",
+    "callers": "`MatchingWorkerHost` (interval `Workers:MatchingIntervalMinutes`, default 10); `AdminScriptRunner` (`offer_sync`); `GET /api/admin/jobs/sync-offer-students`.",
+    "safety": "DESTRUCTIVE",
+    "admin_only": true,
+    "tables": [
+      "companies",
+      "job_placed_students",
+      "jobs",
+      "offer_students",
+      "offers"
+    ],
+    "dependencies": [
+      "fn_role_job_score_v1"
+    ],
+    "questions": [
+      "How are placements rebuilt?",
+      "What changed in the sync?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_sync_offer_students_v2",
+    "caveats": [
+      "Destructive: requires explicit human approval and a backup; never call from an anonymous chatbot.",
+      "Admin-only surface; do not expose to public users.",
+      "Deletes as well as inserts; mappings can shrink. Counts are as-of the last run."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_sync_offer_students_v2()`)"
+    ]
+  },
+  {
+    "id": "FUN-048",
+    "schema": "public",
+    "name": "fn_api_offer_sync_changes_v1",
+    "overload": null,
+    "display": "fn_api_offer_sync_changes_v1",
+    "group": "Derivation and synchronisation",
+    "identity_args": "_since timestamptz",
+    "purpose": "reports what the sync changed during a run, so the admin UI can show a delta rather than re-reading the whole table.",
+    "reads": "`job_placed_students` (diff against a snapshot taken at run start).",
+    "writes": "none documented",
+    "returns": "`{ mappingsInserted, studentsAdded, companiesTouched, changes[] }`.",
+    "logic": "reports what the sync changed during a run, so the admin UI can show a delta rather than re-reading the whole table.",
+    "callers": "`AdminScriptRunner` (post-run summary).",
+    "safety": "READ_ONLY",
+    "admin_only": false,
+    "tables": [
+      "job_placed_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How are placements rebuilt?",
+      "What changed in the sync?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_offer_sync_changes_v1(<arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_offer_sync_changes_v1(_since timestamptz)`)"
+    ]
+  },
+  {
+    "id": "FUN-049",
+    "schema": "public",
+    "name": "fn_refresh_student_branch_campus_v1",
+    "overload": null,
+    "display": "fn_refresh_student_branch_campus_v1",
+    "group": "Derivation and synchronisation",
+    "identity_args": "",
+    "purpose": "rebuilds the roll→branch/campus/batch lookup from every roll observed in the pipeline plus the deterministic roll mapper; records `batch_year` and `updated_at`.",
+    "reads": "`job_placed_students`, `offer_students`, `shortlist_students`.",
+    "writes": "`student_branch_campus` (upsert on `roll_no`).",
+    "returns": "`{ status, message, rowsChanged, rowsTotal, lastRunAt }`.",
+    "logic": "rebuilds the roll→branch/campus/batch lookup from every roll observed in the pipeline plus the deterministic roll mapper; records `batch_year` and `updated_at`. Idempotent and safe to re-run.",
+    "callers": "`AdminScriptRunner` / maintenance tooling; no HTTP route of its own. ---",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "job_placed_students",
+      "offer_students",
+      "roll_no",
+      "shortlist_students",
+      "student_branch_campus"
+    ],
+    "dependencies": [],
+    "questions": [
+      "How are placements rebuilt?",
+      "What changed in the sync?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_refresh_student_branch_campus_v1",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_refresh_student_branch_campus_v1()`)"
+    ]
+  },
+  {
+    "id": "FUN-050",
+    "schema": "public",
+    "name": "fn_api_delete_all_gmail_v001",
+    "overload": null,
+    "display": "fn_api_delete_all_gmail_v001",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "",
+    "purpose": "destructive mailbox reset.",
+    "reads": "none documented",
+    "writes": "deletes all rows from `emailextractions`, `gmailattachments`, `gmailmessages`.",
+    "returns": "`{ status, message, messagesBefore, attachmentsBefore, extractionsBefore, messagesDeleted, attachmentsDeleted, extractionsDeleted, durationMs }`.",
+    "logic": "destructive mailbox reset. It deliberately does **not** touch `emails`, `offers` or `job_placed_students`, so placement data survives a mailbox wipe.",
+    "callers": "`DELETE /api/admin/gmail` (via `AdminDeleteScripts`).",
+    "safety": "DESTRUCTIVE",
+    "admin_only": true,
+    "tables": [
+      "emailextractions",
+      "gmailattachments",
+      "gmailmessages"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_delete_all_gmail_v001",
+    "caveats": [
+      "Destructive: requires explicit human approval and a backup; never call from an anonymous chatbot.",
+      "Admin-only surface; do not expose to public users.",
+      "May read/store PII; do not return raw mail/body data."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_delete_all_gmail_v001()`)"
+    ]
+  },
+  {
+    "id": "FUN-051",
+    "schema": "public",
+    "name": "fn_api_delete_all_jobs_v001",
+    "overload": null,
+    "display": "fn_api_delete_all_jobs_v001",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "",
+    "purpose": "returns the on-disk paths so the API can delete the files after the transaction; `job_placed_students` rows disappear via the cascading FK.",
+    "reads": "none documented",
+    "writes": "deletes `jobdocuments` (collecting `documentpath` first), `jobeligibilities`, `jobeligibilitycourses`, `jobgenders`, `jobhiringflows`, `jobskills`, then `jobs`.",
+    "returns": "`{ jobsDeleted, documentRowsDeleted, documentPaths[] }`.",
+    "logic": "returns the on-disk paths so the API can delete the files after the transaction; `job_placed_students` rows disappear via the cascading FK.",
+    "callers": "`DELETE /api/admin/jobs` (via `JobCleanupService`).",
+    "safety": "DESTRUCTIVE",
+    "admin_only": true,
+    "tables": [
+      "documentpath",
+      "jobdocuments",
+      "jobeligibilities",
+      "jobeligibilitycourses",
+      "jobgenders",
+      "jobhiringflows",
+      "jobs",
+      "jobskills"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_delete_all_jobs_v001",
+    "caveats": [
+      "Destructive: requires explicit human approval and a backup; never call from an anonymous chatbot.",
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_delete_all_jobs_v001()`)"
+    ]
+  },
+  {
+    "id": "FUN-052",
+    "schema": "public",
+    "name": "fn_api_delete_all_placed_students_v001",
+    "overload": null,
+    "display": "fn_api_delete_all_placed_students_v001",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "",
+    "purpose": "clears the dashboard mapping only; source offers/extractions remain.",
+    "reads": "none documented",
+    "writes": "deletes all `job_placed_students`.",
+    "returns": "`{ status, message, mappingsBefore, mappingsDeleted, studentsCleared, companiesCleared, durationMs }`.",
+    "logic": "clears the dashboard mapping only; source offers/extractions remain. The next v2 sync repopulates it.",
+    "callers": "`DELETE /api/admin/jobs/placed-students`.",
+    "safety": "DESTRUCTIVE",
+    "admin_only": true,
+    "tables": [
+      "job_placed_students"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "-- exact invocation not documented for fn_api_delete_all_placed_students_v001",
+    "caveats": [
+      "Destructive: requires explicit human approval and a backup; never call from an anonymous chatbot.",
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_delete_all_placed_students_v001()`)"
+    ]
+  },
+  {
+    "id": "FUN-053",
+    "schema": "public",
+    "name": "fn_api_script_run_begin_v1",
+    "overload": "3args",
+    "display": "fn_api_script_run_begin_v1__3args",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_script, _username, _message",
+    "purpose": "Opens an audit row in admin_script_runs with status 'running' and returns the run id used by later calls.",
+    "reads": "none documented",
+    "writes": "`admin_script_runs` (insert, status `running`).",
+    "returns": "`{ status, message, id }` (the run id used by later calls).",
+    "logic": "Opens an audit row in admin_script_runs with status 'running' and returns the run id used by later calls. Legacy 3-argument signature.",
+    "callers": "`AdminScriptRunLog.Begin`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "admin_script_runs",
+      "running"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_script_run_begin_v1(<arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_script_run_begin_v1(_script, _username, _message)`)"
+    ]
+  },
+  {
+    "id": "FUN-054",
+    "schema": "public",
+    "name": "fn_api_script_run_begin_v1",
+    "overload": "4args",
+    "display": "fn_api_script_run_begin_v1__4args",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_script, _username, _message, _run_trigger",
+    "purpose": "Opens an audit row in admin_script_runs with status 'running' and records the trigger (manual vs automatic).",
+    "reads": "none documented",
+    "writes": "`admin_script_runs` (insert, status `running`).",
+    "returns": "`{ status, message, id }` (the run id used by later calls).",
+    "logic": "Opens an audit row in admin_script_runs with status 'running' and records the trigger (manual vs automatic). Newer 4-argument overload.",
+    "callers": "`AdminScriptRunLog.Begin`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "admin_script_runs",
+      "running"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_script_run_begin_v1(<arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_script_run_begin_v1(_script, _username, _message)`)"
+    ]
+  },
+  {
+    "id": "FUN-055",
+    "schema": "public",
+    "name": "fn_api_script_run_finish_v1",
+    "overload": null,
+    "display": "fn_api_script_run_finish_v1",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_id, _status, _message, _counters, _output, _error, _durationms",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "`admin_script_runs` (status, counters JSON, output, error, duration, finished timestamp).",
+    "returns": "`{ status, message }`.",
+    "logic": "not documented",
+    "callers": "`AdminScriptRunLog.Finish`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "admin_script_runs"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_script_run_finish_v1(<arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_script_run_finish_v1(_id, _status, _message, _counters, _output, _error, _durationms)`)"
+    ]
+  },
+  {
+    "id": "FUN-056",
+    "schema": "public",
+    "name": "fn_api_script_run_log_v1",
+    "overload": null,
+    "display": "fn_api_script_run_log_v1",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_script, _status, _username, _message, _counters, _output, _durationms",
+    "purpose": "convenience for short scripts that only need a result record.",
+    "reads": "none documented",
+    "writes": "`admin_script_runs` as a **single completed row** (no separate begin/finish).",
+    "returns": "not documented",
+    "logic": "convenience for short scripts that only need a result record.",
+    "callers": "`AdminScriptRunLog.Log`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "admin_script_runs"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_script_run_log_v1(<arg>, <arg>, <arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_script_run_log_v1(_script, _status, _username, _message, _counters, _output, _durationms)`)"
+    ]
+  },
+  {
+    "id": "FUN-057",
+    "schema": "public",
+    "name": "fn_api_worker_heartbeat_v1",
+    "overload": null,
+    "display": "fn_api_worker_heartbeat_v1",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_worker, _metrics",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "`admin_workers.metrics`, `last_heartbeat_at`, `updated_at`.",
+    "returns": "`{ status, worker }`. Creates the row if the worker is new.",
+    "logic": "not documented",
+    "callers": "`WorkerStore.HeartbeatAsync` (every `Workers:HeartbeatSeconds`, 15 s).",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "last_heartbeat_at",
+      "updated_at"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_worker_heartbeat_v1(<arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users.",
+      "Source logic names last_heartbeat_at, but the schema column is heartbeat_at; use the schema name."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_worker_heartbeat_v1(_worker, _metrics)`)"
+    ]
+  },
+  {
+    "id": "FUN-058",
+    "schema": "public",
+    "name": "fn_api_worker_success_v1",
+    "overload": null,
+    "display": "fn_api_worker_success_v1",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_worker, _metrics",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "`admin_workers`: `state='RUNNING'`, clears `last_error`, sets metrics + `last_success_at`.",
+    "returns": "not documented",
+    "logic": "not documented",
+    "callers": "`WorkerStore.SuccessAsync` after a successful cycle.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "admin_workers",
+      "last_error",
+      "last_success_at"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_worker_success_v1(<arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_worker_success_v1(_worker, _metrics)`)"
+    ]
+  },
+  {
+    "id": "FUN-059",
+    "schema": "public",
+    "name": "fn_api_worker_set_state_v1",
+    "overload": null,
+    "display": "fn_api_worker_set_state_v1",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_worker, _state, _error, _restart, _host_id",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "`admin_workers`: state (validated against the 7 allowed values), error text, host id, `state_since`; increments `restart_count` when `_restart` is true.",
+    "returns": "`{ status, worker, previous, state }`.",
+    "logic": "not documented",
+    "callers": "`WorkerStore.SetStateAsync` (supervisor).",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "_restart",
+      "admin_workers",
+      "restart_count",
+      "state_since"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_worker_set_state_v1(<arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_worker_set_state_v1(_worker, _state, _error, _restart, _host_id)`)"
+    ]
+  },
+  {
+    "id": "FUN-060",
+    "schema": "public",
+    "name": "fn_api_worker_set_desired_v1",
+    "overload": null,
+    "display": "fn_api_worker_set_desired_v1",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_worker, _desired",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "`admin_workers.desired_state` (`running` | `stopped`, CHECK-enforced).",
+    "returns": "`{ status, changed, worker, desired }`.",
+    "logic": "not documented",
+    "callers": "`POST /api/admin/workers/{worker}/start|stop|automatic`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "running",
+      "stopped"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_worker_set_desired_v1(<arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_worker_set_desired_v1(_worker, _desired)`)"
+    ]
+  },
+  {
+    "id": "FUN-061",
+    "schema": "public",
+    "name": "fn_api_worker_log_v1",
+    "overload": null,
+    "display": "fn_api_worker_log_v1",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_worker, _run_id, _severity, _event, _message, _ts",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "`admin_worker_logs` (severity CHECK: DEBUG/INFO/WARN/ERROR).",
+    "returns": "not documented",
+    "logic": "not documented",
+    "callers": "`WorkerStore.LogAsync`.",
+    "safety": "WRITE",
+    "admin_only": true,
+    "tables": [
+      "admin_worker_logs"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_worker_log_v1(<arg>, <arg>, <arg>, <arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_worker_log_v1(_worker, _run_id, _severity, _event, _message, _ts)`)"
+    ]
+  },
+  {
+    "id": "FUN-062",
+    "schema": "public",
+    "name": "fn_api_worker_logs_since_v1",
+    "overload": null,
+    "display": "fn_api_worker_logs_since_v1",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_worker, _after_id, _limit",
+    "purpose": "powers the SSE stream's catch-up; never offsets, so log growth cannot cause duplicates/skips.",
+    "reads": "`admin_worker_logs`.",
+    "writes": "none documented",
+    "returns": "`{ Items[], Count, Cursor }` - keyset pagination by `id > _after_id`.",
+    "logic": "powers the SSE stream's catch-up; never offsets, so log growth cannot cause duplicates/skips.",
+    "callers": "`AdminWorkersController` (stream + `/{worker}/logs`).",
+    "safety": "READ_ONLY",
+    "admin_only": true,
+    "tables": [
+      "admin_worker_logs"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_worker_logs_since_v1(<arg>, <arg>, <arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_worker_logs_since_v1(_worker, _after_id, _limit)`)"
+    ]
+  },
+  {
+    "id": "FUN-063",
+    "schema": "public",
+    "name": "fn_api_worker_log_prune_v1",
+    "overload": null,
+    "display": "fn_api_worker_log_prune_v1",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_worker, _keep",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "none documented",
+    "writes": "deletes all but the newest `_keep` rows for one worker.",
+    "returns": "not documented",
+    "logic": "not documented",
+    "callers": "no scheduled caller in the deployed code (invoked manually/operationally).",
+    "safety": "DESTRUCTIVE",
+    "admin_only": true,
+    "tables": [
+      "_keep"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_worker_log_prune_v1(<arg>, <arg>);",
+    "caveats": [
+      "Destructive: requires explicit human approval and a backup; never call from an anonymous chatbot.",
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_worker_log_prune_v1(_worker, _keep)`)"
+    ]
+  },
+  {
+    "id": "FUN-064",
+    "schema": "public",
+    "name": "fn_api_workers_v1",
+    "overload": null,
+    "display": "fn_api_workers_v1",
+    "group": "Admin, delete and worker functions",
+    "identity_args": "_worker text",
+    "purpose": "Definition documented; purpose not separately described.",
+    "reads": "`admin_workers`.",
+    "writes": "none documented",
+    "returns": "`{ Items[] }` (all workers, or one when `_worker` is supplied) with state, desired state, metrics, counters and timestamps.",
+    "logic": "not documented",
+    "callers": "`GET /api/admin/workers`. ---",
+    "safety": "READ_ONLY",
+    "admin_only": true,
+    "tables": [
+      "admin_workers"
+    ],
+    "dependencies": [],
+    "questions": [
+      "What is the admin/worker state?",
+      "Is this operation destructive?"
+    ],
+    "invocation": "SELECT * FROM public.fn_api_workers_v1(<arg>);",
+    "caveats": [
+      "Admin-only surface; do not expose to public users."
+    ],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_api_workers_v1(_worker text)`)"
+    ]
+  },
+  {
+    "id": "FUN-065",
+    "schema": "public",
+    "name": "fn_branch_from_roll_v1",
+    "overload": null,
+    "display": "fn_branch_from_roll_v1",
+    "group": "Pure helpers (IMMUTABLE unless noted)",
+    "identity_args": "_roll text",
+    "purpose": "deterministic roll→branch mapper.",
+    "reads": "none documented",
+    "writes": "none documented",
+    "returns": "not documented",
+    "logic": "deterministic roll→branch mapper. Handles the MTech `24…` prefix, the 10-digit JUIT `99…` form, and a hardcoded table of 20 numeric roll ranges for B.Tech branches. Returns `NULL` for non-numeric or unmapped rolls. Immutable, so it can be indexed/used in queries freely.",
+    "callers": "`fn_api_select_branch_stats_v1`, `fn_refresh_student_branch_campus_v1`, regression scripts.",
+    "safety": "PURE",
+    "admin_only": false,
+    "tables": [],
+    "dependencies": [],
+    "questions": [
+      "How is this value normalised?",
+      "What does this helper return?"
+    ],
+    "invocation": "SELECT * FROM public.fn_branch_from_roll_v1(<arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_branch_from_roll_v1(_roll text)`)"
+    ]
+  },
+  {
+    "id": "FUN-066",
+    "schema": "public",
+    "name": "fn_batch_year_from_roll_v1",
+    "overload": null,
+    "display": "fn_batch_year_from_roll_v1",
+    "group": "Pure helpers (IMMUTABLE unless noted)",
+    "identity_args": "_roll text",
+    "purpose": "strips non-digits; rejects alphabetic rolls; MTech `24…` wins over the JUIT 9-digit rule; `99…` prefix is stripped only when a real roll remains; year = `2000 + first two digits`, accepted only in **2015-2035**; otherwise `NULL`.",
+    "reads": "none documented",
+    "writes": "none documented",
+    "returns": "not documented",
+    "logic": "strips non-digits; rejects alphabetic rolls; MTech `24…` wins over the JUIT 9-digit rule; `99…` prefix is stripped only when a real roll remains; year = `2000 + first two digits`, accepted only in **2015-2035**; otherwise `NULL`.",
+    "callers": "`fn_refresh_student_branch_campus_v1`, stats.",
+    "safety": "PURE",
+    "admin_only": false,
+    "tables": [],
+    "dependencies": [],
+    "questions": [
+      "How is this value normalised?",
+      "What does this helper return?"
+    ],
+    "invocation": "SELECT * FROM public.fn_batch_year_from_roll_v1(<arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_batch_year_from_roll_v1(_roll text)`)"
+    ]
+  },
+  {
+    "id": "FUN-067",
+    "schema": "public",
+    "name": "fn_campus_from_roll_v1",
+    "overload": null,
+    "display": "fn_campus_from_roll_v1",
+    "group": "Pure helpers (IMMUTABLE unless noted)",
+    "identity_args": "_roll text",
+    "purpose": "maps roll prefixes to JIIT campuses (Sector 62 vs Sector 128); 10-digit `99…` rolls resolve to Sector 128; non-numeric rolls return `NULL`.",
+    "reads": "none documented",
+    "writes": "none documented",
+    "returns": "not documented",
+    "logic": "maps roll prefixes to JIIT campuses (Sector 62 vs Sector 128); 10-digit `99…` rolls resolve to Sector 128; non-numeric rolls return `NULL`.",
+    "callers": "`fn_campus_resolved_v1`, stats.",
+    "safety": "PURE",
+    "admin_only": false,
+    "tables": [],
+    "dependencies": [],
+    "questions": [
+      "How is this value normalised?",
+      "What does this helper return?"
+    ],
+    "invocation": "SELECT * FROM public.fn_campus_from_roll_v1(<arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_campus_from_roll_v1(_roll text)`)"
+    ]
+  },
+  {
+    "id": "FUN-068",
+    "schema": "public",
+    "name": "fn_campus_resolved_v1",
+    "overload": null,
+    "display": "fn_campus_resolved_v1",
+    "group": "Pure helpers (IMMUTABLE unless noted)",
+    "identity_args": "_roll text, _cell text",
+    "purpose": "when the pipeline recorded a campus/“cell” string (e.g.",
+    "reads": "none documented",
+    "writes": "none documented",
+    "returns": "not documented",
+    "logic": "when the pipeline recorded a campus/“cell” string (e.g. a university name in the mail), that evidence wins; otherwise falls back to `fn_campus_from_roll_v1`.",
+    "callers": "branch/campus statistics and regression scripts.",
+    "safety": "PURE",
+    "admin_only": false,
+    "tables": [],
+    "dependencies": [
+      "fn_campus_from_roll_v1"
+    ],
+    "questions": [
+      "How is this value normalised?",
+      "What does this helper return?"
+    ],
+    "invocation": "SELECT * FROM public.fn_campus_resolved_v1(<arg>, <arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_campus_resolved_v1(_roll text, _cell text)`)"
+    ]
+  },
+  {
+    "id": "FUN-069",
+    "schema": "public",
+    "name": "fn_norm_company_v1",
+    "overload": null,
+    "display": "fn_norm_company_v1",
+    "group": "Pure helpers (IMMUTABLE unless noted)",
+    "identity_args": "_name text",
+    "purpose": "canonical company key: lowercases, strips punctuation/legal suffixes (`pvt`, `ltd`, `inc`, `technologies`, …), collapses whitespace.",
+    "reads": "none documented",
+    "writes": "none documented",
+    "returns": "not documented",
+    "logic": "canonical company key: lowercases, strips punctuation/legal suffixes (`pvt`, `ltd`, `inc`, `technologies`, …), collapses whitespace. This is the join key used across `jobs`, `offers`, `offer_students`, `hist.companies.company_key`.",
+    "callers": "`fn_api_select_company_placements_v1`, `fn_api_sync_offer_students_*`, `fn_hist_*`, chatbot, regression scripts.",
+    "safety": "PURE",
+    "admin_only": false,
+    "tables": [],
+    "dependencies": [],
+    "questions": [
+      "How is this value normalised?",
+      "What does this helper return?"
+    ],
+    "invocation": "SELECT * FROM public.fn_norm_company_v1(<arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_norm_company_v1(_name text)`)"
+    ]
+  },
+  {
+    "id": "FUN-070",
+    "schema": "public",
+    "name": "fn_norm_role_v1",
+    "overload": null,
+    "display": "fn_norm_role_v1",
+    "group": "Pure helpers (IMMUTABLE unless noted)",
+    "identity_args": "_role text",
+    "purpose": "canonical role key (lowercase, punctuation/whitespace normalisation, seniority/level noise removal) used to compare extracted roles with posting profiles.",
+    "reads": "none documented",
+    "writes": "none documented",
+    "returns": "not documented",
+    "logic": "canonical role key (lowercase, punctuation/whitespace normalisation, seniority/level noise removal) used to compare extracted roles with posting profiles.",
+    "callers": "`fn_role_job_score_v1`, `fn_api_sync_offer_students_v2`, pipeline SQL.",
+    "safety": "PURE",
+    "admin_only": false,
+    "tables": [],
+    "dependencies": [],
+    "questions": [
+      "How is this value normalised?",
+      "What does this helper return?"
+    ],
+    "invocation": "SELECT * FROM public.fn_norm_role_v1(<arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_norm_role_v1(_role text)`)"
+    ]
+  },
+  {
+    "id": "FUN-071",
+    "schema": "public",
+    "name": "fn_role_job_score_v1",
+    "overload": null,
+    "display": "fn_role_job_score_v1",
+    "group": "Pure helpers (IMMUTABLE unless noted)",
+    "identity_args": "_role text, _profile text",
+    "purpose": "token-overlap score between a normalised offer role and a job profile (unnests both into words, counts matches, weights position).",
+    "reads": "none documented",
+    "writes": "none documented",
+    "returns": "not documented",
+    "logic": "token-overlap score between a normalised offer role and a job profile (unnests both into words, counts matches, weights position). Higher = better match; `0` = unrelated. Used to choose the single job a student's offer is attributed to.",
+    "callers": "`fn_api_sync_offer_students_v2`.",
+    "safety": "PURE",
+    "admin_only": false,
+    "tables": [],
+    "dependencies": [],
+    "questions": [
+      "How is this value normalised?",
+      "What does this helper return?"
+    ],
+    "invocation": "SELECT * FROM public.fn_role_job_score_v1(<arg>, <arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `fn_role_job_score_v1(_role text, _profile text)`)"
+    ]
+  },
+  {
+    "id": "FUN-072",
+    "schema": "public",
+    "name": "t_jsonparam",
+    "overload": null,
+    "display": "t_jsonparam",
+    "group": "Pure helpers (IMMUTABLE unless noted)",
+    "identity_args": "x json",
+    "purpose": "returns the JSON argument as text - a shim that lets ADO.NET pass a JSON payload through a table function boundary without a cast ambiguity.",
+    "reads": "none documented",
+    "writes": "none documented",
+    "returns": "not documented",
+    "logic": "returns the JSON argument as text - a shim that lets ADO.NET pass a JSON payload through a table function boundary without a cast ambiguity.",
+    "callers": "used by functions that accept JSON parameters (e.g. the legacy extraction/stats paths). ---",
+    "safety": "PURE",
+    "admin_only": false,
+    "tables": [],
+    "dependencies": [],
+    "questions": [
+      "How is this value normalised?",
+      "What does this helper return?"
+    ],
+    "invocation": "SELECT * FROM public.t_jsonparam(<arg>);",
+    "caveats": [],
+    "verification_status": "VERIFIED",
+    "behavior_status": "DOCUMENTED",
+    "source_refs": [
+      "docs/system-audit/POSTGRES_FUNCTION_CATALOG.md (section `t_jsonparam(x json)`)"
+    ]
+  }
+]

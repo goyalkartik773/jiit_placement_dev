@@ -9,8 +9,9 @@
 #
 #   $1  full backend image ref   ghcr.io/<owner>/<repo>/jiit-placement-backend:production-<sha>
 #   $2  full frontend image ref  ghcr.io/<owner>/<repo>/jiit-placement-frontend:production-<sha>
-#   $3  git commit SHA being deployed
-#   $4  GitHub repository, owner/name
+#   $3  full chatbot image ref   ghcr.io/<owner>/<repo>/jiit-placement-chatbot:production-<sha>
+#   $4  git commit SHA being deployed
+#   $5  GitHub repository, owner/name
 #
 # Environment (set by the workflow, may both be empty):
 #   GHCR_USER, GHCR_TOKEN   GHCR credentials — only needed for a private package
@@ -49,19 +50,21 @@ trap 'if [ -n "${_JIIT_DEPLOY_SELF:-}" ]; then rm -f "$_JIIT_DEPLOY_SELF"; fi' E
 
 BACKEND_REF="${1:?backend image ref (ghcr.io/...:production-<sha>)}"
 FRONTEND_REF="${2:?frontend image ref}"
-SHA="${3:?commit sha}"
-REPO="${4:?owner/repo}"
+CHATBOT_REF="${3:?chatbot image ref}"
+SHA="${4:?commit sha}"
+REPO="${5:?owner/repo}"
 
 APP_DIR="${APP_DIR:-/home/ubuntu/jiit_placement_alerts}"
 DOMAIN="${DEPLOY_DOMAIN:-jiitplacements.duckdns.org}"
 # The application containers only. `db` is deliberately NOT in this list.
-APP_SERVICES=(backend frontend proxy)
+APP_SERVICES=(backend frontend proxy chatbot)
 
 log() { printf '\n[deploy] %s\n' "$*"; }
 die() { printf '\n[deploy] FAILED: %s\n' "$*" >&2; exit 1; }
 
 BACKEND_REPO="${BACKEND_REF%:production-*}"
 FRONTEND_REPO="${FRONTEND_REF%:production-*}"
+CHATBOT_REPO="${CHATBOT_REF%:production-*}"
 
 command -v docker >/dev/null 2>&1 || die "docker is not on PATH"
 cd "$APP_DIR" || die "application directory not found: $APP_DIR"
@@ -99,6 +102,9 @@ docker pull "$BACKEND_REF" || die "cannot pull $BACKEND_REF
   The production containers were NOT touched."
 log "pull $FRONTEND_REF"
 docker pull "$FRONTEND_REF" || die "cannot pull $FRONTEND_REF"
+log "pull $CHATBOT_REF"
+docker pull "$CHATBOT_REF" || die "cannot pull $CHATBOT_REF
+  The chatbot image is larger than the others; check free disk with df -h /."
 
 # ---- 3. remember what is running now, so we can roll back ----------------
 PREV_SHA="$(cat .deployed-sha 2>/dev/null || true)"
@@ -122,6 +128,7 @@ set_image() {
 }
 set_image BACKEND_IMAGE "$BACKEND_REF"
 set_image FRONTEND_IMAGE "$FRONTEND_REF"
+set_image CHATBOT_IMAGE "$CHATBOT_REF"
 
 # ---- 5. validate the composed configuration BEFORE restarting anything ----
 docker compose config --quiet || die "docker compose config is invalid — nothing was restarted"
@@ -129,6 +136,14 @@ docker compose config --quiet || die "docker compose config is invalid — nothi
 # ---- 6. recreate only the application containers -------------------------
 log "docker compose up -d --no-build ${APP_SERVICES[*]}"
 docker compose up -d --no-build "${APP_SERVICES[@]}"
+
+# ---- 6b. the Caddyfile is a bind mount: restart the proxy BEFORE health -----
+# Caddy routes /api/chat* only after this restart, so the chat health check
+# below must not run against the previous configuration.
+if [ "$Caddyfile_before" != "$Caddyfile_after" ]; then
+  log "Caddyfile changed — restarting the proxy"
+  docker compose restart proxy || die "proxy restart failed"
+fi
 
 # ---- 7. health checks -----------------------------------------------------
 HTTPS_PORT="$(grep -E '^HTTPS_PORT=' .env | head -1 | cut -d= -f2- || true)"
@@ -151,7 +166,7 @@ health() {
 containers_ok() {
   local running s
   running=" $(docker compose ps --status running --services | tr '\n' ' ') "
-  for s in "${APP_SERVICES[@]}" db; do
+  for s in "$@" db; do
     case "$running" in
       *" $s "*) ;;
       *) printf '[deploy]   container not running: %s\n' "$s" >&2; return 1 ;;
@@ -172,28 +187,47 @@ report_failure() {
 }
 
 rollback() {
-  local backend_prev frontend_prev
+  local backend_prev frontend_prev chatbot_prev have_chatbot=0
+  local rollback_services=(backend frontend proxy)
   [ -n "$PREV_SHA" ] || return 0
   [ "$PREV_SHA" != "$SHA" ] || return 0
   backend_prev="${BACKEND_REPO}:production-${PREV_SHA}"
   frontend_prev="${FRONTEND_REPO}:production-${PREV_SHA}"
+  chatbot_prev="${CHATBOT_REPO}:production-${PREV_SHA}"
   log "ROLLING BACK to $PREV_SHA"
   docker image inspect "$backend_prev" >/dev/null 2>&1 || docker pull "$backend_prev" || true
   docker image inspect "$frontend_prev" >/dev/null 2>&1 || docker pull "$frontend_prev" || true
   set_image BACKEND_IMAGE "$backend_prev"
   set_image FRONTEND_IMAGE "$frontend_prev"
+  if docker image inspect "$chatbot_prev" >/dev/null 2>&1 \
+      || docker pull "$chatbot_prev" >/dev/null 2>&1; then
+    have_chatbot=1
+    rollback_services+=(chatbot)
+    set_image CHATBOT_IMAGE "$chatbot_prev"
+  else
+    # First chatbot release: there is no previous chatbot image to return to.
+    # Remove the chat route and stop the service; the rest of the site rolls
+    # back normally. The next deploy resets the working tree.
+    log "no previous chatbot image — removing the chat route and stopping the chatbot"
+    git show "$PREV_SHA:Caddyfile" > Caddyfile 2>/dev/null || true
+    docker compose stop chatbot >/dev/null 2>&1 || true
+    set_image CHATBOT_IMAGE "$CHATBOT_REF"
+  fi
   docker compose config --quiet || true
-  if docker compose up -d --no-build "${APP_SERVICES[@]}"; then
-    if health / 200 && health /api/jobs 200 && containers_ok; then
-      log "rollback to $PREV_SHA succeeded — production is on the previous version"
-    else
-      log "rollback to $PREV_SHA did NOT become healthy — investigate by hand"
-    fi
+  docker compose up -d --no-build "${rollback_services[@]}" || true
+  docker compose restart proxy >/dev/null 2>&1 || true
+  if health / 200 && health /api/jobs 200 \
+      && containers_ok "${rollback_services[@]}"; then
+    log "rollback to $PREV_SHA succeeded — production is on the previous version"
+  else
+    log "rollback to $PREV_SHA did NOT become healthy — investigate by hand"
   fi
   return 0
 }
 
-if ! ( health / 200 && health /api/jobs 200 && containers_ok ); then
+if ! ( health / 200 && health /api/jobs 200 \
+       && health /api/chat/capabilities 200 \
+       && containers_ok "${APP_SERVICES[@]}" ); then
   log "HEALTH CHECKS FAILED for $SHA"
   report_failure
   rollback
@@ -210,14 +244,7 @@ if [ -n "$emails_before" ] && [ -n "$emails_after" ]; then
   [ "$emails_after" -ge "$emails_before" ] || die "emails row count dropped ($emails_before -> $emails_after)"
 fi
 
-# ---- 9. the Caddyfile is a bind mount: restart the proxy when it changed --
-if [ "$Caddyfile_before" != "$Caddyfile_after" ]; then
-  log "Caddyfile changed — restarting the proxy"
-  docker compose restart proxy
-  health / 200 || die "proxy did not come back after a Caddyfile change"
-fi
-
-# ---- 10. housekeeping: reclaim disk space (never fails the deploy) --------
+# ---- 9. housekeeping: reclaim disk space (never fails the deploy) ---------
 # Every deploy pulls two new images and leaves the previous tags behind. On
 # 2026-11-10 they filled the 19 GB root volume to 100% and PostgreSQL stopped
 # accepting connections (57P03), so reclaiming space is part of a deploy now
@@ -235,19 +262,21 @@ if [ "${_disk_pct:-0}" -ge 90 ]; then
   log "WARNING: root filesystem is ${_disk_pct}% full — resize the EBS volume (docs/DEPLOYMENT.md)"
 fi
 
-# ---- 11. record what is live (these files are git-ignored) ----------------
+# ---- 10. record what is live (these files are git-ignored) ----------------
 printf '%s\n' "$SHA" > .deployed-sha
 date -u +%Y-%m-%dT%H:%M:%SZ > .deployed-at
 {
   printf 'commit=%s\n' "$SHA"
   printf 'backend=%s\n' "$BACKEND_REF"
   printf 'frontend=%s\n' "$FRONTEND_REF"
+  printf 'chatbot=%s\n' "$CHATBOT_REF"
 } > .deployed-images
 
 log "LIVE: commit $SHA"
 printf '[deploy]   deployed at   %s\n' "$(cat .deployed-at)"
 printf '[deploy]   backend ref   %s\n' "$BACKEND_REF"
 printf '[deploy]   frontend ref  %s\n' "$FRONTEND_REF"
+printf '[deploy]   chatbot ref   %s\n' "$CHATBOT_REF"
 printf '[deploy]   emails rows   %s (before %s)\n' "${emails_after:-?}" "${emails_before:-?}"
 printf '[deploy]   volumes       %s\n' "$volumes_after"
 docker compose ps

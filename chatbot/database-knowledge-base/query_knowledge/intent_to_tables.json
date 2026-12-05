@@ -1,0 +1,1089 @@
+[
+  {
+    "intent_id": "INT-001",
+    "intent": "Find jobs / hiring companies",
+    "tables": [
+      "public.jobs",
+      "public.opportunities"
+    ],
+    "columns": [
+      "company",
+      "jobprofile",
+      "status",
+      "deadline",
+      "package",
+      "location",
+      "placementcategory"
+    ],
+    "functions": [
+      "fn_api_select_jobs_v1"
+    ],
+    "joins": [],
+    "filters": "company/search; open = status='Active' AND deadline >= now()",
+    "rules": [
+      "R-01",
+      "R-04"
+    ],
+    "result_grain": "paginated job list (Items, TotalCount, Page, PageSize, TotalPages)",
+    "status": "DOCUMENTED",
+    "ambiguity": "'Open' must include the deadline test; status alone is insufficient."
+  },
+  {
+    "intent_id": "INT-002",
+    "intent": "Job details",
+    "tables": [
+      "public.jobs",
+      "public.jobeligibilities",
+      "public.jobeligibilitycourses",
+      "public.jobgenders",
+      "public.jobhiringflows",
+      "public.jobdocuments"
+    ],
+    "columns": [
+      "id",
+      "company",
+      "jobprofile",
+      "package",
+      "packageinfo",
+      "deadline",
+      "location",
+      "jobdescription",
+      "level",
+      "criteria",
+      "coursename",
+      "gender",
+      "stagename"
+    ],
+    "functions": [
+      "fn_api_select_jobdetail_v1"
+    ],
+    "joins": [
+      "JP-05"
+    ],
+    "filters": "job id",
+    "rules": [
+      "R-04",
+      "R-05"
+    ],
+    "result_grain": "single job object + courses/genders/stages/eligibility/documents",
+    "status": "DOCUMENTED",
+    "ambiguity": "package may be numeric LPA or text packageinfo; do not present both as one number."
+  },
+  {
+    "intent_id": "INT-003",
+    "intent": "Jobs by package",
+    "tables": [
+      "public.jobs"
+    ],
+    "columns": [
+      "package",
+      "company",
+      "jobprofile",
+      "packageinfo"
+    ],
+    "functions": [
+      "fn_api_select_jobs_v1"
+    ],
+    "joins": [],
+    "filters": "package >= N; package is numeric LPA; packageinfo-only postings cannot match",
+    "rules": [
+      "R-06"
+    ],
+    "result_grain": "job list",
+    "status": "DOCUMENTED",
+    "ambiguity": "Missing numeric package cannot be treated as zero."
+  },
+  {
+    "intent_id": "INT-004",
+    "intent": "Jobs by location/deadline",
+    "tables": [
+      "public.jobs"
+    ],
+    "columns": [
+      "location",
+      "deadline",
+      "status",
+      "company",
+      "jobprofile"
+    ],
+    "functions": [
+      "fn_api_select_jobs_v1"
+    ],
+    "joins": [],
+    "filters": "location ILIKE; deadline range; status Active",
+    "rules": [
+      "R-01",
+      "R-07"
+    ],
+    "result_grain": "job list",
+    "status": "DOCUMENTED",
+    "ambiguity": "Deadlines are timestamptz; 'this week' needs a timezone/date boundary."
+  },
+  {
+    "intent_id": "INT-005",
+    "intent": "Eligibility check",
+    "tables": [
+      "public.jobeligibilities",
+      "public.jobeligibilitycourses",
+      "public.jobgenders"
+    ],
+    "columns": [
+      "level",
+      "criteria",
+      "coursename",
+      "gender",
+      "sysjobuuid"
+    ],
+    "functions": [
+      "fn_api_select_jobdetail_v1"
+    ],
+    "joins": [
+      "JP-05"
+    ],
+    "filters": "job id + student CGPA/class XII/course/gender",
+    "rules": [
+      "R-08",
+      "R-09",
+      "R-10"
+    ],
+    "result_grain": "per-criterion pass/fail/unknown",
+    "status": "DOCUMENTED",
+    "ambiguity": "Only stored criteria can be evaluated; missing data is UNKNOWN, not pass. No backlog/graduation-year rule."
+  },
+  {
+    "intent_id": "INT-006",
+    "intent": "Compare eligibility across companies",
+    "tables": [
+      "public.jobs",
+      "public.jobeligibilities",
+      "public.jobeligibilitycourses",
+      "public.jobgenders"
+    ],
+    "columns": [
+      "company",
+      "jobprofile",
+      "level",
+      "criteria",
+      "coursename",
+      "gender"
+    ],
+    "functions": [
+      "fn_api_select_jobdetail_v1"
+    ],
+    "joins": [
+      "JP-05"
+    ],
+    "filters": "multiple job ids; normalise company",
+    "rules": [
+      "R-08",
+      "R-09",
+      "R-10"
+    ],
+    "result_grain": "side-by-side criteria",
+    "status": "DOCUMENTED",
+    "ambiguity": "A criterion not recorded must be shown as not recorded, not as passing."
+  },
+  {
+    "intent_id": "INT-007",
+    "intent": "Company placement count",
+    "tables": [
+      "public.job_placed_students",
+      "public.jobs",
+      "public.companies"
+    ],
+    "columns": [
+      "company_name",
+      "job_id",
+      "student_roll_no"
+    ],
+    "functions": [
+      "fn_api_select_company_placements_v1"
+    ],
+    "joins": [
+      "JP-01",
+      "JP-04"
+    ],
+    "filters": "normalised company; optional season",
+    "rules": [
+      "R-02",
+      "R-11"
+    ],
+    "result_grain": "per-company jobcount, activejobs, placedstudents, first/last placement",
+    "status": "DOCUMENTED",
+    "ambiguity": "placedstudents is a mapping count, not necessarily unique heads; state which."
+  },
+  {
+    "intent_id": "INT-008",
+    "intent": "Company roster",
+    "tables": [
+      "public.job_placed_students",
+      "public.student_branch_campus",
+      "public.emails"
+    ],
+    "columns": [
+      "student_roll_no",
+      "student_name",
+      "company_name",
+      "placed_at",
+      "branch",
+      "campus"
+    ],
+    "functions": [
+      "fn_api_select_company_placements_v1",
+      "fn_api_select_placed_students_v1"
+    ],
+    "joins": [
+      "JP-01",
+      "JP-02"
+    ],
+    "filters": "company/job; optional branch",
+    "rules": [
+      "R-02",
+      "R-11"
+    ],
+    "result_grain": "student rows with roll/name/branch/package/date",
+    "status": "DOCUMENTED",
+    "ambiguity": "The public roster is a projection; it can shrink after a re-sync."
+  },
+  {
+    "intent_id": "INT-009",
+    "intent": "Job roster",
+    "tables": [
+      "public.jobs",
+      "public.job_placed_students",
+      "public.student_branch_campus"
+    ],
+    "columns": [
+      "job_id",
+      "student_roll_no",
+      "student_name",
+      "jobprofile",
+      "company"
+    ],
+    "functions": [
+      "fn_api_select_placed_students_v1"
+    ],
+    "joins": [
+      "JP-01",
+      "JP-02"
+    ],
+    "filters": "job id",
+    "rules": [
+      "R-02"
+    ],
+    "result_grain": "job + placedCount + students[]",
+    "status": "DOCUMENTED",
+    "ambiguity": "Count is mappings for this job; a student may appear in multiple jobs."
+  },
+  {
+    "intent_id": "INT-010",
+    "intent": "Student lookup",
+    "tables": [
+      "public.job_placed_students",
+      "public.jobs",
+      "public.offer_students",
+      "public.offers",
+      "public.student_branch_campus"
+    ],
+    "columns": [
+      "student_roll_no",
+      "student_name",
+      "roll_no",
+      "branch",
+      "campus",
+      "company",
+      "role",
+      "ctc_total"
+    ],
+    "functions": [
+      "fn_api_select_student_search_v1"
+    ],
+    "joins": [
+      "JP-01",
+      "JP-03"
+    ],
+    "filters": "roll/name substring",
+    "rules": [
+      "R-02",
+      "R-12"
+    ],
+    "result_grain": "student + offercount + bestpackage + offers[]",
+    "status": "DOCUMENTED",
+    "ambiguity": "There is no student master table; identity is the roll string and denormalised fields."
+  },
+  {
+    "intent_id": "INT-011",
+    "intent": "Unique placed students",
+    "tables": [
+      "public.job_placed_students"
+    ],
+    "columns": [
+      "student_roll_no",
+      "job_id"
+    ],
+    "functions": [
+      "fn_api_select_branch_stats_v1"
+    ],
+    "joins": [
+      "JP-01"
+    ],
+    "filters": "optional branch/company/date",
+    "rules": [
+      "R-02",
+      "R-13"
+    ],
+    "result_grain": "COUNT(DISTINCT student_roll_no)",
+    "status": "DOCUMENTED",
+    "ambiguity": "Do not use COUNT(*) for heads; mappings can double-count a student."
+  },
+  {
+    "intent_id": "INT-012",
+    "intent": "Branch-wise stats",
+    "tables": [
+      "public.job_placed_students",
+      "public.student_branch_campus",
+      "public.offer_students",
+      "public.offers",
+      "public.emails"
+    ],
+    "columns": [
+      "branch",
+      "campus",
+      "batch_year",
+      "student_roll_no",
+      "ctc_total",
+      "bestpackage"
+    ],
+    "functions": [
+      "fn_api_select_branch_stats_v1"
+    ],
+    "joins": [
+      "JP-01",
+      "JP-02"
+    ],
+    "filters": "season/branch; optional company",
+    "rules": [
+      "R-13",
+      "R-14"
+    ],
+    "result_grain": "batch, branches[], totals, distribution, timeline",
+    "status": "DOCUMENTED",
+    "ambiguity": "One best package per head; branch denominators and unresolved rolls affect percentages."
+  },
+  {
+    "intent_id": "INT-013",
+    "intent": "Package distribution",
+    "tables": [
+      "public.offers",
+      "public.job_placed_students",
+      "public.student_branch_campus"
+    ],
+    "columns": [
+      "ctc_total",
+      "package",
+      "bestpackage",
+      "branch"
+    ],
+    "functions": [
+      "fn_api_select_branch_stats_v1"
+    ],
+    "joins": [
+      "JP-02",
+      "JP-03"
+    ],
+    "filters": "season/branch/company",
+    "rules": [
+      "R-06",
+      "R-14"
+    ],
+    "result_grain": "distribution + fines + totals",
+    "status": "DOCUMENTED",
+    "ambiguity": "jobs.package is LPA; offers.ctc_total is rupees; archive has package_lpa/package_rupees. Never mix units."
+  },
+  {
+    "intent_id": "INT-014",
+    "intent": "Placement timeline",
+    "tables": [
+      "public.job_placed_students",
+      "public.emails"
+    ],
+    "columns": [
+      "placed_at",
+      "received_at",
+      "student_roll_no"
+    ],
+    "functions": [
+      "fn_api_select_branch_stats_v1"
+    ],
+    "joins": [
+      "JP-02"
+    ],
+    "filters": "date range",
+    "rules": [
+      "R-15"
+    ],
+    "result_grain": "month/cumulative series",
+    "status": "DOCUMENTED",
+    "ambiguity": "placed_at is mapping time; received_at is mail time; state which date is used."
+  },
+  {
+    "intent_id": "INT-015",
+    "intent": "Latest notices",
+    "tables": [
+      "public.notices"
+    ],
+    "columns": [
+      "title",
+      "content",
+      "author",
+      "posteddatetime",
+      "status"
+    ],
+    "functions": [
+      "fn_api_select_notices_v1"
+    ],
+    "joins": [],
+    "filters": "search; status; date",
+    "rules": [
+      "R-16"
+    ],
+    "result_grain": "paginated notices",
+    "status": "DOCUMENTED",
+    "ambiguity": "Notices are not placements; do not infer outcomes."
+  },
+  {
+    "intent_id": "INT-016",
+    "intent": "Email notices / shortlists",
+    "tables": [
+      "public.emails",
+      "public.funnel_counts",
+      "public.shortlist_students"
+    ],
+    "columns": [
+      "subject",
+      "sender",
+      "received_at",
+      "classification",
+      "is_canonical",
+      "round_name",
+      "count"
+    ],
+    "functions": [
+      "fn_api_select_email_notices_v1"
+    ],
+    "joins": [
+      "JP-07"
+    ],
+    "filters": "search/type; canonical only",
+    "rules": [
+      "R-17",
+      "R-18"
+    ],
+    "result_grain": "paginated items + facets",
+    "status": "DOCUMENTED",
+    "ambiguity": "classification vocabulary and facets are not exhaustively documented; use canonical only."
+  },
+  {
+    "intent_id": "INT-017",
+    "intent": "Email notice detail",
+    "tables": [
+      "public.emails",
+      "public.email_attachments",
+      "public.funnel_counts",
+      "public.shortlist_students"
+    ],
+    "columns": [
+      "id",
+      "subject",
+      "snippet",
+      "sender",
+      "received_at",
+      "round_name",
+      "count",
+      "filename"
+    ],
+    "functions": [
+      "fn_api_select_email_notice_detail_v1"
+    ],
+    "joins": [
+      "JP-06",
+      "JP-07"
+    ],
+    "filters": "email id",
+    "rules": [
+      "R-17",
+      "R-18"
+    ],
+    "result_grain": "email + students[] + rounds[] + attachments[]",
+    "status": "DOCUMENTED",
+    "ambiguity": "Snippet/body may contain PII; prefer metadata/summary."
+  },
+  {
+    "intent_id": "INT-018",
+    "intent": "Shortlist by company",
+    "tables": [
+      "public.shortlist_events",
+      "public.shortlist_students",
+      "public.companies",
+      "public.emails"
+    ],
+    "columns": [
+      "company_id",
+      "stage",
+      "roll_no",
+      "name",
+      "branch",
+      "reporting_at"
+    ],
+    "functions": [
+      "fn_api_select_email_notices_v1"
+    ],
+    "joins": [
+      "JP-06"
+    ],
+    "filters": "normalised company; stage",
+    "rules": [
+      "R-19"
+    ],
+    "result_grain": "event + student list",
+    "status": "DOCUMENTED",
+    "ambiguity": "Shortlist is not selection; absence is not rejection."
+  },
+  {
+    "intent_id": "INT-019",
+    "intent": "Student event trail",
+    "tables": [
+      "public.student_placement_events",
+      "public.companies",
+      "public.emails"
+    ],
+    "columns": [
+      "roll_no",
+      "event_type",
+      "normalized_status",
+      "company_id",
+      "event_date",
+      "name"
+    ],
+    "functions": [],
+    "joins": [
+      "JP-02"
+    ],
+    "filters": "roll/company/event type/date",
+    "rules": [
+      "R-19",
+      "R-20"
+    ],
+    "result_grain": "event rows",
+    "status": "DOCUMENTED",
+    "ambiguity": "event_type/normalized_status vocabularies are not exhaustive; absence of an event is not proof of rejection."
+  },
+  {
+    "intent_id": "INT-020",
+    "intent": "Job documents",
+    "tables": [
+      "public.jobdocuments",
+      "public.jobs"
+    ],
+    "columns": [
+      "sysjobuuid",
+      "documentidentifier",
+      "documentname",
+      "contenttype",
+      "filesize"
+    ],
+    "functions": [
+      "fn_api_select_jobdetail_v1"
+    ],
+    "joins": [
+      "JP-05"
+    ],
+    "filters": "job id",
+    "rules": [
+      "R-21"
+    ],
+    "result_grain": "document metadata + download path",
+    "status": "DOCUMENTED",
+    "ambiguity": "The chatbot can return metadata/link, not binary content; paths are server-local."
+  },
+  {
+    "intent_id": "INT-021",
+    "intent": "Company identity / aliases",
+    "tables": [
+      "public.companies"
+    ],
+    "columns": [
+      "name",
+      "raw_name",
+      "aliases"
+    ],
+    "functions": [
+      "fn_norm_company_v1"
+    ],
+    "joins": [],
+    "filters": "name/alias search",
+    "rules": [
+      "R-03"
+    ],
+    "result_grain": "canonical candidates + raw names",
+    "status": "DOCUMENTED",
+    "ambiguity": "Normalisation is a heuristic and can merge/split names. Raw name uniqueness is not canonical uniqueness."
+  },
+  {
+    "intent_id": "INT-022",
+    "intent": "Company profile",
+    "tables": [
+      "public.companies",
+      "public.jobs",
+      "public.job_placed_students"
+    ],
+    "columns": [
+      "name",
+      "company",
+      "placedstudents",
+      "jobcount",
+      "activejobs",
+      "package"
+    ],
+    "functions": [
+      "fn_api_select_company_placements_v1"
+    ],
+    "joins": [
+      "JP-01",
+      "JP-04"
+    ],
+    "filters": "normalised company",
+    "rules": [
+      "R-03",
+      "R-11"
+    ],
+    "result_grain": "company card + jobs/roles/branches/campuses",
+    "status": "DOCUMENTED",
+    "ambiguity": "Job count may include inactive/duplicate postings; placements are mappings."
+  },
+  {
+    "intent_id": "INT-023",
+    "intent": "Hiring stages",
+    "tables": [
+      "public.jobhiringflows",
+      "public.jobs"
+    ],
+    "columns": [
+      "sysjobuuid",
+      "sequence",
+      "stagename"
+    ],
+    "functions": [
+      "fn_api_select_jobdetail_v1"
+    ],
+    "joins": [
+      "JP-05"
+    ],
+    "filters": "job id",
+    "rules": [
+      "R-22"
+    ],
+    "result_grain": "ordered stages",
+    "status": "DOCUMENTED",
+    "ambiguity": "sequence is text; cast for numeric order. Stages are not per-student progress."
+  },
+  {
+    "intent_id": "INT-024",
+    "intent": "Historical season overview",
+    "tables": [
+      "hist.stats_summary",
+      "hist.placed_students",
+      "hist.seasons"
+    ],
+    "columns": [
+      "season_id",
+      "placed",
+      "pct",
+      "avg_package",
+      "highest_package"
+    ],
+    "functions": [
+      "fn_hist_overview_v1"
+    ],
+    "joins": [
+      "JP-12"
+    ],
+    "filters": "season=202526",
+    "rules": [
+      "R-23",
+      "R-24"
+    ],
+    "result_grain": "headline + branch/timeline",
+    "status": "DOCUMENTED",
+    "ambiguity": "Never mix with live data; season is required."
+  },
+  {
+    "intent_id": "INT-025",
+    "intent": "Historical company roster",
+    "tables": [
+      "hist.companies",
+      "hist.offers",
+      "hist.placed_students"
+    ],
+    "columns": [
+      "company_key",
+      "name",
+      "students_count",
+      "avg_package",
+      "roles",
+      "branches"
+    ],
+    "functions": [
+      "fn_api_hist_company_v1",
+      "fn_api_hist_roster_v1"
+    ],
+    "joins": [
+      "JP-11"
+    ],
+    "filters": "season + company/search",
+    "rules": [
+      "R-23",
+      "R-24"
+    ],
+    "result_grain": "company list or roster",
+    "status": "DOCUMENTED",
+    "ambiguity": "Archive company joins are normalised and not FK-enforced."
+  },
+  {
+    "intent_id": "INT-026",
+    "intent": "Historical student search",
+    "tables": [
+      "hist.placed_students"
+    ],
+    "columns": [
+      "enrollment_number",
+      "student_name",
+      "company",
+      "package_lpa",
+      "branch"
+    ],
+    "functions": [
+      "fn_api_hist_students_v1"
+    ],
+    "joins": [],
+    "filters": "season + roll/name",
+    "rules": [
+      "R-23"
+    ],
+    "result_grain": "student + offers[]",
+    "status": "DOCUMENTED",
+    "ambiguity": "Archive roll may not match live roll; do not join across seasons."
+  },
+  {
+    "intent_id": "INT-027",
+    "intent": "Historical jobs/eligibility",
+    "tables": [
+      "hist.jobs",
+      "hist.job_eligibility",
+      "hist.job_eligibility_courses"
+    ],
+    "columns": [
+      "job_id",
+      "company",
+      "job_profile",
+      "package_rupees",
+      "level",
+      "criteria",
+      "course_name"
+    ],
+    "functions": [
+      "fn_api_hist_jobs_v1",
+      "fn_api_hist_jobdetail_v1"
+    ],
+    "joins": [
+      "JP-10"
+    ],
+    "filters": "season + job/company/search",
+    "rules": [
+      "R-23",
+      "R-24"
+    ],
+    "result_grain": "job feed/detail",
+    "status": "DOCUMENTED",
+    "ambiguity": "documents are empty in the archive; package units differ from live."
+  },
+  {
+    "intent_id": "INT-028",
+    "intent": "Historical branch stats",
+    "tables": [
+      "hist.stats_branches",
+      "hist.stats_summary",
+      "hist.stats_timeline"
+    ],
+    "columns": [
+      "branch",
+      "offers",
+      "placed",
+      "pct",
+      "median",
+      "avg_package",
+      "highest",
+      "strength",
+      "unique_students",
+      "season_id"
+    ],
+    "functions": [
+      "fn_api_hist_branchstats_v1",
+      "fn_hist_branch_stats_v1"
+    ],
+    "joins": [
+      "JP-12"
+    ],
+    "filters": "season=202526; branch",
+    "rules": [
+      "R-23",
+      "R-24"
+    ],
+    "result_grain": "branch cards + totals/timeline",
+    "status": "DOCUMENTED",
+    "ambiguity": "Precomputed snapshot; do not assume current."
+  },
+  {
+    "intent_id": "INT-029",
+    "intent": "Hired without posting",
+    "tables": [
+      "hist.companies",
+      "hist.placed_students",
+      "hist.jobs"
+    ],
+    "columns": [
+      "company_key",
+      "name",
+      "students_count",
+      "avg_package"
+    ],
+    "functions": [
+      "fn_hist_hired_no_posting_v1"
+    ],
+    "joins": [
+      "JP-11"
+    ],
+    "filters": "season=202526",
+    "rules": [
+      "R-23",
+      "R-25"
+    ],
+    "result_grain": "company + studentsplaced/avgpackage/roles",
+    "status": "DOCUMENTED",
+    "ambiguity": "This is an archive-specific analytical gap, not a live-data claim."
+  },
+  {
+    "intent_id": "INT-030",
+    "intent": "Cross-season comparison",
+    "tables": [
+      "public.job_placed_students",
+      "hist.placed_students",
+      "hist.stats_summary"
+    ],
+    "columns": [
+      "student_roll_no",
+      "placed",
+      "avg_package"
+    ],
+    "functions": [
+      "fn_hist_overview_v1",
+      "fn_api_select_branch_stats_v1"
+    ],
+    "joins": [],
+    "filters": "each season separately",
+    "rules": [
+      "R-23",
+      "R-24"
+    ],
+    "result_grain": "two separate result sets + explicit labels",
+    "status": "DOCUMENTED",
+    "ambiguity": "A single SQL union is misleading; ids/rolls are not shared and definitions may differ."
+  },
+  {
+    "intent_id": "INT-031",
+    "intent": "Data freshness / as-of",
+    "tables": [
+      "public.job_placed_students",
+      "public.emails"
+    ],
+    "columns": [
+      "placed_at",
+      "received_at"
+    ],
+    "functions": [],
+    "joins": [],
+    "filters": "date",
+    "rules": [
+      "R-26"
+    ],
+    "result_grain": "MAX(placed_at) from job_placed_students or MAX(received_at) from emails",
+    "status": "DOCUMENTED",
+    "ambiguity": "Docs are a 2026-11-12 snapshot; live counts drift."
+  },
+  {
+    "intent_id": "INT-032",
+    "intent": "Data quality / caveats",
+    "tables": [
+      "public.emails",
+      "public.jobs",
+      "public.job_placed_students"
+    ],
+    "columns": [
+      "is_canonical",
+      "status",
+      "student_roll_no"
+    ],
+    "functions": [],
+    "joins": [],
+    "filters": "n/a",
+    "rules": [
+      "R-17",
+      "R-27"
+    ],
+    "result_grain": "explanation + caveat, not a fabricated fact",
+    "status": "DOCUMENTED",
+    "ambiguity": "The KB can state documented limitations; it cannot diagnose a specific row without data access."
+  },
+  {
+    "intent_id": "INT-033",
+    "intent": "Admin/worker health",
+    "tables": [
+      "public.admin_workers",
+      "public.admin_worker_logs"
+    ],
+    "columns": [
+      "worker",
+      "state",
+      "desired_state",
+      "heartbeat_at",
+      "severity",
+      "message"
+    ],
+    "functions": [
+      "fn_api_workers_v1",
+      "fn_api_worker_logs_since_v1"
+    ],
+    "joins": [],
+    "filters": "worker/severity/after_id",
+    "rules": [
+      "R-28"
+    ],
+    "result_grain": "worker state + log items",
+    "status": "DOCUMENTED",
+    "ambiguity": "Admin-only, not public chatbot scope; heartbeat column naming conflict."
+  },
+  {
+    "intent_id": "INT-034",
+    "intent": "Admin sync trigger",
+    "tables": [
+      "public.job_placed_students",
+      "public.offer_students"
+    ],
+    "columns": [],
+    "functions": [
+      "fn_api_sync_offer_students_v2"
+    ],
+    "joins": [],
+    "filters": "n/a",
+    "rules": [
+      "R-29"
+    ],
+    "result_grain": "sync counters",
+    "status": "DOCUMENTED",
+    "ambiguity": "Write operation; requires admin authorization and never an anonymous chatbot action."
+  },
+  {
+    "intent_id": "INT-035",
+    "intent": "Delete/reset operation",
+    "tables": [
+      "public.jobs",
+      "public.job_placed_students",
+      "public.gmailmessages"
+    ],
+    "columns": [],
+    "functions": [
+      "fn_api_delete_all_jobs_v001",
+      "fn_api_delete_all_placed_students_v001",
+      "fn_api_delete_all_gmail_v001"
+    ],
+    "joins": [],
+    "filters": "n/a",
+    "rules": [
+      "R-30"
+    ],
+    "result_grain": "destructive counters",
+    "status": "DOCUMENTED",
+    "ambiguity": "Destructive admin-only operation; never execute from a chatbot without explicit human approval."
+  },
+  {
+    "intent_id": "INT-036",
+    "intent": "Unsupported: application status",
+    "tables": [],
+    "columns": [],
+    "functions": [],
+    "joins": [],
+    "filters": "n/a",
+    "rules": [
+      "R-31"
+    ],
+    "result_grain": "not answerable",
+    "status": "DOCUMENTED",
+    "ambiguity": "No application table/endpoint exists; only mail-derived outcomes."
+  },
+  {
+    "intent_id": "INT-037",
+    "intent": "Unsupported: skills",
+    "tables": [
+      "public.jobskills"
+    ],
+    "columns": [
+      "skillname"
+    ],
+    "functions": [],
+    "joins": [
+      "JP-05"
+    ],
+    "filters": "n/a",
+    "rules": [
+      "R-32"
+    ],
+    "result_grain": "not answerable (table empty)",
+    "status": "DOCUMENTED",
+    "ambiguity": "jobskills is empty; do not infer skills from the JD."
+  },
+  {
+    "intent_id": "INT-038",
+    "intent": "Unsupported: rejection reason",
+    "tables": [
+      "public.student_placement_events"
+    ],
+    "columns": [
+      "event_type",
+      "normalized_status"
+    ],
+    "functions": [],
+    "joins": [],
+    "filters": "roll",
+    "rules": [
+      "R-19"
+    ],
+    "result_grain": "recorded event only; no reason field",
+    "status": "DOCUMENTED",
+    "ambiguity": "The schema records outcomes, not rejection reasons or feedback."
+  },
+  {
+    "intent_id": "INT-039",
+    "intent": "Unsupported: predictions",
+    "tables": [],
+    "columns": [],
+    "functions": [],
+    "joins": [],
+    "filters": "n/a",
+    "rules": [
+      "R-33"
+    ],
+    "result_grain": "not answerable; no predictive model documented",
+    "status": "DOCUMENTED",
+    "ambiguity": "The KB must not invent probabilities from historical aggregates."
+  }
+]

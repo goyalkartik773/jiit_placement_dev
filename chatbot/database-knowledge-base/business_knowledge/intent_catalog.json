@@ -1,0 +1,1568 @@
+[
+  {
+    "id": "INT-001",
+    "name": "Find jobs / hiring companies",
+    "aliases": [
+      "jobs",
+      "openings",
+      "drives",
+      "hiring",
+      "vacancies",
+      "kaun hiring kar raha"
+    ],
+    "questions": [
+      "Which companies are hiring?",
+      "Show open jobs.",
+      "Any drives for CSE?"
+    ],
+    "tables": [
+      "public.jobs"
+    ],
+    "columns": [
+      "company",
+      "jobprofile",
+      "status",
+      "deadline",
+      "package",
+      "location",
+      "placementcategory"
+    ],
+    "functions": [
+      "fn_api_select_jobs_v1"
+    ],
+    "filters": "company/search; open = status='Active' AND deadline >= now()",
+    "result": "paginated job list (Items, TotalCount, Page, PageSize, TotalPages)",
+    "joins": [],
+    "rules": [
+      "R-01",
+      "R-04"
+    ],
+    "ambiguity": "'Open' must include the deadline test; status alone is insufficient.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT id, company, jobprofile, package, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline NULLS LAST;",
+    "execution": "NOT_EXECUTED",
+    "source": "CHATBOT_KNOWLEDGE_MAP §2; fn_api_select_jobs_v1"
+  },
+  {
+    "id": "INT-002",
+    "name": "Job details",
+    "aliases": [
+      "job detail",
+      "package",
+      "deadline",
+      "location",
+      "JD",
+      "job kya hai"
+    ],
+    "questions": [
+      "What is the package/deadline for this job?",
+      "Show the job description.",
+      "Where is this job located?"
+    ],
+    "tables": [
+      "public.jobs",
+      "public.jobeligibilities",
+      "public.jobeligibilitycourses",
+      "public.jobgenders",
+      "public.jobhiringflows",
+      "public.jobdocuments"
+    ],
+    "columns": [
+      "id",
+      "company",
+      "jobprofile",
+      "package",
+      "packageinfo",
+      "deadline",
+      "location",
+      "jobdescription",
+      "level",
+      "criteria",
+      "coursename",
+      "gender",
+      "stagename"
+    ],
+    "functions": [
+      "fn_api_select_jobdetail_v1"
+    ],
+    "filters": "job id",
+    "result": "single job object + courses/genders/stages/eligibility/documents",
+    "joins": [
+      "JP-05"
+    ],
+    "rules": [
+      "R-04",
+      "R-05"
+    ],
+    "ambiguity": "package may be numeric LPA or text packageinfo; do not present both as one number.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT * FROM public.fn_api_select_jobdetail_v1('<job-id>');",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_jobdetail_v1; CHATBOT_KNOWLEDGE_MAP §2"
+  },
+  {
+    "id": "INT-003",
+    "name": "Jobs by package",
+    "aliases": [
+      "above 10 LPA",
+      "high package",
+      "salary filter",
+      "package kitna"
+    ],
+    "questions": [
+      "Which jobs pay above 10 LPA?",
+      "Highest package job?"
+    ],
+    "tables": [
+      "public.jobs"
+    ],
+    "columns": [
+      "package",
+      "company",
+      "jobprofile",
+      "packageinfo"
+    ],
+    "functions": [
+      "fn_api_select_jobs_v1"
+    ],
+    "filters": "package >= N*100000; package is numeric INR (1 LPA = 100000); packageinfo-only postings cannot match",
+    "result": "job list",
+    "joins": [],
+    "rules": [
+      "R-06"
+    ],
+    "ambiguity": "Missing numeric package cannot be treated as zero.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT company, jobprofile, package / 100000.0 AS package_lpa FROM public.jobs WHERE package >= 1000000 ORDER BY package DESC;",
+    "execution": "NOT_EXECUTED",
+    "source": "CHATBOT_KNOWLEDGE_MAP §2"
+  },
+  {
+    "id": "INT-004",
+    "name": "Jobs by location/deadline",
+    "aliases": [
+      "jobs in Noida",
+      "closing this week",
+      "last date"
+    ],
+    "questions": [
+      "Jobs in Noida?",
+      "Which jobs close this week?"
+    ],
+    "tables": [
+      "public.jobs"
+    ],
+    "columns": [
+      "location",
+      "deadline",
+      "status",
+      "company",
+      "jobprofile"
+    ],
+    "functions": [
+      "fn_api_select_jobs_v1"
+    ],
+    "filters": "location ILIKE; deadline range; status Active",
+    "result": "job list",
+    "joins": [],
+    "rules": [
+      "R-01",
+      "R-07"
+    ],
+    "ambiguity": "Deadlines are timestamptz; 'this week' needs a timezone/date boundary.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT company, jobprofile, deadline, location FROM public.jobs WHERE status = 'Active' AND deadline >= now() ORDER BY deadline;",
+    "execution": "NOT_EXECUTED",
+    "source": "public.jobs columns; chatbot contract"
+  },
+  {
+    "id": "INT-005",
+    "name": "Eligibility check",
+    "aliases": [
+      "eligible",
+      "CGPA",
+      "cutoff",
+      "am I eligible",
+      "eligible hoon kya"
+    ],
+    "questions": [
+      "Am I eligible for Amazon with 7 CGPA?",
+      "What is the class XII cutoff?"
+    ],
+    "tables": [
+      "public.jobeligibilities",
+      "public.jobeligibilitycourses",
+      "public.jobgenders"
+    ],
+    "columns": [
+      "level",
+      "criteria",
+      "coursename",
+      "gender",
+      "sysjobuuid"
+    ],
+    "functions": [
+      "fn_api_select_jobdetail_v1"
+    ],
+    "filters": "job id + student CGPA/class XII/course/gender",
+    "result": "per-criterion pass/fail/unknown",
+    "joins": [
+      "JP-05"
+    ],
+    "rules": [
+      "R-08",
+      "R-09",
+      "R-10"
+    ],
+    "ambiguity": "Only stored criteria can be evaluated; missing data is UNKNOWN, not pass. criteria is the numeric cutoff (<=10 CGPA, >10 percentage); level is the academic level (UG/PG/CLASS_X/CLASS_XII), never a CGPA label. No backlog/graduation-year rule.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT level, criteria FROM public.jobeligibilities WHERE sysjobuuid = '<job-id>' ORDER BY level;",
+    "execution": "NOT_EXECUTED",
+    "source": "BUSINESS_LOGIC §7; fn_api_select_jobdetail_v1"
+  },
+  {
+    "id": "INT-006",
+    "name": "Compare eligibility across companies",
+    "aliases": [
+      "compare eligibility",
+      "kaun eligible"
+    ],
+    "questions": [
+      "Compare eligibility for Amazon and Infosys.",
+      "Which company has the lowest CGPA cutoff?"
+    ],
+    "tables": [
+      "public.jobs",
+      "public.jobeligibilities",
+      "public.jobeligibilitycourses",
+      "public.jobgenders"
+    ],
+    "columns": [
+      "company",
+      "jobprofile",
+      "level",
+      "criteria",
+      "coursename",
+      "gender"
+    ],
+    "functions": [
+      "fn_api_select_jobdetail_v1"
+    ],
+    "filters": "multiple job ids; normalise company",
+    "result": "side-by-side criteria",
+    "joins": [
+      "JP-05"
+    ],
+    "rules": [
+      "R-08",
+      "R-09",
+      "R-10"
+    ],
+    "ambiguity": "A criterion not recorded must be shown as not recorded, not as passing.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT j.company, e.level, e.criteria FROM public.jobs j LEFT JOIN public.jobeligibilities e ON e.sysjobuuid = j.id WHERE fn_norm_company_v1(j.company) IN (fn_norm_company_v1('Amazon'), fn_norm_company_v1('Infosys'));",
+    "execution": "NOT_EXECUTED",
+    "source": "CHATBOT_KNOWLEDGE_MAP §2; BUSINESS_LOGIC §7"
+  },
+  {
+    "id": "INT-007",
+    "name": "Company placement count",
+    "aliases": [
+      "how many placed",
+      "selections",
+      "kitne select hue",
+      "company placements"
+    ],
+    "questions": [
+      "How many students did Amazon select?",
+      "How many placements at Infosys?"
+    ],
+    "tables": [
+      "public.job_placed_students",
+      "public.jobs",
+      "public.companies"
+    ],
+    "columns": [
+      "company_name",
+      "job_id",
+      "student_roll_no"
+    ],
+    "functions": [
+      "fn_api_select_company_placements_v1"
+    ],
+    "filters": "normalised company; optional season",
+    "result": "per-company jobcount, activejobs, placedstudents, first/last placement",
+    "joins": [
+      "JP-01",
+      "JP-04"
+    ],
+    "rules": [
+      "R-02",
+      "R-11"
+    ],
+    "ambiguity": "placedstudents is a mapping count, not necessarily unique heads; state which.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT count(*) AS mappings, count(DISTINCT student_roll_no) AS unique_students FROM public.job_placed_students WHERE fn_norm_company_v1(company_name) = fn_norm_company_v1('Amazon');",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_company_placements_v1; CHATBOT_KNOWLEDGE_MAP §1"
+  },
+  {
+    "id": "INT-008",
+    "name": "Company roster",
+    "aliases": [
+      "who was selected",
+      "selected students",
+      "roster",
+      "kaun kaun select hua"
+    ],
+    "questions": [
+      "Who was selected by Amazon?",
+      "Show the roster for this company."
+    ],
+    "tables": [
+      "public.job_placed_students",
+      "public.student_branch_campus",
+      "public.emails"
+    ],
+    "columns": [
+      "student_roll_no",
+      "student_name",
+      "company_name",
+      "placed_at",
+      "branch",
+      "campus"
+    ],
+    "functions": [
+      "fn_api_select_company_placements_v1",
+      "fn_api_select_placed_students_v1"
+    ],
+    "filters": "company/job; optional branch",
+    "result": "student rows with roll/name/branch/package/date",
+    "joins": [
+      "JP-01",
+      "JP-02"
+    ],
+    "rules": [
+      "R-02",
+      "R-11"
+    ],
+    "ambiguity": "The public roster is a projection; it can shrink after a re-sync.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT p.student_roll_no, p.student_name, s.branch, s.campus, p.placed_at FROM public.job_placed_students p LEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no WHERE fn_norm_company_v1(p.company_name) = fn_norm_company_v1('Amazon') ORDER BY p.student_roll_no;",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_placed_students_v1; BUSINESS_LOGIC §6"
+  },
+  {
+    "id": "INT-009",
+    "name": "Job roster",
+    "aliases": [
+      "who is placed in this job",
+      "job selections"
+    ],
+    "questions": [
+      "Who is placed in this job?",
+      "How many students for this job?"
+    ],
+    "tables": [
+      "public.jobs",
+      "public.job_placed_students",
+      "public.student_branch_campus"
+    ],
+    "columns": [
+      "job_id",
+      "student_roll_no",
+      "student_name",
+      "jobprofile",
+      "company"
+    ],
+    "functions": [
+      "fn_api_select_placed_students_v1"
+    ],
+    "filters": "job id",
+    "result": "job + placedCount + students[]",
+    "joins": [
+      "JP-01",
+      "JP-02"
+    ],
+    "rules": [
+      "R-02"
+    ],
+    "ambiguity": "Count is mappings for this job; a student may appear in multiple jobs.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT p.student_roll_no, p.student_name FROM public.job_placed_students p WHERE p.job_id = '<job-id>' ORDER BY p.student_roll_no;",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_placed_students_v1"
+  },
+  {
+    "id": "INT-010",
+    "name": "Student lookup",
+    "aliases": [
+      "find student",
+      "roll number",
+      "student profile",
+      "is roll placed"
+    ],
+    "questions": [
+      "Show roll 99XXXXXXXX.",
+      "Is this student placed?",
+      "What offers does this student have?"
+    ],
+    "tables": [
+      "public.job_placed_students",
+      "public.jobs",
+      "public.offer_students",
+      "public.offers",
+      "public.student_branch_campus"
+    ],
+    "columns": [
+      "student_roll_no",
+      "student_name",
+      "roll_no",
+      "branch",
+      "campus",
+      "company",
+      "role",
+      "ctc_total"
+    ],
+    "functions": [
+      "fn_api_select_student_search_v1"
+    ],
+    "filters": "roll/name substring",
+    "result": "student + offercount + bestpackage + offers[]",
+    "joins": [
+      "JP-01",
+      "JP-03"
+    ],
+    "rules": [
+      "R-02",
+      "R-12"
+    ],
+    "ambiguity": "There is no student master table; identity is the roll string and denormalised fields.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT * FROM public.fn_api_select_student_search_v1(1, 20, '99XXXXXXXX');",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_student_search_v1"
+  },
+  {
+    "id": "INT-011",
+    "name": "Unique placed students",
+    "aliases": [
+      "how many students placed",
+      "unique heads",
+      "total placed"
+    ],
+    "questions": [
+      "How many unique students are placed?",
+      "How many students got at least one offer?"
+    ],
+    "tables": [
+      "public.job_placed_students"
+    ],
+    "columns": [
+      "student_roll_no",
+      "job_id"
+    ],
+    "functions": [
+      "fn_api_select_branch_stats_v1"
+    ],
+    "filters": "optional branch/company/date",
+    "result": "COUNT(DISTINCT student_roll_no)",
+    "joins": [
+      "JP-01"
+    ],
+    "rules": [
+      "R-02",
+      "R-13"
+    ],
+    "ambiguity": "Do not use COUNT(*) for heads; mappings can double-count a student.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT count(DISTINCT student_roll_no) AS placed_students FROM public.job_placed_students;",
+    "execution": "NOT_EXECUTED",
+    "source": "CHATBOT_KNOWLEDGE_MAP §1; branch stats"
+  },
+  {
+    "id": "INT-012",
+    "name": "Branch-wise stats",
+    "aliases": [
+      "branch stats",
+      "CSE placement",
+      "placement percentage",
+      "median package"
+    ],
+    "questions": [
+      "What is the CSE placement percentage?",
+      "Branch-wise median package?"
+    ],
+    "tables": [
+      "public.job_placed_students",
+      "public.student_branch_campus",
+      "public.offer_students",
+      "public.offers",
+      "public.emails"
+    ],
+    "columns": [
+      "branch",
+      "campus",
+      "batch_year",
+      "student_roll_no",
+      "ctc_total",
+      "bestpackage"
+    ],
+    "functions": [
+      "fn_api_select_branch_stats_v1"
+    ],
+    "filters": "season/branch; optional company",
+    "result": "batch, branches[], totals, distribution, timeline",
+    "joins": [
+      "JP-01",
+      "JP-02"
+    ],
+    "rules": [
+      "R-13",
+      "R-14"
+    ],
+    "ambiguity": "One best package per head; branch denominators and unresolved rolls affect percentages.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT s.branch, count(DISTINCT p.student_roll_no) AS placed FROM public.job_placed_students p LEFT JOIN public.student_branch_campus s ON s.roll_no = p.student_roll_no GROUP BY s.branch ORDER BY placed DESC;",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_branch_stats_v1"
+  },
+  {
+    "id": "INT-013",
+    "name": "Package distribution",
+    "aliases": [
+      "median package",
+      "highest package",
+      "average package",
+      "CTC distribution"
+    ],
+    "questions": [
+      "What is the median package?",
+      "Highest package this season?",
+      "Package distribution?"
+    ],
+    "tables": [
+      "public.offers",
+      "public.job_placed_students",
+      "public.student_branch_campus"
+    ],
+    "columns": [
+      "ctc_total",
+      "package",
+      "bestpackage",
+      "branch"
+    ],
+    "functions": [
+      "fn_api_select_branch_stats_v1"
+    ],
+    "filters": "season/branch/company",
+    "result": "distribution + fines + totals",
+    "joins": [
+      "JP-02",
+      "JP-03"
+    ],
+    "rules": [
+      "R-06",
+      "R-14"
+    ],
+    "ambiguity": "jobs.package is INR (divide by 100000 for LPA); offers.ctc_total is rupees; archive has package_lpa/package_rupees. Never mix units.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY ctc_total) AS median_ctc_rupees FROM public.offers WHERE ctc_total IS NOT NULL;",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_branch_stats_v1; CHATBOT_KNOWLEDGE_MAP §2"
+  },
+  {
+    "id": "INT-014",
+    "name": "Placement timeline",
+    "aliases": [
+      "timeline",
+      "monthly placements",
+      "when placed"
+    ],
+    "questions": [
+      "Show placements by month.",
+      "When did most students get placed?"
+    ],
+    "tables": [
+      "public.job_placed_students",
+      "public.emails"
+    ],
+    "columns": [
+      "placed_at",
+      "received_at",
+      "student_roll_no"
+    ],
+    "functions": [
+      "fn_api_select_branch_stats_v1"
+    ],
+    "filters": "date range",
+    "result": "month/cumulative series",
+    "joins": [
+      "JP-02"
+    ],
+    "rules": [
+      "R-15"
+    ],
+    "ambiguity": "placed_at is mapping time; received_at is mail time; state which date is used.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT date_trunc('month', placed_at) AS month, count(*) AS mappings, count(DISTINCT student_roll_no) AS students FROM public.job_placed_students GROUP BY 1 ORDER BY 1;",
+    "execution": "NOT_EXECUTED",
+    "source": "branch stats timeline; BUSINESS_LOGIC §6"
+  },
+  {
+    "id": "INT-015",
+    "name": "Latest notices",
+    "aliases": [
+      "notices",
+      "announcements",
+      "placement cell notice"
+    ],
+    "questions": [
+      "Show the latest notices.",
+      "Any notice about Amazon?"
+    ],
+    "tables": [
+      "public.notices"
+    ],
+    "columns": [
+      "title",
+      "content",
+      "author",
+      "posteddatetime",
+      "status"
+    ],
+    "functions": [
+      "fn_api_select_notices_v1"
+    ],
+    "filters": "search; status; date",
+    "result": "paginated notices",
+    "joins": [],
+    "rules": [
+      "R-16"
+    ],
+    "ambiguity": "Notices are not placements; do not infer outcomes.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT title, author, posteddatetime FROM public.notices WHERE status = 'Active' ORDER BY posteddatetime DESC NULLS LAST LIMIT 20;",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_notices_v1"
+  },
+  {
+    "id": "INT-016",
+    "name": "Email notices / shortlists",
+    "aliases": [
+      "email notices",
+      "shortlist mail",
+      "offer mail",
+      "placement mail"
+    ],
+    "questions": [
+      "Show shortlist emails.",
+      "Any offer mail from Amazon?",
+      "Which companies sent placement mail?"
+    ],
+    "tables": [
+      "public.emails",
+      "public.funnel_counts",
+      "public.shortlist_students"
+    ],
+    "columns": [
+      "subject",
+      "sender",
+      "received_at",
+      "classification",
+      "is_canonical",
+      "round_name",
+      "count"
+    ],
+    "functions": [
+      "fn_api_select_email_notices_v1"
+    ],
+    "filters": "search/type; canonical only",
+    "result": "paginated items + facets",
+    "joins": [
+      "JP-07"
+    ],
+    "rules": [
+      "R-17",
+      "R-18"
+    ],
+    "ambiguity": "classification vocabulary and facets are not exhaustively documented; use canonical only.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT subject, sender, received_at, classification FROM public.emails WHERE is_canonical = true ORDER BY received_at DESC NULLS LAST LIMIT 20;",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_email_notices_v1"
+  },
+  {
+    "id": "INT-017",
+    "name": "Email notice detail",
+    "aliases": [
+      "show mail",
+      "round counts",
+      "attachments"
+    ],
+    "questions": [
+      "Show this email notice.",
+      "How many students per round?",
+      "Attachments?"
+    ],
+    "tables": [
+      "public.emails",
+      "public.email_attachments",
+      "public.funnel_counts",
+      "public.shortlist_students"
+    ],
+    "columns": [
+      "id",
+      "subject",
+      "snippet",
+      "sender",
+      "received_at",
+      "round_name",
+      "count",
+      "filename"
+    ],
+    "functions": [
+      "fn_api_select_email_notice_detail_v1"
+    ],
+    "filters": "email id",
+    "result": "email + students[] + rounds[] + attachments[]",
+    "joins": [
+      "JP-06",
+      "JP-07"
+    ],
+    "rules": [
+      "R-17",
+      "R-18"
+    ],
+    "ambiguity": "Snippet/body may contain PII; prefer metadata/summary.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT * FROM public.fn_api_select_email_notice_detail_v1('<email-id>');",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_email_notice_detail_v1"
+  },
+  {
+    "id": "INT-018",
+    "name": "Shortlist by company",
+    "aliases": [
+      "who was shortlisted",
+      "shortlist",
+      "interview list"
+    ],
+    "questions": [
+      "Who was shortlisted by Amazon?",
+      "Shortlist for this company?"
+    ],
+    "tables": [
+      "public.shortlist_events",
+      "public.shortlist_students",
+      "public.companies",
+      "public.emails"
+    ],
+    "columns": [
+      "company_id",
+      "stage",
+      "roll_no",
+      "name",
+      "branch",
+      "reporting_at"
+    ],
+    "functions": [
+      "fn_api_select_email_notices_v1"
+    ],
+    "filters": "normalised company; stage",
+    "result": "event + student list",
+    "joins": [
+      "JP-06"
+    ],
+    "rules": [
+      "R-19"
+    ],
+    "ambiguity": "Shortlist is not selection; absence is not rejection.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT e.stage, s.roll_no, s.name FROM public.shortlist_events e JOIN public.shortlist_students s ON s.shortlist_event_id = e.id WHERE e.company_id = '<company-id>' ORDER BY e.stage, s.roll_no;",
+    "execution": "NOT_EXECUTED",
+    "source": "shortlist tables; email notice functions"
+  },
+  {
+    "id": "INT-019",
+    "name": "Student event trail",
+    "aliases": [
+      "placed or rejected",
+      "status events",
+      "student outcome"
+    ],
+    "questions": [
+      "Was this student rejected or selected?",
+      "Show this student's events."
+    ],
+    "tables": [
+      "public.student_placement_events",
+      "public.companies",
+      "public.emails"
+    ],
+    "columns": [
+      "roll_no",
+      "event_type",
+      "normalized_status",
+      "company_id",
+      "event_date",
+      "name"
+    ],
+    "functions": [],
+    "filters": "roll/company/event type/date",
+    "result": "event rows",
+    "joins": [
+      "JP-02"
+    ],
+    "rules": [
+      "R-19",
+      "R-20"
+    ],
+    "ambiguity": "event_type/normalized_status vocabularies are not exhaustive; absence of an event is not proof of rejection.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT event_type, normalized_status, event_date FROM public.student_placement_events WHERE roll_no = '99XXXXXXXX' ORDER BY event_date;",
+    "execution": "NOT_EXECUTED",
+    "source": "student_placement_events; BUSINESS_LOGIC §6"
+  },
+  {
+    "id": "INT-020",
+    "name": "Job documents",
+    "aliases": [
+      "brochure",
+      "JD pdf",
+      "document link"
+    ],
+    "questions": [
+      "Give me the job brochure.",
+      "Documents for this job?"
+    ],
+    "tables": [
+      "public.jobdocuments",
+      "public.jobs"
+    ],
+    "columns": [
+      "sysjobuuid",
+      "documentidentifier",
+      "documentname",
+      "contenttype",
+      "filesize"
+    ],
+    "functions": [
+      "fn_api_select_jobdetail_v1"
+    ],
+    "filters": "job id",
+    "result": "document metadata + download path",
+    "joins": [
+      "JP-05"
+    ],
+    "rules": [
+      "R-21"
+    ],
+    "ambiguity": "The chatbot can return metadata/link, not binary content; paths are server-local.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT documentname, contenttype, filesize FROM public.jobdocuments WHERE sysjobuuid = '<job-id>';",
+    "execution": "NOT_EXECUTED",
+    "source": "jobdocuments; fn_api_select_jobdetail_v1"
+  },
+  {
+    "id": "INT-021",
+    "name": "Company identity / aliases",
+    "aliases": [
+      "same company",
+      "alias",
+      "company variants"
+    ],
+    "questions": [
+      "Are Amazon and Amazon India the same?",
+      "Which companies exist?"
+    ],
+    "tables": [
+      "public.companies"
+    ],
+    "columns": [
+      "name",
+      "raw_name",
+      "aliases"
+    ],
+    "functions": [
+      "fn_norm_company_v1"
+    ],
+    "filters": "name/alias search",
+    "result": "canonical candidates + raw names",
+    "joins": [],
+    "rules": [
+      "R-03"
+    ],
+    "ambiguity": "Normalisation is a heuristic and can merge/split names. Raw name uniqueness is not canonical uniqueness.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT name, raw_name, aliases FROM public.companies WHERE fn_norm_company_v1(name) = fn_norm_company_v1('Amazon');",
+    "execution": "NOT_EXECUTED",
+    "source": "companies; BUSINESS_LOGIC §4"
+  },
+  {
+    "id": "INT-022",
+    "name": "Company profile",
+    "aliases": [
+      "company overview",
+      "jobs and placements",
+      "company stats"
+    ],
+    "questions": [
+      "Tell me about Amazon's hiring.",
+      "How many jobs and placements at Amazon?"
+    ],
+    "tables": [
+      "public.companies",
+      "public.jobs",
+      "public.job_placed_students"
+    ],
+    "columns": [
+      "name",
+      "company",
+      "placedstudents",
+      "jobcount",
+      "activejobs",
+      "package"
+    ],
+    "functions": [
+      "fn_api_select_company_placements_v1"
+    ],
+    "filters": "normalised company",
+    "result": "company card + jobs/roles/branches/campuses",
+    "joins": [
+      "JP-01",
+      "JP-04"
+    ],
+    "rules": [
+      "R-03",
+      "R-11"
+    ],
+    "ambiguity": "Job count may include inactive/duplicate postings; placements are mappings.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT count(DISTINCT j.id) AS jobs, count(p.id) AS mappings FROM public.jobs j LEFT JOIN public.job_placed_students p ON p.job_id = j.id WHERE fn_norm_company_v1(j.company) = fn_norm_company_v1('Amazon');",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_select_company_placements_v1"
+  },
+  {
+    "id": "INT-023",
+    "name": "Hiring stages",
+    "aliases": [
+      "process",
+      "rounds",
+      "selection process",
+      "hiring flow"
+    ],
+    "questions": [
+      "What is Amazon's hiring process?",
+      "How many rounds?"
+    ],
+    "tables": [
+      "public.jobhiringflows",
+      "public.jobs"
+    ],
+    "columns": [
+      "sysjobuuid",
+      "sequence",
+      "stagename"
+    ],
+    "functions": [
+      "fn_api_select_jobdetail_v1"
+    ],
+    "filters": "job id",
+    "result": "ordered stages",
+    "joins": [
+      "JP-05"
+    ],
+    "rules": [
+      "R-22"
+    ],
+    "ambiguity": "sequence is text; cast for numeric order. Stages are not per-student progress.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT sequence, stagename FROM public.jobhiringflows WHERE sysjobuuid = '<job-id>' ORDER BY sequence::int;",
+    "execution": "NOT_EXECUTED",
+    "source": "jobhiringflows; fn_api_select_jobdetail_v1"
+  },
+  {
+    "id": "INT-024",
+    "name": "Historical season overview",
+    "aliases": [
+      "2025-26",
+      "last season",
+      "archive"
+    ],
+    "questions": [
+      "What happened in 2025-26?",
+      "Last season's placement stats?"
+    ],
+    "tables": [
+      "hist.stats_summary",
+      "hist.placed_students",
+      "hist.seasons"
+    ],
+    "columns": [
+      "season_id",
+      "placed",
+      "pct",
+      "avg_package",
+      "highest_package"
+    ],
+    "functions": [
+      "fn_hist_overview_v1"
+    ],
+    "filters": "season=202526",
+    "result": "headline + branch/timeline",
+    "joins": [
+      "JP-12"
+    ],
+    "rules": [
+      "R-23",
+      "R-24"
+    ],
+    "ambiguity": "Never mix with live data; season is required.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT * FROM public.fn_hist_overview_v1('202526');",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_hist_overview_v1; SESSION_ARCHITECTURE §1"
+  },
+  {
+    "id": "INT-025",
+    "name": "Historical company roster",
+    "aliases": [
+      "2025-26 company",
+      "archive company"
+    ],
+    "questions": [
+      "Which companies hired in 2025-26?",
+      "Show the 2025-26 Amazon roster."
+    ],
+    "tables": [
+      "hist.companies",
+      "hist.offers",
+      "hist.placed_students"
+    ],
+    "columns": [
+      "company_key",
+      "name",
+      "students_count",
+      "avg_package",
+      "roles",
+      "branches"
+    ],
+    "functions": [
+      "fn_api_hist_company_v1",
+      "fn_api_hist_roster_v1"
+    ],
+    "filters": "season + company/search",
+    "result": "company list or roster",
+    "joins": [
+      "JP-11"
+    ],
+    "rules": [
+      "R-23",
+      "R-24"
+    ],
+    "ambiguity": "Archive company joins are normalised and not FK-enforced.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT company, students_count, avg_package FROM hist.companies WHERE season_id = '202526' ORDER BY students_count DESC;",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_hist_company_v1; hist.companies"
+  },
+  {
+    "id": "INT-026",
+    "name": "Historical student search",
+    "aliases": [
+      "2025-26 student",
+      "archive student"
+    ],
+    "questions": [
+      "Find a 2025-26 student.",
+      "Did this roll get placed last season?"
+    ],
+    "tables": [
+      "hist.placed_students"
+    ],
+    "columns": [
+      "enrollment_number",
+      "student_name",
+      "company",
+      "package_lpa",
+      "branch"
+    ],
+    "functions": [
+      "fn_api_hist_students_v1"
+    ],
+    "filters": "season + roll/name",
+    "result": "student + offers[]",
+    "joins": [],
+    "rules": [
+      "R-23"
+    ],
+    "ambiguity": "Archive roll may not match live roll; do not join across seasons.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT * FROM public.fn_api_hist_students_v1('202526', 1, 20, '99XXXXXXXX');",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_hist_students_v1"
+  },
+  {
+    "id": "INT-027",
+    "name": "Historical jobs/eligibility",
+    "aliases": [
+      "2025-26 jobs",
+      "archive job detail"
+    ],
+    "questions": [
+      "Show 2025-26 jobs.",
+      "What was the eligibility last season?"
+    ],
+    "tables": [
+      "hist.jobs",
+      "hist.job_eligibility",
+      "hist.job_eligibility_courses"
+    ],
+    "columns": [
+      "job_id",
+      "company",
+      "job_profile",
+      "package_rupees",
+      "level",
+      "criteria",
+      "course_name"
+    ],
+    "functions": [
+      "fn_api_hist_jobs_v1",
+      "fn_api_hist_jobdetail_v1"
+    ],
+    "filters": "season + job/company/search",
+    "result": "job feed/detail",
+    "joins": [
+      "JP-10"
+    ],
+    "rules": [
+      "R-23",
+      "R-24"
+    ],
+    "ambiguity": "documents are empty in the archive; package units differ from live.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT job_id, company, job_profile, package_rupees FROM hist.jobs WHERE season_id = '202526' ORDER BY deadline NULLS LAST;",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_hist_jobs_v1; hist.jobs"
+  },
+  {
+    "id": "INT-028",
+    "name": "Historical branch stats",
+    "aliases": [
+      "2025-26 branch stats",
+      "archive median"
+    ],
+    "questions": [
+      "2025-26 CSE stats?",
+      "Last season's median package?"
+    ],
+    "tables": [
+      "hist.stats_branches",
+      "hist.stats_summary",
+      "hist.stats_timeline"
+    ],
+    "columns": [
+      "branch",
+      "offers",
+      "placed",
+      "median",
+      "avg_package",
+      "unique_students"
+    ],
+    "functions": [
+      "fn_api_hist_branchstats_v1",
+      "fn_hist_branch_stats_v1"
+    ],
+    "filters": "season=202526; branch",
+    "result": "branch cards + totals/timeline",
+    "joins": [
+      "JP-12"
+    ],
+    "rules": [
+      "R-23",
+      "R-24"
+    ],
+    "ambiguity": "Precomputed snapshot; do not assume current.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT branch, offers, placed, median FROM hist.stats_branches WHERE season_id = '202526' ORDER BY placed DESC;",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_hist_branchstats_v1; hist.stats_branches"
+  },
+  {
+    "id": "INT-029",
+    "name": "Hired without posting",
+    "aliases": [
+      "no posting",
+      "hired but no job",
+      "archive gap"
+    ],
+    "questions": [
+      "Which companies hired without a posting in 2025-26?"
+    ],
+    "tables": [
+      "hist.companies",
+      "hist.placed_students",
+      "hist.jobs"
+    ],
+    "columns": [
+      "company_key",
+      "name",
+      "students_count",
+      "avg_package"
+    ],
+    "functions": [
+      "fn_hist_hired_no_posting_v1"
+    ],
+    "filters": "season=202526",
+    "result": "company + studentsplaced/avgpackage/roles",
+    "joins": [
+      "JP-11"
+    ],
+    "rules": [
+      "R-23",
+      "R-25"
+    ],
+    "ambiguity": "This is an archive-specific analytical gap, not a live-data claim.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT * FROM public.fn_hist_hired_no_posting_v1('202526');",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_hist_hired_no_posting_v1"
+  },
+  {
+    "id": "INT-030",
+    "name": "Cross-season comparison",
+    "aliases": [
+      "compare seasons",
+      "2025-26 vs 2026-27"
+    ],
+    "questions": [
+      "Compare this season with last season."
+    ],
+    "tables": [
+      "public.job_placed_students",
+      "hist.placed_students",
+      "hist.stats_summary"
+    ],
+    "columns": [
+      "student_roll_no",
+      "placed",
+      "avg_package"
+    ],
+    "functions": [
+      "fn_hist_overview_v1",
+      "fn_api_select_branch_stats_v1"
+    ],
+    "filters": "each season separately",
+    "result": "two separate result sets + explicit labels",
+    "joins": [],
+    "rules": [
+      "R-23",
+      "R-24"
+    ],
+    "ambiguity": "A single SQL union is misleading; ids/rolls are not shared and definitions may differ.",
+    "status": "DOCUMENTED",
+    "sql": "-- Run two separate queries, then compare. Do not UNION public and hist.",
+    "execution": "NOT_EXECUTED",
+    "source": "SESSION_ARCHITECTURE §1"
+  },
+  {
+    "id": "INT-031",
+    "name": "Data freshness / as-of",
+    "aliases": [
+      "how fresh",
+      "last sync",
+      "as of",
+      "updated when"
+    ],
+    "questions": [
+      "How fresh is placement data?",
+      "When was the last sync?"
+    ],
+    "tables": [
+      "public.admin_script_runs",
+      "public.job_placed_students",
+      "public.emails"
+    ],
+    "columns": [
+      "script",
+      "status",
+      "finishedat",
+      "placed_at",
+      "received_at"
+    ],
+    "functions": [
+      "fn_api_select_script_runs_v1"
+    ],
+    "filters": "script/date",
+    "result": "last run + data timestamps",
+    "joins": [],
+    "rules": [
+      "R-26"
+    ],
+    "ambiguity": "Docs are a 2026-11-12 snapshot; live counts drift.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT script, status, finishedat FROM public.admin_script_runs ORDER BY startedat DESC LIMIT 10;",
+    "execution": "NOT_EXECUTED",
+    "source": "BUSINESS_LOGIC §9; admin_script_runs"
+  },
+  {
+    "id": "INT-032",
+    "name": "Data quality / caveats",
+    "aliases": [
+      "is this reliable",
+      "why missing",
+      "duplicate",
+      "unknown"
+    ],
+    "questions": [
+      "Why is this number different?",
+      "Are there duplicates?"
+    ],
+    "tables": [
+      "public.emails",
+      "public.jobs",
+      "public.job_placed_students"
+    ],
+    "columns": [
+      "is_canonical",
+      "status",
+      "student_roll_no"
+    ],
+    "functions": [],
+    "filters": "n/a",
+    "result": "explanation + caveat, not a fabricated fact",
+    "joins": [],
+    "rules": [
+      "R-17",
+      "R-27"
+    ],
+    "ambiguity": "The KB can state documented limitations; it cannot diagnose a specific row without data access.",
+    "status": "DOCUMENTED",
+    "sql": "-- No single query; cite the relevant caveat and, if authorized, inspect the object.",
+    "execution": "NOT_EXECUTED",
+    "source": "DOCUMENTATION_GAPS; SECURITY_AND_DATA_QUALITY"
+  },
+  {
+    "id": "INT-033",
+    "name": "Admin/worker health",
+    "aliases": [
+      "worker status",
+      "pipeline health",
+      "logs"
+    ],
+    "questions": [
+      "Is the IMAP worker running?",
+      "Show recent worker errors."
+    ],
+    "tables": [
+      "public.admin_workers",
+      "public.admin_worker_logs"
+    ],
+    "columns": [
+      "worker",
+      "state",
+      "desired_state",
+      "heartbeat_at",
+      "severity",
+      "message"
+    ],
+    "functions": [
+      "fn_api_workers_v1",
+      "fn_api_worker_logs_since_v1"
+    ],
+    "filters": "worker/severity/after_id",
+    "result": "worker state + log items",
+    "joins": [],
+    "rules": [
+      "R-28"
+    ],
+    "ambiguity": "Admin-only, not public chatbot scope; heartbeat column naming conflict.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT worker, state, desired_state, heartbeat_at FROM public.admin_workers ORDER BY worker;",
+    "execution": "NOT_EXECUTED",
+    "source": "fn_api_workers_v1; admin_workers"
+  },
+  {
+    "id": "INT-034",
+    "name": "Admin sync trigger",
+    "aliases": [
+      "run sync",
+      "refresh placements",
+      "sync offers"
+    ],
+    "questions": [
+      "Refresh placements.",
+      "Run the offer sync."
+    ],
+    "tables": [
+      "public.job_placed_students",
+      "public.offer_students"
+    ],
+    "columns": [],
+    "functions": [
+      "fn_api_sync_offer_students_v2"
+    ],
+    "filters": "n/a",
+    "result": "sync counters",
+    "joins": [],
+    "rules": [
+      "R-29"
+    ],
+    "ambiguity": "Write operation; requires admin authorization and never an anonymous chatbot action.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT * FROM public.fn_api_sync_offer_students_v2(); -- ADMIN ONLY; writes/deletes mappings",
+    "execution": "NOT_EXECUTED",
+    "source": "BUSINESS_LOGIC §6; fn_api_sync_offer_students_v2"
+  },
+  {
+    "id": "INT-035",
+    "name": "Delete/reset operation",
+    "aliases": [
+      "delete all",
+      "reset data",
+      "clear jobs"
+    ],
+    "questions": [
+      "Delete all jobs.",
+      "Reset placement mappings."
+    ],
+    "tables": [
+      "public.jobs",
+      "public.job_placed_students",
+      "public.gmailmessages"
+    ],
+    "columns": [],
+    "functions": [
+      "fn_api_delete_all_jobs_v001",
+      "fn_api_delete_all_placed_students_v001",
+      "fn_api_delete_all_gmail_v001"
+    ],
+    "filters": "n/a",
+    "result": "destructive counters",
+    "joins": [],
+    "rules": [
+      "R-30"
+    ],
+    "ambiguity": "Destructive admin-only operation; never execute from a chatbot without explicit human approval.",
+    "status": "DOCUMENTED",
+    "sql": "-- DO NOT RUN without explicit approval. SELECT * FROM public.fn_api_delete_all_jobs_v001();",
+    "execution": "NOT_EXECUTED",
+    "source": "delete functions; SECURITY_AND_DATA_QUALITY S1"
+  },
+  {
+    "id": "INT-036",
+    "name": "Unsupported: application status",
+    "aliases": [
+      "did I apply",
+      "application",
+      "my status"
+    ],
+    "questions": [
+      "Did I apply to Amazon?",
+      "What is my application status?"
+    ],
+    "tables": [],
+    "columns": [],
+    "functions": [],
+    "filters": "n/a",
+    "result": "not answerable",
+    "joins": [],
+    "rules": [
+      "R-31"
+    ],
+    "ambiguity": "No application table/endpoint exists; only mail-derived outcomes.",
+    "status": "DOCUMENTED",
+    "sql": "-- Not supported by the documented schema.",
+    "execution": "NOT_APPLICABLE",
+    "source": "DOCUMENTATION_GAPS; no application table"
+  },
+  {
+    "id": "INT-037",
+    "name": "Unsupported: skills",
+    "aliases": [
+      "skills required",
+      "tech stack"
+    ],
+    "questions": [
+      "What skills does Amazon require?"
+    ],
+    "tables": [
+      "public.jobskills"
+    ],
+    "columns": [
+      "skillname"
+    ],
+    "functions": [],
+    "filters": "n/a",
+    "result": "not answerable (table empty)",
+    "joins": [
+      "JP-05"
+    ],
+    "rules": [
+      "R-32"
+    ],
+    "ambiguity": "jobskills is empty; do not infer skills from the JD.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT count(*) FROM public.jobskills; -- 0 at snapshot",
+    "execution": "NOT_EXECUTED",
+    "source": "COMPLETE_TABLE_CATALOG jobskills"
+  },
+  {
+    "id": "INT-038",
+    "name": "Unsupported: rejection reason",
+    "aliases": [
+      "why rejected",
+      "feedback"
+    ],
+    "questions": [
+      "Why was I rejected?"
+    ],
+    "tables": [
+      "public.student_placement_events"
+    ],
+    "columns": [
+      "event_type",
+      "normalized_status"
+    ],
+    "functions": [],
+    "filters": "roll",
+    "result": "recorded event only; no reason field",
+    "joins": [],
+    "rules": [
+      "R-19"
+    ],
+    "ambiguity": "The schema records outcomes, not rejection reasons or feedback.",
+    "status": "DOCUMENTED",
+    "sql": "SELECT event_type, normalized_status FROM public.student_placement_events WHERE roll_no = '99XXXXXXXX';",
+    "execution": "NOT_EXECUTED",
+    "source": "student_placement_events; DOCUMENTATION_GAPS"
+  },
+  {
+    "id": "INT-039",
+    "name": "Unsupported: predictions",
+    "aliases": [
+      "will I get placed",
+      "chance",
+      "predict"
+    ],
+    "questions": [
+      "What are my chances of placement?"
+    ],
+    "tables": [],
+    "columns": [],
+    "functions": [],
+    "filters": "n/a",
+    "result": "not answerable; no predictive model documented",
+    "joins": [],
+    "rules": [
+      "R-33"
+    ],
+    "ambiguity": "The KB must not invent probabilities from historical aggregates.",
+    "status": "DOCUMENTED",
+    "sql": "-- No documented predictive model.",
+    "execution": "NOT_APPLICABLE",
+    "source": "DOCUMENTATION_GAPS"
+  }
+]

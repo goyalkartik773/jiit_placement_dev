@@ -446,6 +446,46 @@ def test_reconcile_is_idempotent_and_never_inflates_the_mailbox(session, tmp_pat
     assert len(_rows(session)) == 2  # still exactly two rows
 
 
+def test_reconcile_sweeps_the_last_group_too(session, tmp_path, insert_email):
+    """A busy group must not eat the whole sweep budget.
+
+    Production 11-Nov-2026: the GreyB and Amazon offer mails went only to
+    ``jaypeeengg2027`` and already carried ``\\Seen``, so the UNSEEN cycle
+    skipped them. The sweep then spent its entire 500-message budget on
+    ``jiitengg2027`` and never listed the last group, leaving both mails
+    invisible until a human cleared ``\\Seen`` by hand.
+    """
+    busy, last = "jiitengg2027", "jaypeeengg2027"
+    older = [
+        make_canned(f"19b30d2a139fac0{i}", uid=200 + i, group=busy, seen=True)
+        for i in range(3)
+    ]
+    target = make_canned(ID_C, uid=300, group=last, seen=True)
+    for message in older:
+        insert_email(gmail_message_id=message.hex_id, subject="Already stored")
+    fake = FakeImapClient(
+        older + [target],
+        groups={busy: [m.hex_id for m in older], last: [ID_C]},
+    )
+    settings = load_settings()
+    bounded = dataclasses.replace(
+        settings,
+        gmail=dataclasses.replace(
+            settings.gmail,
+            imap_reconcile_max_results=2,
+            source_groups=(busy, last),
+        ),
+    )
+    watcher = _watcher(fake, tmp_path, settings=bounded)
+
+    summary = watcher.reconcile()
+
+    # Two messages, one from each group - not two from the first one.
+    assert summary["mailbox_scanned"] == 2
+    assert summary["new_messages"] == 1
+    assert ID_C in _ids(session)
+
+
 def test_reconcile_drains_a_pending_queue_left_behind(
     session, tmp_path, insert_email
 ):

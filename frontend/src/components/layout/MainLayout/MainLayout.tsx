@@ -92,8 +92,6 @@ export function MainLayout() {
         </main>
 
         <Footer />
-
-        {/* Fixed overlay chat launcher; present on every public page. */}
         <ChatWidget />
       </div>
     </div>

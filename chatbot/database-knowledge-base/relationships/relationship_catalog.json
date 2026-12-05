@@ -1,0 +1,928 @@
+{
+  "verified_foreign_keys": [
+    {
+      "id": "FK-01",
+      "name": "fk_email_attachments_email_id_emails",
+      "child": "public.email_attachments",
+      "child_cols": [
+        "email_id"
+      ],
+      "parent": "public.emails",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "CASCADE",
+      "evidence": "PostgreSQL FK constraint in public.email_attachments (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.email_attachments`)"
+    },
+    {
+      "id": "FK-02",
+      "name": "fk_emails_dedup_of_emails",
+      "child": "public.emails",
+      "child_cols": [
+        "dedup_of"
+      ],
+      "parent": "public.emails",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "SET NULL",
+      "evidence": "PostgreSQL FK constraint in public.emails (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.emails`)"
+    },
+    {
+      "id": "FK-03",
+      "name": "fk_emails_revision_of_emails",
+      "child": "public.emails",
+      "child_cols": [
+        "revision_of"
+      ],
+      "parent": "public.emails",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "SET NULL",
+      "evidence": "PostgreSQL FK constraint in public.emails (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.emails`)"
+    },
+    {
+      "id": "FK-04",
+      "name": "fk_funnel_counts_company_id_companies",
+      "child": "public.funnel_counts",
+      "child_cols": [
+        "company_id"
+      ],
+      "parent": "public.companies",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "SET NULL",
+      "evidence": "PostgreSQL FK constraint in public.funnel_counts (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.funnel_counts`)"
+    },
+    {
+      "id": "FK-05",
+      "name": "fk_funnel_counts_email_id_emails",
+      "child": "public.funnel_counts",
+      "child_cols": [
+        "email_id"
+      ],
+      "parent": "public.emails",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "CASCADE",
+      "evidence": "PostgreSQL FK constraint in public.funnel_counts (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.funnel_counts`)"
+    },
+    {
+      "id": "FK-06",
+      "name": "fk_job_placed_students_emails",
+      "child": "public.job_placed_students",
+      "child_cols": [
+        "offer_email_id"
+      ],
+      "parent": "public.emails",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "CASCADE",
+      "evidence": "PostgreSQL FK constraint in public.job_placed_students (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.job_placed_students`)"
+    },
+    {
+      "id": "FK-07",
+      "name": "fk_job_placed_students_jobs",
+      "child": "public.job_placed_students",
+      "child_cols": [
+        "job_id"
+      ],
+      "parent": "public.jobs",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "CASCADE",
+      "evidence": "PostgreSQL FK constraint in public.job_placed_students (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.job_placed_students`)"
+    },
+    {
+      "id": "FK-08",
+      "name": "fk_offer_students_offer_id_offers",
+      "child": "public.offer_students",
+      "child_cols": [
+        "offer_id"
+      ],
+      "parent": "public.offers",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "CASCADE",
+      "evidence": "PostgreSQL FK constraint in public.offer_students (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.offer_students`)"
+    },
+    {
+      "id": "FK-09",
+      "name": "fk_offers_company_id_companies",
+      "child": "public.offers",
+      "child_cols": [
+        "company_id"
+      ],
+      "parent": "public.companies",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "SET NULL",
+      "evidence": "PostgreSQL FK constraint in public.offers (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.offers`)"
+    },
+    {
+      "id": "FK-10",
+      "name": "fk_offers_email_id_emails",
+      "child": "public.offers",
+      "child_cols": [
+        "email_id"
+      ],
+      "parent": "public.emails",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "CASCADE",
+      "evidence": "PostgreSQL FK constraint in public.offers (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.offers`)"
+    },
+    {
+      "id": "FK-11",
+      "name": "fk_opportunities_company_id_companies",
+      "child": "public.opportunities",
+      "child_cols": [
+        "company_id"
+      ],
+      "parent": "public.companies",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "SET NULL",
+      "evidence": "PostgreSQL FK constraint in public.opportunities (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.opportunities`)"
+    },
+    {
+      "id": "FK-12",
+      "name": "fk_opportunities_email_id_emails",
+      "child": "public.opportunities",
+      "child_cols": [
+        "email_id"
+      ],
+      "parent": "public.emails",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "CASCADE",
+      "evidence": "PostgreSQL FK constraint in public.opportunities (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.opportunities`)"
+    },
+    {
+      "id": "FK-13",
+      "name": "fk_opportunities_is_revision_of_emails",
+      "child": "public.opportunities",
+      "child_cols": [
+        "is_revision_of"
+      ],
+      "parent": "public.emails",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "SET NULL",
+      "evidence": "PostgreSQL FK constraint in public.opportunities (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.opportunities`)"
+    },
+    {
+      "id": "FK-14",
+      "name": "fk_shortlist_events_company_id_companies",
+      "child": "public.shortlist_events",
+      "child_cols": [
+        "company_id"
+      ],
+      "parent": "public.companies",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "SET NULL",
+      "evidence": "PostgreSQL FK constraint in public.shortlist_events (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.shortlist_events`)"
+    },
+    {
+      "id": "FK-15",
+      "name": "fk_shortlist_events_email_id_emails",
+      "child": "public.shortlist_events",
+      "child_cols": [
+        "email_id"
+      ],
+      "parent": "public.emails",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "CASCADE",
+      "evidence": "PostgreSQL FK constraint in public.shortlist_events (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.shortlist_events`)"
+    },
+    {
+      "id": "FK-16",
+      "name": "fk_shortlist_students_shortlist_event_id_shortlist_events",
+      "child": "public.shortlist_students",
+      "child_cols": [
+        "shortlist_event_id"
+      ],
+      "parent": "public.shortlist_events",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "CASCADE",
+      "evidence": "PostgreSQL FK constraint in public.shortlist_students (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.shortlist_students`)"
+    },
+    {
+      "id": "FK-17",
+      "name": "fk_student_placement_events_company_id_companies",
+      "child": "public.student_placement_events",
+      "child_cols": [
+        "company_id"
+      ],
+      "parent": "public.companies",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "SET NULL",
+      "evidence": "PostgreSQL FK constraint in public.student_placement_events (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.student_placement_events`)"
+    },
+    {
+      "id": "FK-18",
+      "name": "fk_student_placement_events_email_id_emails",
+      "child": "public.student_placement_events",
+      "child_cols": [
+        "email_id"
+      ],
+      "parent": "public.emails",
+      "parent_cols": [
+        "id"
+      ],
+      "on_delete": "CASCADE",
+      "evidence": "PostgreSQL FK constraint in public.student_placement_events (COMPLETE_TABLE_CATALOG).",
+      "source": "docs/system-audit/COMPLETE_TABLE_CATALOG.md (section `public.student_placement_events`)"
+    }
+  ],
+  "unique_indexes": [
+    {
+      "table": "public.companies",
+      "index": "ix_companies_name",
+      "columns": null,
+      "kind": "unique_secondary_index",
+      "meaning": "Uniqueness enforced by a unique secondary index."
+    },
+    {
+      "table": "public.emailextractions",
+      "index": "ix_emailextractions_sysgmailmessageuuid",
+      "columns": null,
+      "kind": "unique_secondary_index",
+      "meaning": "Uniqueness enforced by a unique secondary index."
+    },
+    {
+      "table": "public.emails",
+      "index": "ix_emails_gmail_message_id",
+      "columns": null,
+      "kind": "unique_secondary_index",
+      "meaning": "Uniqueness enforced by a unique secondary index."
+    },
+    {
+      "table": "public.gmailattachments",
+      "index": "ix_gmailattachments_gmailattachmentid",
+      "columns": null,
+      "kind": "unique_secondary_index",
+      "meaning": "Uniqueness enforced by a unique secondary index."
+    },
+    {
+      "table": "public.gmailmessages",
+      "index": "ix_gmailmessages_gmailmessageid",
+      "columns": null,
+      "kind": "unique_secondary_index",
+      "meaning": "Uniqueness enforced by a unique secondary index."
+    },
+    {
+      "table": "public.job_placed_students",
+      "index": "uq_job_placed_students",
+      "columns": [
+        "job_id",
+        "student_roll_no"
+      ],
+      "kind": "unique_constraint",
+      "meaning": "Uniqueness enforced by a UNIQUE constraint."
+    },
+    {
+      "table": "public.jobdocuments",
+      "index": "IX_JobDocuments_DocumentIdentifier",
+      "columns": null,
+      "kind": "unique_secondary_index",
+      "meaning": "Uniqueness enforced by a unique secondary index."
+    },
+    {
+      "table": "public.jobs",
+      "index": "IX_Jobs_SuperSetJobIdentifier",
+      "columns": null,
+      "kind": "unique_secondary_index",
+      "meaning": "Uniqueness enforced by a unique secondary index."
+    },
+    {
+      "table": "public.notices",
+      "index": "IX_Notices_SuperSetIdentifier",
+      "columns": null,
+      "kind": "unique_secondary_index",
+      "meaning": "Uniqueness enforced by a unique secondary index."
+    },
+    {
+      "table": "public.student_placement_events",
+      "index": "uq_student_placement_events_email",
+      "columns": [
+        "email_id",
+        "roll_no",
+        "event_type"
+      ],
+      "kind": "unique_constraint",
+      "meaning": "Uniqueness enforced by a UNIQUE constraint."
+    }
+  ],
+  "primary_keys": [
+    {
+      "table": "public.__EFMigrationsHistory",
+      "constraint": "PRIMARY KEY: `PK___EFMigrationsHistory` — `PRIMARY KEY (\"MigrationId\")`"
+    },
+    {
+      "table": "public.admin_script_runs",
+      "constraint": "PRIMARY KEY: `pk_admin_script_runs` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.admin_worker_logs",
+      "constraint": "PRIMARY KEY: `pk_admin_worker_logs` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.admin_workers",
+      "constraint": "PRIMARY KEY: `pk_admin_workers` — `PRIMARY KEY (worker)`"
+    },
+    {
+      "table": "public.alembic_version",
+      "constraint": "PRIMARY KEY: `alembic_version_pkc` — `PRIMARY KEY (version_num)`"
+    },
+    {
+      "table": "public.companies",
+      "constraint": "PRIMARY KEY: `pk_companies` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.email_attachments",
+      "constraint": "PRIMARY KEY: `pk_email_attachments` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.emailextractions",
+      "constraint": "PRIMARY KEY: `pk_emailextractions` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.emails",
+      "constraint": "PRIMARY KEY: `pk_emails` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.funnel_counts",
+      "constraint": "PRIMARY KEY: `pk_funnel_counts` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.gmailattachments",
+      "constraint": "PRIMARY KEY: `pk_gmailattachments` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.gmailmessages",
+      "constraint": "PRIMARY KEY: `pk_gmailmessages` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.job_placed_students",
+      "constraint": "PRIMARY KEY: `pk_job_placed_students` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.jobdocuments",
+      "constraint": "PRIMARY KEY: `PK_JobDocuments` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.jobeligibilities",
+      "constraint": "PRIMARY KEY: `PK_JobEligibilities` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.jobeligibilitycourses",
+      "constraint": "PRIMARY KEY: `PK_JobEligibilityCourses` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.jobgenders",
+      "constraint": "PRIMARY KEY: `PK_JobGenders` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.jobhiringflows",
+      "constraint": "PRIMARY KEY: `PK_JobHiringFlows` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.jobs",
+      "constraint": "PRIMARY KEY: `PK_Jobs` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.jobskills",
+      "constraint": "PRIMARY KEY: `PK_JobSkills` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.notices",
+      "constraint": "PRIMARY KEY: `PK_Notices` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.offer_students",
+      "constraint": "PRIMARY KEY: `pk_offer_students` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.offers",
+      "constraint": "PRIMARY KEY: `pk_offers` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.opportunities",
+      "constraint": "PRIMARY KEY: `pk_opportunities` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.shortlist_events",
+      "constraint": "PRIMARY KEY: `pk_shortlist_events` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.shortlist_students",
+      "constraint": "PRIMARY KEY: `pk_shortlist_students` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.student_branch_campus",
+      "constraint": "PRIMARY KEY: `pk_student_branch_campus` — `PRIMARY KEY (roll_no)`"
+    },
+    {
+      "table": "public.student_placement_events",
+      "constraint": "PRIMARY KEY: `pk_student_placement_events` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "public.studentplacements",
+      "constraint": "PRIMARY KEY: `studentplacements_pkey` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "hist.companies",
+      "constraint": "PRIMARY KEY: `companies_pkey` — `PRIMARY KEY (season_id, company_key)`"
+    },
+    {
+      "table": "hist.import_log",
+      "constraint": "PRIMARY KEY: `import_log_pkey` — `PRIMARY KEY (id)`"
+    },
+    {
+      "table": "hist.job_eligibility",
+      "constraint": "PRIMARY KEY: `job_eligibility_pkey` — `PRIMARY KEY (season_id, job_id, level, criteria)`"
+    },
+    {
+      "table": "hist.job_eligibility_courses",
+      "constraint": "PRIMARY KEY: `job_eligibility_courses_pkey` — `PRIMARY KEY (season_id, job_id, course_name)`"
+    },
+    {
+      "table": "hist.jobs",
+      "constraint": "PRIMARY KEY: `jobs_pkey` — `PRIMARY KEY (season_id, job_id)`"
+    },
+    {
+      "table": "hist.offers",
+      "constraint": "PRIMARY KEY: `offers_pkey` — `PRIMARY KEY (season_id, offer_id)`"
+    },
+    {
+      "table": "hist.placed_students",
+      "constraint": "PRIMARY KEY: `placed_students_pkey` — `PRIMARY KEY (season_id, row_id)`"
+    },
+    {
+      "table": "hist.seasons",
+      "constraint": "PRIMARY KEY: `seasons_pkey` — `PRIMARY KEY (season_id)`"
+    },
+    {
+      "table": "hist.stats_branches",
+      "constraint": "PRIMARY KEY: `stats_branches_pkey` — `PRIMARY KEY (season_id, branch)`"
+    },
+    {
+      "table": "hist.stats_summary",
+      "constraint": "PRIMARY KEY: `stats_summary_pkey` — `PRIMARY KEY (season_id)`"
+    },
+    {
+      "table": "hist.stats_timeline",
+      "constraint": "PRIMARY KEY: `stats_timeline_pkey` — `PRIMARY KEY (season_id, seq)`"
+    }
+  ],
+  "inferred_relationships": [
+    {
+      "id": "IR-01",
+      "left": "public.jobs.company",
+      "right": "public.companies.name",
+      "via": "fn_norm_company_v1(jobs.company) = fn_norm_company_v1(companies.name)",
+      "kind": "many-to-one",
+      "evidence": "BUSINESS_LOGIC §4 and fn_api_select_company_placements_v1 join live jobs to companies through the normaliser. No FK exists.",
+      "confidence": "HIGH",
+      "caveat": "Normalisation can collapse distinct raw names; not a referential guarantee."
+    },
+    {
+      "id": "IR-02",
+      "left": "public.jobs.id",
+      "right": "public.jobeligibilities.sysjobuuid",
+      "kind": "one-to-many",
+      "via": "jobs.id = jobeligibilities.sysjobuuid",
+      "evidence": "Column name sysjobuuid and fn_api_select_jobdetail_v1 reads both tables. No FK.",
+      "confidence": "HIGH",
+      "caveat": "Orphan child rows are possible."
+    },
+    {
+      "id": "IR-03",
+      "left": "public.jobs.id",
+      "right": "public.jobeligibilitycourses.sysjobuuid",
+      "kind": "one-to-many",
+      "via": "jobs.id = jobeligibilitycourses.sysjobuuid",
+      "evidence": "fn_api_select_jobdetail_v1 and post functions. No FK.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-04",
+      "left": "public.jobs.id",
+      "right": "public.jobgenders.sysjobuuid",
+      "kind": "one-to-many",
+      "via": "jobs.id = jobgenders.sysjobuuid",
+      "evidence": "fn_api_select_jobdetail_v1 and fn_api_post_jobgender_v001. No FK.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-05",
+      "left": "public.jobs.id",
+      "right": "public.jobhiringflows.sysjobuuid",
+      "kind": "one-to-many",
+      "via": "jobs.id = jobhiringflows.sysjobuuid",
+      "evidence": "fn_api_select_jobdetail_v1 and post function. No FK.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-06",
+      "left": "public.jobs.id",
+      "right": "public.jobskills.sysjobuuid",
+      "kind": "one-to-many",
+      "via": "jobs.id = jobskills.sysjobuuid",
+      "evidence": "Post function exists; table empty. No FK.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-07",
+      "left": "public.jobs.id",
+      "right": "public.jobdocuments.sysjobuuid",
+      "kind": "one-to-many",
+      "via": "jobs.id = jobdocuments.sysjobuuid",
+      "evidence": "fn_api_select_jobdetail_v1 returns document metadata; delete function reads this link. No FK.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-08",
+      "left": "public.gmailmessages.gmailmessageid",
+      "right": "public.emails.gmail_message_id",
+      "kind": "one-to-zero-or-one",
+      "via": "gmailmessages.gmailmessageid = emails.gmail_message_id",
+      "evidence": "Unique keys on both sides and the pipeline reconciliation flow. No FK.",
+      "confidence": "HIGH",
+      "caveat": "A cached message may have no canonical email yet."
+    },
+    {
+      "id": "IR-09",
+      "left": "public.gmailmessages.id",
+      "right": "public.gmailattachments.sysgmailmessageuuid",
+      "kind": "one-to-many",
+      "via": "gmailmessages.id = gmailattachments.sysgmailmessageuuid",
+      "evidence": "Insert attachment takes _sysgmailmessageuuid; no FK.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-10",
+      "left": "public.gmailmessages.id",
+      "right": "public.emailextractions.sysgmailmessageuuid",
+      "kind": "one-to-one",
+      "via": "gmailmessages.id = emailextractions.sysgmailmessageuuid",
+      "evidence": "Upsert key and detail function read. No FK.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-11",
+      "left": "public.student_branch_campus.roll_no",
+      "right": "public.job_placed_students.student_roll_no",
+      "kind": "one-to-many",
+      "via": "roll_no = student_roll_no",
+      "evidence": "Branch stats function joins the lookup to mappings. No FK.",
+      "confidence": "HIGH",
+      "caveat": "Unresolved rolls are absent; use LEFT JOIN."
+    },
+    {
+      "id": "IR-12",
+      "left": "public.student_branch_campus.roll_no",
+      "right": "public.offer_students.roll_no",
+      "kind": "one-to-many",
+      "via": "roll_no = roll_no",
+      "evidence": "Student search/branch stats use offer rows and the lookup. No FK.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-13",
+      "left": "public.student_branch_campus.roll_no",
+      "right": "public.shortlist_students.roll_no",
+      "kind": "one-to-many",
+      "via": "roll_no = roll_no",
+      "evidence": "fn_refresh_student_branch_campus_v1 reads shortlist_students. No FK.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "id": "IR-14",
+      "left": "public.job_placed_students.company_name",
+      "right": "public.companies.name",
+      "kind": "many-to-one",
+      "via": "fn_norm_company_v1(company_name) = fn_norm_company_v1(name)",
+      "evidence": "Company rollups normalise both sides. No company_id on the mapping.",
+      "confidence": "HIGH",
+      "caveat": "Text redundancy can drift."
+    },
+    {
+      "id": "IR-15",
+      "left": "public.job_placed_students.company_name",
+      "right": "public.jobs.company",
+      "kind": "many-to-one",
+      "via": "fn_norm_company_v1(company_name) = fn_norm_company_v1(jobs.company)",
+      "evidence": "Company placement function groups by normalised company.",
+      "confidence": "MEDIUM",
+      "caveat": "Company may have multiple jobs; this is a company-level link, not a job link."
+    },
+    {
+      "id": "IR-16",
+      "left": "public.offers.role",
+      "right": "public.jobs.jobprofile",
+      "kind": "many-to-many (scored)",
+      "via": "fn_norm_role_v1 + fn_role_job_score_v1",
+      "evidence": "v2 sync matches offers to jobs by role score, not equality. No FK.",
+      "confidence": "MEDIUM",
+      "caveat": "This is a matching heuristic, not a relational join. Never use equality as a substitute."
+    },
+    {
+      "id": "IR-17",
+      "left": "public.emails.id",
+      "right": "public.emails.thread_id",
+      "kind": "self grouping",
+      "via": "thread_id groups messages; no parent key",
+      "evidence": "Gmail thread id column and ingestion model. No FK.",
+      "confidence": "MEDIUM",
+      "caveat": "Thread membership is not a parent-child guarantee."
+    },
+    {
+      "id": "IR-18",
+      "left": "public.emails.id",
+      "right": "public.emails.cluster_key",
+      "kind": "self grouping (cluster)",
+      "via": "cluster_key groups duplicates/revisions",
+      "evidence": "Dedup/revision model in BUSINESS_LOGIC §3. No unique key.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-19",
+      "left": "hist.jobs (season_id, job_id)",
+      "right": "hist.job_eligibility (season_id, job_id)",
+      "kind": "one-to-many",
+      "via": "season_id = season_id AND job_id = job_id",
+      "evidence": "fn_api_hist_jobdetail_v1 and TABLE_RELATIONSHIPS. No FK.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-20",
+      "left": "hist.jobs (season_id, job_id)",
+      "right": "hist.job_eligibility_courses (season_id, job_id)",
+      "kind": "one-to-many",
+      "via": "season_id = season_id AND job_id = job_id",
+      "evidence": "Same archive detail contract. No FK.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "IR-21",
+      "left": "hist.offers.matched_job_id",
+      "right": "hist.jobs.job_id",
+      "kind": "many-to-one (season-scoped)",
+      "via": "offers.season_id = jobs.season_id AND offers.matched_job_id = jobs.job_id",
+      "evidence": "Column name only; documented archive schema, not an enforced link.",
+      "confidence": "LOW",
+      "caveat": "Treat as inferred; validate before relying on it."
+    },
+    {
+      "id": "IR-22",
+      "left": "hist.companies.company_key",
+      "right": "hist.placed_students.company / hist.offers.company",
+      "kind": "one-to-many (normalised)",
+      "via": "company_key = normalised display company",
+      "evidence": "Archive rollups key on company_key; raw archive rows carry display company. No FK.",
+      "confidence": "MEDIUM",
+      "caveat": "Exact archive normalisation rule is not fully documented."
+    },
+    {
+      "id": "IR-23",
+      "left": "hist.seasons.season_id",
+      "right": "all hist tables.season_id",
+      "kind": "one-to-many",
+      "via": "season_id = season_id",
+      "evidence": "Season-keyed archive design and all hist PKs. No FK.",
+      "confidence": "HIGH",
+      "caveat": "Always filter season_id; do not cross-join seasons."
+    }
+  ],
+  "join_paths": [
+    {
+      "id": "JP-01",
+      "name": "Job → placements → students",
+      "path": [
+        "public.jobs",
+        "public.job_placed_students",
+        "public.student_branch_campus"
+      ],
+      "on": "jobs.id = job_placed_students.job_id; student_branch_campus.roll_no = job_placed_students.student_roll_no",
+      "type": "FK + logical",
+      "use": "Roster, company counts, branch stats",
+      "caveat": "LEFT JOIN the lookup to keep unresolved rolls."
+    },
+    {
+      "id": "JP-02",
+      "name": "Placement → offer email",
+      "path": [
+        "public.job_placed_students",
+        "public.emails"
+      ],
+      "on": "job_placed_students.offer_email_id = emails.id",
+      "type": "FK CASCADE",
+      "use": "Evidence/date attribution",
+      "caveat": "Use emails.received_at for mail year, not placed_at."
+    },
+    {
+      "id": "JP-03",
+      "name": "Offer → students → company",
+      "path": [
+        "public.offers",
+        "public.offer_students",
+        "public.companies"
+      ],
+      "on": "offers.id = offer_students.offer_id; offers.company_id = companies.id",
+      "type": "FK",
+      "use": "Offer rosters/CTC",
+      "caveat": "company_id may be NULL."
+    },
+    {
+      "id": "JP-04",
+      "name": "Normalised company rollup",
+      "path": [
+        "public.jobs",
+        "public.companies"
+      ],
+      "on": "fn_norm_company_v1(jobs.company) = fn_norm_company_v1(companies.name)",
+      "type": "logical",
+      "use": "Company job counts",
+      "caveat": "No FK; normalisation is not unique."
+    },
+    {
+      "id": "JP-05",
+      "name": "Job detail children",
+      "path": [
+        "public.jobs",
+        "public.jobeligibilities",
+        "public.jobeligibilitycourses",
+        "public.jobgenders",
+        "public.jobhiringflows",
+        "public.jobdocuments"
+      ],
+      "on": "jobs.id = child.sysjobuuid",
+      "type": "logical",
+      "use": "Job detail page",
+      "caveat": "All child joins are logical; use LEFT JOIN."
+    },
+    {
+      "id": "JP-06",
+      "name": "Email → shortlist → students",
+      "path": [
+        "public.emails",
+        "public.shortlist_events",
+        "public.shortlist_students"
+      ],
+      "on": "emails.id = shortlist_events.email_id; shortlist_events.id = shortlist_students.shortlist_event_id",
+      "type": "FK",
+      "use": "Shortlist browser",
+      "caveat": "Shortlist ≠ placement."
+    },
+    {
+      "id": "JP-07",
+      "name": "Email → funnel/round counts",
+      "path": [
+        "public.emails",
+        "public.funnel_counts",
+        "public.companies"
+      ],
+      "on": "emails.id = funnel_counts.email_id; funnel_counts.company_id = companies.id",
+      "type": "FK",
+      "use": "Round counts",
+      "caveat": "Count semantics inferred."
+    },
+    {
+      "id": "JP-08",
+      "name": "Email → opportunity",
+      "path": [
+        "public.emails",
+        "public.opportunities",
+        "public.companies"
+      ],
+      "on": "emails.id = opportunities.email_id; opportunities.company_id = companies.id",
+      "type": "FK",
+      "use": "Event/opportunity browser",
+      "caveat": "Revision self-link."
+    },
+    {
+      "id": "JP-09",
+      "name": "Raw Gmail reconciliation",
+      "path": [
+        "public.gmailmessages",
+        "public.gmailattachments",
+        "public.emailextractions",
+        "public.emails"
+      ],
+      "on": "gmailmessages.gmailmessageid = emails.gmail_message_id; gmailmessages.id = child.sysgmailmessageuuid",
+      "type": "logical",
+      "use": "Pipeline debugging",
+      "caveat": "Admin-only; contains PII."
+    },
+    {
+      "id": "JP-10",
+      "name": "Archive jobs → eligibility",
+      "path": [
+        "hist.jobs",
+        "hist.job_eligibility",
+        "hist.job_eligibility_courses"
+      ],
+      "on": "season_id = season_id AND job_id = job_id",
+      "type": "logical",
+      "use": "2025-26 job detail",
+      "caveat": "No FKs; season must match."
+    },
+    {
+      "id": "JP-11",
+      "name": "Archive company → roster",
+      "path": [
+        "hist.companies",
+        "hist.placed_students",
+        "hist.offers"
+      ],
+      "on": "normalised company_key/display company; season_id must match",
+      "type": "logical",
+      "use": "Archive company page",
+      "caveat": "Exact normalisation not documented."
+    },
+    {
+      "id": "JP-12",
+      "name": "Archive season scope",
+      "path": [
+        "hist.seasons",
+        "hist.stats_summary",
+        "hist.stats_branches",
+        "hist.stats_timeline"
+      ],
+      "on": "seasons.season_id = stats.season_id",
+      "type": "logical",
+      "use": "Archive headline/branch/timeline",
+      "caveat": "One season only; never union with public."
+    },
+    {
+      "id": "JP-13",
+      "name": "Archive company → postings",
+      "path": [
+        "hist.companies",
+        "hist.jobs"
+      ],
+      "on": "hist.companies.name = hist.jobs.company AND hist.companies.season_id = hist.jobs.season_id",
+      "type": "logical",
+      "use": "Detect archive companies whose students were placed without a matching job posting",
+      "caveat": "Exact company-name equality, mirroring fn_hist_hired_no_posting_v1; no normalisation."
+    },
+    {
+      "id": "JP-14",
+      "name": "Placement -> offer CTC",
+      "path": [
+        "public.job_placed_students",
+        "public.offers"
+      ],
+      "on": "job_placed_students.offer_email_id = offers.email_id",
+      "type": "logical",
+      "use": "Per-student package aggregates (branch highest/average/median CTC)",
+      "caveat": "One offer email may carry several offers; aggregate MAX per student. Mirrors fn_api_select_branch_stats_v1."
+    }
+  ],
+  "counts": {
+    "verified_fks": 18,
+    "inferred": 23,
+    "unique_indexes": 10,
+    "primary_keys": 40,
+    "join_paths": 14
+  },
+  "method": "Verified FKs parsed from COMPLETE_TABLE_CATALOG. Inferred links are curated from documented function bodies/prose and are explicitly not FKs."
+}

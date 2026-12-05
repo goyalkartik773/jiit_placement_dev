@@ -99,7 +99,8 @@ async function requestJson<T>(path: string, details: RequestDetails): Promise<T>
 
   let res: Response;
   try {
-    res = await fetch(url, {
+    const finalUrl = /^https?:\/\//i.test(path) ? path : url;
+    res = await fetch(finalUrl, {
       method: details.method,
       headers,
       body: hasBody ? JSON.stringify(details.body) : undefined,

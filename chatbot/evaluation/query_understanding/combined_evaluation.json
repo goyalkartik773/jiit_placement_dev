@@ -1,0 +1,20 @@
+{
+  "baseline": {
+    "answerable": 89,
+    "unanswerable": 19,
+    "recall_at_5": 0.3014,
+    "precision_at_5": 0.3258,
+    "hit_rate_at_5": 0.8764,
+    "unanswerable_rejection_accuracy": 0.7895,
+    "avg_latency_ms": 423.8
+  },
+  "with_query_understanding": {
+    "answerable": 89,
+    "unanswerable": 19,
+    "recall_at_5": 0.3642,
+    "precision_at_5": 0.3933,
+    "hit_rate_at_5": 0.8427,
+    "unanswerable_rejection_accuracy": 0.9474,
+    "avg_latency_ms": 163.02
+  }
+}

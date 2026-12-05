@@ -1,0 +1,17 @@
+# Runtime and test artifacts.
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Dense retrieval index: rebuildable from the knowledge base, not source.
+.retrieval_cache/
+
+# Audit evidence is generated per run and contains real placement records
+# (student names / roll numbers). Keep it local; never commit it.
+evaluation/audit/results/
+evaluation/audit/results_prod/
+evaluation/audit/prod_evidence/
+evaluation/text_to_sql/results/
+evaluation/retrieval/retrieval_results.json
+scripts/test_run_report.json
