@@ -138,12 +138,12 @@ log "docker compose up -d --no-build ${APP_SERVICES[*]}"
 docker compose up -d --no-build "${APP_SERVICES[@]}"
 
 # ---- 6b. the Caddyfile is a bind mount: restart the proxy BEFORE health -----
-# Caddy routes /api/chat* only after this restart, so the chat health check
-# below must not run against the previous configuration.
-if [ "$Caddyfile_before" != "$Caddyfile_after" ]; then
-  log "Caddyfile changed — restarting the proxy"
-  docker compose restart proxy || die "proxy restart failed"
-fi
+# Caddy routes /api/chat* only after picking up the mounted Caddyfile. Always
+# restart proxy on deploy (don't rely on comparing HEAD before/after, because
+# a retried deploy starts with HEAD already at the target SHA while the running
+# proxy container still holds the previous Caddyfile in memory).
+log "restarting proxy to ensure current Caddyfile is loaded"
+docker compose restart proxy || die "proxy restart failed"
 
 # ---- 7. health checks -----------------------------------------------------
 HTTPS_PORT="$(grep -E '^HTTPS_PORT=' .env | head -1 | cut -d= -f2- || true)"
