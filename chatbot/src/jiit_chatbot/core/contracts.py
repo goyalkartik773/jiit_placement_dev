@@ -107,6 +107,8 @@ class ChatAnswer(BaseModel):
     SqlMetadata: Optional[Dict[str, Any]] = None
     Table: Optional[ChatTable] = None
     RequestId: Optional[str] = None
+    # Internal-only audit diagnostics; excluded from public JSON responses.
+    Diagnostics: Optional[Dict[str, Any]] = Field(default=None, exclude=True)
 
 
 class ChatCapabilityCategory(BaseModel):

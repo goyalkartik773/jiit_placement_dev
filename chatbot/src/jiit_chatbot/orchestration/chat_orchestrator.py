@@ -557,6 +557,11 @@ class ChatBackend:
                     "comparison": True,
                 },
                 RequestId=request_id,
+                Diagnostics={
+                    "stage": "comparison_sql",
+                    "reason": "query_failed",
+                    "errors": [str(e) for e in (hist_errors + live_errors)[:3]],
+                },
             )
 
         hist = process_result(hist_result, max_rows=self.config.max_rows)
@@ -644,6 +649,8 @@ class ChatBackend:
 
         effective_message = _contextualize_followup(message, history)
 
+        diagnostics: Dict[str, Any] = {}
+
         try:
             ctx = self.router.process_query(
                 effective_message,
@@ -659,6 +666,11 @@ class ChatBackend:
                 Text="I could not understand that question. Please rephrase.",
                 AnswerSource="none",
                 RequestId=request_id,
+                Diagnostics={
+                    "stage": "query_router",
+                    "reason": "router_exception",
+                    "exception_type": type(exc).__name__,
+                },
             )
 
         session = _session_str(ctx)
@@ -766,6 +778,10 @@ class ChatBackend:
             schema_ctx = build_schema_context(ctx, retrieved_chunk_ids=ctx.retrieved_chunk_ids)
         except Exception as exc:  # noqa: BLE001
             logger.warning("schema grounding failed: %s", type(exc).__name__)
+            diagnostics["schema_grounding"] = {
+                "reason": "schema_grounding_exception",
+                "exception_type": type(exc).__name__,
+            }
             schema_ctx = None
 
         sql_path_attempted = (
@@ -797,6 +813,11 @@ class ChatBackend:
                         "Deterministic SQL withheld: %s",
                         "; ".join(deterministic_errors[:3]),
                     )
+                    diagnostics["deterministic_sql"] = {
+                        "reason": "withheld",
+                        "error_count": len(deterministic_errors),
+                        "errors": [str(e) for e in deterministic_errors[:3]],
+                    }
             if draft is None:
                 draft = generate_sql(
                     effective_message,
@@ -911,11 +932,13 @@ class ChatBackend:
                     if sql_result_text is None:
                         # Execution disabled or failed: provide a preview-level answer.
                         if exec_result is not None and not exec_result.success:
+                            diagnostics["sql_execution"] = {"reason": "execution_failed"}
                             sql_result_text = (
                                 f"I generated and validated a query for the {session} session, "
                                 f"but execution failed: {exec_result.error}"
                             )
                         elif sql_metadata.get("execution_blocked"):
+                            diagnostics["sql_execution"] = {"reason": "readonly_check_failed"}
                             sql_result_text = (
                                 f"I generated and validated a read-only SQL query for the {session} session, "
                                 "but execution is disabled because the configured database role did not pass read-only verification."
@@ -933,6 +956,10 @@ class ChatBackend:
                             )
                 else:
                     sql_metadata["validation_errors"] = errors
+                    diagnostics["sql_validation"] = {
+                        "reason": "validation_failed",
+                        "error_count": len(errors),
+                    }
                     sql_result_text = "I could not produce a safe validated query for this question."
 
             elif draft.status == SqlGenerationStatus.CLARIFICATION_REQUIRED:
@@ -1040,6 +1067,7 @@ class ChatBackend:
             # end: offer questions the knowledge base can actually answer.
             SuggestedPrompts=list(CAPABILITY_EXAMPLES) if kind == "Unavailable" else [],
             RequestId=request_id,
+            Diagnostics=diagnostics or None,
         )
         if include_evidence:
             answer.Evidence = None

@@ -80,6 +80,21 @@ class BackendConfig:
     max_concurrent_executions: int = 5
     require_readonly_role: bool = True
 
+    # Conversation audit logging (separate DB role, disabled by default)
+    log_enabled: bool = False
+    log_content: str = "full"
+    log_retention_days: int = 90
+    log_app_version: str = "2.0.0"
+    log_db_host: str = ""
+    log_db_port: int = 5432
+    log_db_name: str = "jiit_placement"
+    log_db_user: str = ""
+    log_db_password: str = ""
+    log_connect_timeout_s: int = 1
+    log_statement_timeout_ms: int = 1000
+    log_circuit_breaker_threshold: int = 3
+    log_circuit_breaker_cooldown_s: float = 30.0
+
     @classmethod
     def from_env(cls) -> "BackendConfig":
         execution_enabled = _env_bool("CHATBOT_SQL_EXECUTION_ENABLED", False)
@@ -131,8 +146,25 @@ class BackendConfig:
             or _env_int("CHATBOT_SQL_CONNECTION_TIMEOUT_S", 5),
             max_concurrent_executions=_env_int("CHATBOT_SQL_MAX_CONCURRENT_EXECUTIONS", 5),
             require_readonly_role=_env_bool("CHATBOT_PG_REQUIRE_READONLY_ROLE", True),
+            log_enabled=_env_bool("CHATBOT_LOG_ENABLED", False),
+            log_content=(_env("CHATBOT_LOG_CONTENT", "full").lower() or "full"),
+            log_retention_days=_env_int("CHATBOT_LOG_RETENTION_DAYS", 90),
+            log_app_version=_env("CHATBOT_APP_VERSION", "2.0.0"),
+            log_db_host=_env("CHATBOT_LOG_DB_HOST") or pg_host,
+            log_db_port=_env_int("CHATBOT_LOG_DB_PORT", 0) or pg_port,
+            log_db_name=_env("CHATBOT_LOG_DB_NAME") or pg_database,
+            log_db_user=_env("CHATBOT_LOG_DB_USER") or _env("CHATBOT_LOG_PG_USER", ""),
+            log_db_password=_env("CHATBOT_LOG_DB_PASSWORD") or _env("CHATBOT_LOG_PG_PASSWORD", ""),
+            log_connect_timeout_s=max(1, _env_int("CHATBOT_LOG_CONNECT_TIMEOUT_S", 1)),
+            log_statement_timeout_ms=max(100, _env_int("CHATBOT_LOG_STATEMENT_TIMEOUT_MS", 1000)),
+            log_circuit_breaker_threshold=max(1, _env_int("CHATBOT_LOG_CIRCUIT_BREAKER_THRESHOLD", 3)),
+            log_circuit_breaker_cooldown_s=float(_env("CHATBOT_LOG_CIRCUIT_BREAKER_COOLDOWN_S", "30") or 30),
         )
 
     @property
     def has_db_credentials(self) -> bool:
         return bool(self.pg_user and self.pg_password)
+
+    @property
+    def has_log_db_credentials(self) -> bool:
+        return bool(self.log_db_host and self.log_db_user and self.log_db_password)

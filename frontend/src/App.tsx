@@ -9,6 +9,7 @@ import { SeasonProvider } from './season/SeasonProvider';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { Admin } from './pages/Admin/Admin';
 import { AdminAnalytics } from './pages/Admin/AdminAnalytics';
+import { AdminChatLogs } from './pages/Admin/AdminChatLogs';
 import { Analytics } from './pages/Analytics/Analytics';
 import { CompanyPlacement } from './pages/CompanyPlacement/CompanyPlacement';
 import { Dashboard } from './pages/Dashboard/Dashboard';
@@ -86,6 +87,7 @@ export default function App() {
                         the page renders the admin sign-in itself, and every
                         `/api/admin/analytics/*` call is [Authorize] server-side. */}
                     <Route path="/admin/analytics" element={<AdminAnalytics />} />
+                    <Route path="/admin/chat-logs" element={<AdminChatLogs />} />
                   </Route>
                   <Route element={<MainLayout />}>
                     <Route path="/" element={<Dashboard />} />

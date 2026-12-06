@@ -22,7 +22,10 @@ interface AdminRouteItem {
   label: string;
 }
 
-const ADMIN_ROUTES: AdminRouteItem[] = [{ to: '/admin/analytics', label: 'Analytics' }];
+const ADMIN_ROUTES: AdminRouteItem[] = [
+  { to: '/admin/analytics', label: 'Analytics' },
+  { to: '/admin/chat-logs', label: 'Chat Logs' },
+];
 
 /**
  * Admin-only navigation: sections of the console page plus the one sibling
