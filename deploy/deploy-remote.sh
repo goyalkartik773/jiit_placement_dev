@@ -90,6 +90,18 @@ git rev-parse HEAD
 Caddyfile_after="$(sha256sum Caddyfile | cut -d' ' -f1)"
 
 # ---- 2. images: pull the exact refs (no build happens on this box) --------
+log "disk before pull: $(df -h / | awk 'NR==2 {print $3 " used, " $4 " free (" $5 ")"}')"
+# Always clean dangling/partial layers from any prior failed pull first.
+docker image prune -f >/dev/null 2>&1 || true
+docker builder prune -af >/dev/null 2>&1 || true
+# If < 5 GB free on /, prune all unused images (never touches running containers or volumes).
+_free_kb="$(df -Pk / | awk 'NR==2 {print $4}')"
+if [ "${_free_kb:-0}" -lt 5242880 ]; then
+  log "low disk (< 5 GB free) — pruning unused images before pull"
+  docker image prune -af 2>&1 | sed 's/^/    /' || true
+  log "disk after pre-pull prune: $(df -h / | awk 'NR==2 {print $3 " used, " $4 " free (" $5 ")"}')"
+fi
+
 if [ -n "${GHCR_TOKEN:-}" ]; then
   log "docker login ghcr.io (credentials supplied by the workflow)"
   printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${GHCR_USER:-github-actions}" --password-stdin \
@@ -254,8 +266,8 @@ fi
 # and 168h (7 days) keeps the previous production-<sha> around far longer than
 # anyone would use it for a rollback. Volumes — pgdata above all — are not
 # images and are never touched by prune.
-log "prune: images unused for 7 days"
-docker image prune -a -f --filter "until=168h" 2>&1 | sed 's/^/    /' || log "prune skipped (not fatal)"
+log "prune: images unused for 24h"
+docker image prune -a -f --filter "until=24h" 2>&1 | sed 's/^/    /' || log "prune skipped (not fatal)"
 log "disk: $(df -h / | awk 'NR==2 {print $3 " used, " $4 " free (" $5 ")"}')"
 _disk_pct="$(df -P / | awk 'NR==2 {gsub(/%/, "", $5); print $5}')"
 if [ "${_disk_pct:-0}" -ge 90 ]; then
