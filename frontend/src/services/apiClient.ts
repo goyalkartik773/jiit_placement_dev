@@ -67,6 +67,7 @@ export interface RequestOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
   token?: string | null;
+  headers?: Record<string, string>;
 }
 
 /**
@@ -93,7 +94,7 @@ async function requestJson<T>(path: string, details: RequestDetails): Promise<T>
   const url = `${BASE_URL}${path}`;
   const hasBody = details.body !== undefined && details.body !== null;
 
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...(details.headers ?? {}) };
   if (hasBody) headers['Content-Type'] = 'application/json';
   if (details.token) headers['Authorization'] = `Bearer ${details.token}`;
 

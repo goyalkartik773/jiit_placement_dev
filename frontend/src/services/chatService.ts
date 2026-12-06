@@ -1,4 +1,4 @@
-﻿import { getJson, postJson } from './apiClient';
+import { getJson, postJson } from './apiClient';
 import type { ApiEnvelope } from '../types/job.types';
 import type { ChatAnswer, ChatCapabilities, ChatRequest } from '../types/chat.types';
 
@@ -14,10 +14,19 @@ const RAW_CHAT_TIMEOUT = Number(import.meta.env.VITE_CHATBOT_TIMEOUT_MS);
 const CHAT_TIMEOUT_MS =
   Number.isFinite(RAW_CHAT_TIMEOUT) && RAW_CHAT_TIMEOUT >= 1_000 ? RAW_CHAT_TIMEOUT : 90_000;
 
-export async function askChat(request: ChatRequest, signal?: AbortSignal): Promise<ChatAnswer> {
+export async function askChat(
+  request: ChatRequest,
+  signal?: AbortSignal,
+  conversationId?: string,
+): Promise<ChatAnswer> {
+  const headers: Record<string, string> = {};
+  if (conversationId) {
+    headers['X-Conversation-ID'] = conversationId;
+  }
   const envelope = await postJson<ApiEnvelope<ChatAnswer>>(chatPath('/api/chat'), request, {
     signal,
     timeoutMs: CHAT_TIMEOUT_MS,
+    headers,
   });
 
   const data = envelope.Data;

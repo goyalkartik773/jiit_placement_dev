@@ -11,6 +11,17 @@ function uid(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
+function newConversationId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 function toErrorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error) return error.message;
@@ -71,6 +82,7 @@ export function ChatWidget() {
   const [lastFailed, setLastFailed] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const conversationIdRef = useRef<string>(newConversationId());
 
   useEffect(() => {
     if (!open) return;
@@ -129,6 +141,7 @@ export function ChatWidget() {
       const answer = await askChat(
         { Message: trimmed, History: history, Session: season },
         controller.signal,
+        conversationIdRef.current,
       );
       setMessages((prev) => [...prev, makeAssistant(answer)]);
     } catch (error) {
@@ -149,6 +162,7 @@ export function ChatWidget() {
 
   const clearChat = () => {
     abortRef.current?.abort();
+    conversationIdRef.current = newConversationId();
     setMessages([]);
     setLastFailed(null);
     setInput('');
