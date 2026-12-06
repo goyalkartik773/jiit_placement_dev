@@ -158,20 +158,26 @@ log "restarting proxy to ensure current Caddyfile is loaded"
 docker compose restart proxy || die "proxy restart failed"
 
 # ---- 7. health checks -----------------------------------------------------
-HTTPS_PORT="$(grep -E '^HTTPS_PORT=' .env | head -1 | cut -d= -f2- || true)"
+HTTPS_PORT="$(grep -E '^HTTPS_PORT=' .env | head -1 | cut -d= -f2- | tr -d '\r "' || true)"
 HTTPS_PORT="${HTTPS_PORT:-443}"
 BASE_URL="https://${DOMAIN}"
 [ "$HTTPS_PORT" = "443" ] || BASE_URL="https://${DOMAIN}:${HTTPS_PORT}"
 
 health() {
-  local path="$1" want="$2" code="000" i
+  local path="$1" want="$2" code="000" i err=""
   for i in $(seq 1 40); do
-    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
-      --resolve "${DOMAIN}:${HTTPS_PORT}:127.0.0.1" "${BASE_URL}${path}" || true)"
+    err=""
+    code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 \
+      --resolve "${DOMAIN}:${HTTPS_PORT}:127.0.0.1" "${BASE_URL}${path}" 2>/tmp/curl_health.err || true)"
+    if [ "$code" = "000" ]; then
+      code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 \
+        "${BASE_URL}${path}" 2>/tmp/curl_health.err || true)"
+    fi
     [ "$code" = "$want" ] && return 0
     sleep 3
   done
-  printf '[deploy]   health FAILED %s (last status %s, wanted %s)\n' "$path" "$code" "$want" >&2
+  err="$(cat /tmp/curl_health.err 2>/dev/null || true)"
+  printf '[deploy]   health FAILED %s (last status %s, wanted %s, err=%s)\n' "$path" "$code" "$want" "${err:-none}" >&2
   return 1
 }
 
