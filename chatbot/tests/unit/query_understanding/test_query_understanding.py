@@ -416,6 +416,33 @@ class TestMalformedLLMHandling(unittest.TestCase):
             self.assertFalse(classifier.is_available)
             self.assertIsNone(classifier.classify("Which companies are hiring?"))
 
+    def test_loads_extra_gemini_and_falls_back_to_groq_on_429(self):
+        import urllib.error
+
+        env_vars = {
+            "GEMINI_API_KEY": "primary-gem",
+            "GEMINI_API_KEY_8": "extra-gem-8",
+            "GEMINI_API_KEY_10": "extra-gem-10",
+            "GROQ_API_KEY_1": "groq-1",
+            "GROQ_API_KEY_9": "groq-9",
+        }
+        with mock.patch.dict(os.environ, env_vars):
+            classifier = LLMClassifier(provider="gemini")
+            self.assertIn("extra-gem-8", classifier.api_keys)
+            self.assertIn("extra-gem-10", classifier.api_keys)
+            self.assertIn("groq-1", classifier.groq_keys)
+            self.assertIn("groq-9", classifier.groq_keys)
+
+            def fake_post(url, payload, headers, timeout=None):
+                if "generativelanguage.googleapis.com" in url:
+                    raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+                return {"choices": [{"message": {"content": "ok from groq"}}]}
+
+            with mock.patch.object(classifier, "_post_json", side_effect=fake_post):
+                out = classifier._call_gemini("hello", json_mode=False)
+                self.assertEqual(out, "ok from groq")
+                self.assertTrue((classifier.last_model_used or "").startswith("groq/"))
+
 
 class TestRetrievalPlanGrounding(unittest.TestCase):
     def setUp(self):

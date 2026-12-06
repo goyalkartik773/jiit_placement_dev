@@ -209,6 +209,14 @@ def load_llm_config() -> LLMConfig:
             accounts.append(
                 LLMAccount(provider=provider, label=f"{provider}_{n}", key=value)
             )
+        # Optional extra numbered keys (e.g. GEMINI_API_KEY_8..25, GROQ_API_KEY_6..25)
+        for n in range(count + 1, 26):
+            name = template.format(n=n)
+            value = (os.environ.get(name) or "").strip()
+            if value:
+                accounts.append(
+                    LLMAccount(provider=provider, label=f"{provider}_{n}", key=value)
+                )
     if missing:
         raise LLMConfigError(
             "Hybrid LLM extraction is enabled but these environment variables "

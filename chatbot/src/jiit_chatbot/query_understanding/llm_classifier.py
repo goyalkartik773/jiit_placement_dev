@@ -87,12 +87,20 @@ class LLMClassifier:
             or os.environ.get("OPENAI_API_KEY")
         )
         self.api_keys: List[str] = []
+        self.groq_keys: List[str] = []
         if primary_key:
             self.api_keys.append(primary_key)
-            for i in range(1, 8):
+            for i in range(1, 26):
                 pool_key = os.environ.get(f"GEMINI_API_KEY_{i}", "").strip()
                 if pool_key and pool_key not in self.api_keys:
                     self.api_keys.append(pool_key)
+            groq_primary = os.environ.get("GROQ_API_KEY", "").strip()
+            if groq_primary:
+                self.groq_keys.append(groq_primary)
+            for i in range(1, 26):
+                groq_key = os.environ.get(f"GROQ_API_KEY_{i}", "").strip()
+                if groq_key and groq_key not in self.groq_keys:
+                    self.groq_keys.append(groq_key)
         self.api_key = self.api_keys[0] if self.api_keys else None
         self.is_available = bool(self.api_key)
 
@@ -126,9 +134,63 @@ class LLMClassifier:
         "gemini-2.5-flash",
     )
 
+    GROQ_MODEL_CANDIDATES: tuple = (
+        "llama-3.3-70b-versatile",
+        "llama-3.1-8b-instant",
+    )
+
     #: HTTP statuses that mean "this model is not usable right now, try the
     #: next one" rather than "the whole provider is broken".
     _RETRYABLE_STATUSES = (404, 429, 500, 502, 503, 504)
+
+    def _call_groq(
+        self, prompt: str, *, json_mode: bool = True, timeout: Optional[float] = None
+    ) -> Optional[str]:
+        endpoint = "https://api.groq.com/openai/v1/chat/completions"
+        system_msg = (
+            "You return only valid JSON."
+            if json_mode
+            else "You are a helpful, accurate JIIT placement assistant."
+        )
+        last_error: Optional[Exception] = None
+        for gkey in self.groq_keys:
+            for model in self.GROQ_MODEL_CANDIDATES:
+                payload: Dict[str, Any] = {
+                    "model": model,
+                    "temperature": 0.0,
+                    "messages": [
+                        {"role": "system", "content": system_msg},
+                        {"role": "user", "content": prompt},
+                    ],
+                }
+                if json_mode:
+                    payload["response_format"] = {"type": "json_object"}
+                try:
+                    data = self._post_json(
+                        endpoint,
+                        payload,
+                        {"Authorization": f"Bearer {gkey}"},
+                        timeout=timeout,
+                    )
+                except urllib.error.HTTPError as exc:
+                    last_error = exc
+                    if exc.code in self._RETRYABLE_STATUSES:
+                        logger.debug("groq %s unavailable (HTTP %s); trying next", model, exc.code)
+                        continue
+                    raise
+                except (TimeoutError, OSError) as exc:
+                    last_error = exc
+                    logger.debug("groq %s failed (%s); trying next", model, type(exc).__name__)
+                    continue
+                try:
+                    text = data["choices"][0]["message"]["content"]
+                except (KeyError, IndexError, TypeError):
+                    return None
+                self.last_model_used = f"groq/{model}"
+                return text
+        if last_error is not None:
+            raise last_error
+        return None
 
     def _call_gemini(
         self, prompt: str, *, json_mode: bool = True, timeout: Optional[float] = None
@@ -175,6 +237,13 @@ class LLMClassifier:
                 self.api_key = key
                 self.last_model_used = model
                 return text
+        if self.groq_keys:
+            try:
+                groq_result = self._call_groq(prompt, json_mode=json_mode, timeout=timeout)
+                if groq_result is not None:
+                    return groq_result
+            except Exception as exc:
+                last_error = exc
         if last_error is not None:
             raise last_error
         return None

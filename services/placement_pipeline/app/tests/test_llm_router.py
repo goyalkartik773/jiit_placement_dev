@@ -560,3 +560,18 @@ def test_all_sixteen_accounts_are_grouped_in_provider_priority(monkeypatch):
     assert cfg.accounts[15].label == "deepseek_4"
     # keys are present but must never be rendered by __repr__-style logs
     assert all(a.key.startswith("fake-value") for a in cfg.accounts)
+
+
+def test_extra_gemini_and_groq_keys_are_picked_up(monkeypatch):
+    monkeypatch.setenv("PLACEMENT_HYBRID_LLM", "true")
+    for index, name in enumerate(_ENV_KEYS, start=1):
+        monkeypatch.setenv(name, f"fake-value-{index}")
+    for n in range(8, 11):
+        monkeypatch.setenv(f"GEMINI_API_KEY_{n}", f"extra-gem-{n}")
+    for n in range(6, 10):
+        monkeypatch.setenv(f"GROQ_API_KEY_{n}", f"extra-groq-{n}")
+    cfg = load_llm_config()
+    labels = [a.label for a in cfg.accounts]
+    assert "gemini_8" in labels and "gemini_10" in labels
+    assert "groq_6" in labels and "groq_9" in labels
+    assert len(cfg.accounts) == 16 + 3 + 4
