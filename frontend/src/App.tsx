@@ -7,20 +7,23 @@ import { MainLayout } from './components/layout/MainLayout/MainLayout';
 import { LiveSeasonOnly } from './season/LiveSeasonOnly';
 import { SeasonProvider } from './season/SeasonProvider';
 import { ThemeProvider } from './theme/ThemeProvider';
-import { Admin } from './pages/Admin/Admin';
-import { AdminAnalytics } from './pages/Admin/AdminAnalytics';
-import { AdminChatLogs } from './pages/Admin/AdminChatLogs';
-import { Analytics } from './pages/Analytics/Analytics';
-import { CompanyPlacement } from './pages/CompanyPlacement/CompanyPlacement';
 import { Dashboard } from './pages/Dashboard/Dashboard';
-import { EmailNotices } from './pages/EmailNotices/EmailNotices';
-import { Eligibility } from './pages/Eligibility/Eligibility';
-import { JobDetails } from './pages/JobDetails/JobDetails';
-import { Jobs } from './pages/Jobs/Jobs';
-import { NotFound } from './pages/NotFound/NotFound';
-import { Placements } from './pages/Placements/Placements';
-import { StudentSearch } from './pages/StudentSearch/StudentSearch';
-import { SupersetNotices } from './pages/SupersetNotices/SupersetNotices';
+
+// Secondary and admin routes are lazy-loaded so a first-time visitor landing
+// on `/` only downloads the dashboard shell + core React vendor chunk.
+const Admin = lazy(() => import('./pages/Admin/Admin').then((m) => ({ default: m.Admin })));
+const AdminAnalytics = lazy(() => import('./pages/Admin/AdminAnalytics').then((m) => ({ default: m.AdminAnalytics })));
+const AdminChatLogs = lazy(() => import('./pages/Admin/AdminChatLogs').then((m) => ({ default: m.AdminChatLogs })));
+const Analytics = lazy(() => import('./pages/Analytics/Analytics').then((m) => ({ default: m.Analytics })));
+const CompanyPlacement = lazy(() => import('./pages/CompanyPlacement/CompanyPlacement').then((m) => ({ default: m.CompanyPlacement })));
+const EmailNotices = lazy(() => import('./pages/EmailNotices/EmailNotices').then((m) => ({ default: m.EmailNotices })));
+const Eligibility = lazy(() => import('./pages/Eligibility/Eligibility').then((m) => ({ default: m.Eligibility })));
+const JobDetails = lazy(() => import('./pages/JobDetails/JobDetails').then((m) => ({ default: m.JobDetails })));
+const Jobs = lazy(() => import('./pages/Jobs/Jobs').then((m) => ({ default: m.Jobs })));
+const NotFound = lazy(() => import('./pages/NotFound/NotFound').then((m) => ({ default: m.NotFound })));
+const Placements = lazy(() => import('./pages/Placements/Placements').then((m) => ({ default: m.Placements })));
+const StudentSearch = lazy(() => import('./pages/StudentSearch/StudentSearch').then((m) => ({ default: m.StudentSearch })));
+const SupersetNotices = lazy(() => import('./pages/SupersetNotices/SupersetNotices').then((m) => ({ default: m.SupersetNotices })));
 
 // The three information pages and the catch-all's neighbours are pure copy:
 // nothing else imports them, and they are not on the first paint of any data
