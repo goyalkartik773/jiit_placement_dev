@@ -5,6 +5,7 @@ import { ApiError, isAbortError } from '../../../services/apiClient';
 import { useSeason } from '../../../season/SeasonProvider';
 import { Icon, type IconName } from '../../common/Icon/Icon';
 import { BrandMark } from '../../common/BrandMark/BrandMark';
+import chatbotHeroMascot from '../../../assets/chatbot-hero-mascot.webp';
 import './ChatWidget.scss';
 
 function uid(): string {
@@ -94,15 +95,38 @@ export function ChatWidget() {
   }, [open]);
 
   useEffect(() => {
-    if (!open || capabilities || capsError) return;
-    const controller = new AbortController();
-    fetchChatCapabilities(controller.signal)
-      .then(setCapabilities)
-      .catch((e) => {
-        if (!isAbortError(e)) setCapsError(toErrorMessage(e));
-      });
-    return () => controller.abort();
-  }, [open, capabilities, capsError]);
+    if (!open || capabilities) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    let controller: AbortController | null = null;
+    const delays = [2000, 5000, 10000, 30000];
+    let attempt = 0;
+
+    const check = () => {
+      if (cancelled) return;
+      controller = new AbortController();
+      fetchChatCapabilities(controller.signal)
+        .then((caps) => {
+          if (cancelled) return;
+          setCapabilities(caps);
+          setCapsError(null);
+        })
+        .catch((e) => {
+          if (cancelled || isAbortError(e)) return;
+          setCapsError(toErrorMessage(e));
+          const delay = delays[Math.min(attempt, delays.length - 1)];
+          attempt += 1;
+          timer = window.setTimeout(check, delay);
+        });
+    };
+
+    check();
+    return () => {
+      cancelled = true;
+      controller?.abort();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [open, capabilities]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
@@ -143,6 +167,7 @@ export function ChatWidget() {
         controller.signal,
         conversationIdRef.current,
       );
+      setCapsError(null);
       setMessages((prev) => [...prev, makeAssistant(answer)]);
     } catch (error) {
       if (isAbortError(error)) return;
@@ -206,9 +231,13 @@ export function ChatWidget() {
                     <div className="chat-widget__empty">
                       <div className="chat-widget__hero-card">
                         <img
-                          src="/chatbot-hero-mascot.jpg"
+                          src={chatbotHeroMascot}
                           alt=""
                           aria-hidden="true"
+                          width={720}
+                          height={402}
+                          loading="eager"
+                          decoding="async"
                           className="chat-widget__hero-bg"
                         />
                         <div className="chat-widget__hero-copy">

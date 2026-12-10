@@ -7,6 +7,15 @@ import react from '@vitejs/plugin-react';
 // /api/... through the reverse proxy and CORS never applies.
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,

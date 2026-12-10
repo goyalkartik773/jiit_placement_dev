@@ -87,9 +87,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # Keep a runaway model load from OOM-killing PostgreSQL on the 2 GB box.
-    mem_limit: 800m
-    memswap_limit: 1g
+    # Keep a runaway model load from OOM-killing PostgreSQL on the 2 GB box,
+    # while giving PyTorch + BGE-small enough headroom to avoid restart loops.
+    mem_limit: 950m
+    memswap_limit: 1200m
     healthcheck:
       test:
         - CMD
