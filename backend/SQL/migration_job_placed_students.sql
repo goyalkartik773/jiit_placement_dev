@@ -30,6 +30,15 @@
 --     Verified before shipping: 0 previously-matching pair broke, and every
 --     key shared by two spellings was the same company (Juspay/JUSPAY,
 --     MoveinSync/MoveInSync, Watchguard/WatchGuard Technologies, ...).
+--   * token order does NOT matter: the returned key is the sorted token
+--     list, so a company whose tokens are spelled in a different order
+--     still matches, e.g.
+--         "Oracle Financial Software Services Ltd"  (offer mail)
+--       == "Oracle Financial Services Software Limited (OFSS)"  (job row).
+--     Order-sensitive keys made the sync skip that company as "no matching
+--     job" (17 students showed zero on the dashboard).  Verified on the
+--     production corpus: the ONLY pair whose sorted key collides is that
+--     Oracle pair, so no other company merges.
 --   * one brand alias: SuperSet spells LTIMindtree as "LTM" (Graduate Engineer
 --     Trainee, PAN INDIA, package 405233, mass recruitment) - folded to
 --     "ltimindtree" here. Renaming jobs.company instead would be undone by the
@@ -85,7 +94,24 @@ BEGIN
         _key := 'ivp';
     END IF;
 
-    RETURN trim(_key);
+    -- Token-order canonicalisation: the key must NOT depend on word order.
+    -- The same company is spelled with its tokens in different orders across
+    -- systems - the offer mail says "Oracle Financial Software Services Ltd"
+    -- while SuperSet's job row says "Oracle Financial Services Software
+    -- Limited (OFSS)".  An order-sensitive key made
+    -- fn_api_sync_offer_students_v2() skip the whole company as "no matching
+    -- job" and its 17 students stayed at zero on the Company-Wise Placement
+    -- dashboard.  Sorting the tokens is the entire fix; the alias chain above
+    -- MUST stay before this pass so its multi-word literals keep matching.
+    -- Corpus check on production (jobs x companies x job_placed_students):
+    -- exactly ONE pair collides under sorted keys - the Oracle pair - so no
+    -- other company merges.  COALESCE keeps the historic '' return for
+    -- NULL/empty input (string_agg yields NULL when no token survives).
+    RETURN trim(COALESCE(
+        (SELECT string_agg(tok, ' ' ORDER BY tok)
+         FROM unnest(string_to_array(_key, ' ')) AS tok
+         WHERE tok <> ''),
+        _key));
 END;
 $function$ LANGUAGE plpgsql IMMUTABLE;
 

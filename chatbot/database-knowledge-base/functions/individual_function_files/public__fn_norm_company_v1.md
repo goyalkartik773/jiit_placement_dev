@@ -14,7 +14,7 @@ Returns: **not documented**
 
 ## Purpose
 
-canonical company key: lowercases, strips punctuation/legal suffixes (`pvt`, `ltd`, `inc`, `technologies`, …), collapses whitespace.
+canonical company key: lowercases, strips punctuation/legal suffixes (`pvt`, `ltd`, `inc`, `technologies`, …), collapses whitespace, then sorts the surviving tokens alphabetically so word order can never split a company (`Oracle Financial Software Services Ltd` == `Oracle Financial Services Software Limited (OFSS)`).
 
 ## Parameters
 
@@ -35,7 +35,7 @@ not documented
 
 ## Logic and rules
 
-canonical company key: lowercases, strips punctuation/legal suffixes (`pvt`, `ltd`, `inc`, `technologies`, …), collapses whitespace. This is the join key used across `jobs`, `offers`, `offer_students`, `hist.companies.company_key`.
+canonical company key: lowercases, strips punctuation/legal suffixes (`pvt`, `ltd`, `inc`, `technologies`, …), collapses whitespace, then sorts the surviving tokens alphabetically (word order does not matter). This is the join key used across `jobs`, `offers`, `offer_students`, `hist.companies.company_key`.
 
 ## Dependencies
 

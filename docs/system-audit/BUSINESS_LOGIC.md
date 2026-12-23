@@ -88,7 +88,7 @@ Each email carries a `classification` (job / offer / shortlist / event / notice 
 
 ### Company and role identity
 
-* `fn_norm_company_v1(name)` — lower-case, strip punctuation and legal suffixes, collapse spaces.
+* `fn_norm_company_v1(name)` — lower-case, strip punctuation and legal suffixes, collapse spaces, sort tokens (word order does not matter).
 * `fn_norm_role_v1(role)` — lower-case, strip punctuation, remove seniority noise.
 
 All cross-table company comparisons go through the normaliser. This is why a company can be "the same" across `jobs`, `offers` and the archive even when the display strings differ. It is also why deletes/joins that use plain `company` text can disagree with the read paths.

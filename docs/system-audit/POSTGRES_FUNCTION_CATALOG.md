@@ -407,7 +407,7 @@ All are `VOLATILE`, `SECURITY INVOKER`, return a small JSON status object, and a
 **Callers:** branch/campus statistics and regression scripts.
 
 ### `fn_norm_company_v1(_name text)` → text
-**Logic:** canonical company key: lowercases, strips punctuation/legal suffixes (`pvt`, `ltd`, `inc`, `technologies`, …), collapses whitespace. This is the join key used across `jobs`, `offers`, `offer_students`, `hist.companies.company_key`.
+**Logic:** canonical company key: lowercases, strips punctuation/legal suffixes (`pvt`, `ltd`, `inc`, `technologies`, …), collapses whitespace, then sorts the surviving tokens alphabetically so word order can never split a company (`Oracle Financial Software Services Ltd` == `Oracle Financial Services Software Limited (OFSS)`). This is the join key used across `jobs`, `offers`, `offer_students`, `hist.companies.company_key`.
 **Callers:** `fn_api_select_company_placements_v1`, `fn_api_sync_offer_students_*`, `fn_hist_*`, chatbot, regression scripts.
 
 ### `fn_norm_role_v1(_role text)` → text

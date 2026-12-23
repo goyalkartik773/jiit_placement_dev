@@ -81,7 +81,7 @@ These joins exist in SQL and in the application, but the database does not enfor
 | `job_placed_students.(company, roll)` | `offer_students.(company, roll)` | normalised company + roll | v2 sync scoring |
 | `jobs.company` | `companies.name` | **normalised** name (`fn_norm_company_v1`) | company rollups, chatbot |
 
-The company comparison is **not** string equality: `fn_norm_company_v1` strips suffixes/spacing/punctuation, and `fn_norm_role_v1` does the same for roles. Two rows with different display names can therefore belong to the same company.
+The company comparison is **not** string equality: `fn_norm_company_v1` strips suffixes/spacing/punctuation and reorders tokens canonically, and `fn_norm_role_v1` does the same for roles. Two rows with different display names can therefore belong to the same company.
 
 ## 3. Historical model (`hist`) — no foreign keys at all
 
